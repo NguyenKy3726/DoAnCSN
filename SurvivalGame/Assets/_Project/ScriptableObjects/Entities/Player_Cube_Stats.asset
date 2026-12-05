@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c5d605ff17e7814d9558a50f96fa80e, type: 3}
+  m_Name: Player_Cube_Stats
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.EntityStatsSO
+  entityId: 
+  displayName: 
+  faction: 0
+  isImmortal: 0
+  maxHP: 150
+  moveSpeed: 4.5
+  catchUpSpeed: 4.5
+  attackDamage: 20
+  attackRange: 1.2
+  attackCooldown: 0.5
+  aggroRange: 6
+  followMinDistance: 1.5
+  followMaxDistance: 3
+  teleportOrCatchUpDistance: 10
+  dropItem: {fileID: 0}
+  dropAmount: 1
+  boneDropAmount: 0
