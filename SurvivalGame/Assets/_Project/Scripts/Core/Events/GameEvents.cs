@@ -1,0 +1,67 @@
+using System;
+
+namespace SurvivalGame.Core
+{
+    public static class GameEvents
+    {
+        // --- Thời gian & Thời tiết ---
+        public static event Action<int, int, int> OnTimeChanged;       // day, hour, minute
+        public static event Action<TimePhase> OnTimePhaseChanged;
+        public static event Action<int> OnDawnReached;                 // Mốc 05:00: Auto-save + đốt Zombie + tăng ngày
+        public static event Action<WeatherState> OnWeatherChanged;
+        public static event Action OnRainEnded;                        // Hết mưa 60s: hồi hồ nước & mọc tài nguyên
+
+        // --- Chỉ số sinh tồn & Nhân vật (MVP) ---
+        public static event Action<float, float> OnHealthChanged;      // current, max
+        public static event Action<float, float> OnHungerChanged;
+        public static event Action<float, float> OnThirstChanged;
+        public static event Action<float, float> OnTemperatureChanged;
+        public static event Action<float, float> OnHygieneChanged;
+        public static event Action OnPlayerDied;
+
+        // --- Túi đồ, Trang bị & Căn cứ ---
+        public static event Action OnInventoryChanged;
+        public static event Action<int> OnHotbarSelectionChanged;
+        public static event Action OnEquipmentChanged;
+        public static event Action<int, int> OnDefenseCapChanged;      // used, maxCap
+
+        // --- Hàm phát sự kiện (Raise) ---
+        public static void RaiseTimeChanged(int day, int hour, int minute) => OnTimeChanged?.Invoke(day, hour, minute);
+        public static void RaiseTimePhaseChanged(TimePhase phase) => OnTimePhaseChanged?.Invoke(phase);
+        public static void RaiseDawnReached(int newDay) => OnDawnReached?.Invoke(newDay);
+        public static void RaiseWeatherChanged(WeatherState weather) => OnWeatherChanged?.Invoke(weather);
+        public static void RaiseRainEnded() => OnRainEnded?.Invoke();
+
+        public static void RaiseHealthChanged(float current, float max) => OnHealthChanged?.Invoke(current, max);
+        public static void RaiseHungerChanged(float current, float max) => OnHungerChanged?.Invoke(current, max);
+        public static void RaiseThirstChanged(float current, float max) => OnThirstChanged?.Invoke(current, max);
+        public static void RaiseTemperatureChanged(float current, float max) => OnTemperatureChanged?.Invoke(current, max);
+        public static void RaiseHygieneChanged(float current, float max) => OnHygieneChanged?.Invoke(current, max);
+        public static void RaisePlayerDied() => OnPlayerDied?.Invoke();
+
+        public static void RaiseInventoryChanged() => OnInventoryChanged?.Invoke();
+        public static void RaiseHotbarSelectionChanged(int slotIndex) => OnHotbarSelectionChanged?.Invoke(slotIndex);
+        public static void RaiseEquipmentChanged() => OnEquipmentChanged?.Invoke();
+        public static void RaiseDefenseCapChanged(int used, int maxCap) => OnDefenseCapChanged?.Invoke(used, maxCap);
+
+        // Gọi khi chuyển Scene để tránh rò rỉ bộ nhớ từ các listener cũ
+        public static void ClearAll()
+        {
+            OnTimeChanged = null;
+            OnTimePhaseChanged = null;
+            OnDawnReached = null;
+            OnWeatherChanged = null;
+            OnRainEnded = null;
+            OnHealthChanged = null;
+            OnHungerChanged = null;
+            OnThirstChanged = null;
+            OnTemperatureChanged = null;
+            OnHygieneChanged = null;
+            OnPlayerDied = null;
+            OnInventoryChanged = null;
+            OnHotbarSelectionChanged = null;
+            OnEquipmentChanged = null;
+            OnDefenseCapChanged = null;
+        }
+    }
+}
