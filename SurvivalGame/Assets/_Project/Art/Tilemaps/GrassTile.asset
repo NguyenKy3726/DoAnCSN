@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GrassTile
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
   m_Sprite: {fileID: 7482667652216324306, guid: bc5898fd1881dfd4a97ef2a87b86e190, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.19967063, g: 0.81886786, b: 0.15913843, a: 1}
   m_Transform:
     e00: 1
     e01: 0

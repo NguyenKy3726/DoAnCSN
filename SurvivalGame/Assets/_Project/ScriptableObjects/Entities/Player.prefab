@@ -227,6 +227,7 @@ GameObject:
   - component: {fileID: 2258007883885664811}
   - component: {fileID: 2749710062860494287}
   - component: {fileID: 7175771146807976845}
+  - component: {fileID: 1658642153488794644}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -329,6 +330,30 @@ MonoBehaviour:
   _stats: {fileID: 11400000, guid: e0fbfa78066c870429ed1def4ad0b8ff, type: 2}
   _visualRoot: {fileID: 6351067768534902334}
   _mainCamera: {fileID: 0}
+--- !u!114 &1658642153488794644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5272393929664963609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9277298d3c1534c4f97021c423fe550c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Survival.PlayerSurvivalController
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _hungerDrainPerMin: 6.25
+  _thirstDrainPerMin: 6.25
+  _hygieneDrainPerMin: 3.125
+  _tempChangePerMin: 10
+  _isNearHeatSource: 0
+  _isColdNight: 0
+  _debugHP: 0
+  _debugHunger: 0
+  _debugThirst: 0
+  _debugTemp: 0
+  _debugHygiene: 0
 --- !u!1 &6490764265694398784
 GameObject:
   m_ObjectHideFlags: 0
