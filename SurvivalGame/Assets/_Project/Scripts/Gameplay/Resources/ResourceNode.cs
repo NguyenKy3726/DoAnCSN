@@ -29,8 +29,19 @@ namespace SurvivalGame.Gameplay.Resources
             if (_visualTransform == null) _visualTransform = transform;
             _originalVisualPos = _visualTransform.localPosition;
             CurrentHP = MaxHP;
+            GameEvents.OnRainEnded += HandleRainEnded;
+        }
+        private void OnDestroy()
+        {
+            GameEvents.OnRainEnded -= HandleRainEnded;
         }
 
+        private void HandleRainEnded()
+        {
+            if (_nodeData == null || !_nodeData.respawnAfterRain) return;
+            CurrentHP = MaxHP;
+            gameObject.SetActive(true);
+        }
         public void TakeDamage(DamageInfo info)
         {
             if (CurrentHP <= 0f || _nodeData == null) return;
