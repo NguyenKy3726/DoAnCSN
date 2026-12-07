@@ -230,6 +230,7 @@ GameObject:
   - component: {fileID: 1658642153488794644}
   - component: {fileID: 5411644062191476651}
   - component: {fileID: 1415243060307644573}
+  - component: {fileID: 7037378627812969442}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -388,6 +389,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Inventory.PlayerInventoryController
   _selectedHotbarIndex: 0
   _debugSlots: []
+--- !u!114 &7037378627812969442
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5272393929664963609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3b907dddf200954a9a782518e94cb8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Crafting.PlayerCraftingController
+  _allRecipes:
+  - {fileID: 11400000, guid: 7ec79e039102490499d0853480d82ef5, type: 2}
+  _startingSP: 0
+  _debugSP: 0
 --- !u!1 &6490764265694398784
 GameObject:
   m_ObjectHideFlags: 0
