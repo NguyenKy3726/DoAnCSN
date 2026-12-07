@@ -50,9 +50,14 @@ namespace SurvivalGame.Gameplay.Inventory
 
         private void Collect()
         {
+            if (_playerTarget != null && _playerTarget.TryGetComponent(out PlayerInventoryController inventory))
+            {
+                int leftover = inventory.Model.AddItem(_itemData, _amount);
+                if (leftover == _amount) return; // Túi đầy hoàn toàn -> không nhặt
+            }
+
             string itemName = _itemData != null ? _itemData.displayName : "Vật phẩm";
-            // Bước 6 sẽ nối trực tiếp vào InventoryModel.AddItem(_itemData, _amount)
-            Debug.Log($"[Pickup] +{_amount} {itemName}");
+            Debug.Log($"[Pickup] Đã nạp vào túi: +{_amount} {itemName}");
 
             if (ObjectPoolManager.Instance != null)
                 ObjectPoolManager.Instance.Despawn(PoolKey, gameObject);

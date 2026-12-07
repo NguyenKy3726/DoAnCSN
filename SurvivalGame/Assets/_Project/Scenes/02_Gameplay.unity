@@ -119,34 +119,22 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &9512738 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5272393929664963609, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-  m_PrefabInstance: {fileID: 1900024233666431677}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &9512742 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6251391720632408161, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
   m_PrefabInstance: {fileID: 1900024233666431677}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &9512744
+--- !u!114 &9512745 stripped
 MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 1658642153488794644, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
+  m_PrefabInstance: {fileID: 1900024233666431677}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9512738}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 228bd4db305556d4f861f442811ec8bb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9277298d3c1534c4f97021c423fe550c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.CombatSwing
-  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
-  _equippedTool: {fileID: 0}
-  _visualRoot: {fileID: 1343709442}
-  _rightHand: {fileID: 995256509}
-  _attackOffset: 0.85
-  _attackRadius: 0.7
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Survival.PlayerSurvivalController
 --- !u!1 &215827817
 GameObject:
   m_ObjectHideFlags: 0
@@ -914,6 +902,17 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &658654367 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2741270743618131033, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
+  m_PrefabInstance: {fileID: 1900024233666431677}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
 --- !u!1 &819890775
 GameObject:
   m_ObjectHideFlags: 0
@@ -1060,11 +1059,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &995256509 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1550401254365469706, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-  m_PrefabInstance: {fileID: 1900024233666431677}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1050917559
 GameObject:
   m_ObjectHideFlags: 0
@@ -1375,11 +1369,6 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!4 &1343709442 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6351067768534902334, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-  m_PrefabInstance: {fileID: 1900024233666431677}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1524183027
 GameObject:
   m_ObjectHideFlags: 0
@@ -1577,6 +1566,97 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1934936174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1934936178}
+  - component: {fileID: 1934936177}
+  - component: {fileID: 1934936176}
+  - component: {fileID: 1934936175}
+  m_Layer: 0
+  m_Name: WorldSystems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1934936175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934936174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de9a2feac0b1a8b40a73a07739aacdee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Weather.WeatherManager
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _currentWeather: 0
+  _daysUntilNextRain: 4
+  _rainTimer: 0
+--- !u!114 &1934936176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934936174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7483dda5101b3f546a68e2c2b40eddd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Time.DayNightLightController
+  _globalLight: {fileID: 608959646}
+  _playerNightLight: {fileID: 658654367}
+  _playerSurvival: {fileID: 9512745}
+  _transitionSpeed: 1.5
+  _dawnColor: {r: 1, g: 0.85, b: 0.72, a: 1}
+  _dawnIntensity: 0.75
+  _dayColor: {r: 1, g: 1, b: 1, a: 1}
+  _dayIntensity: 1
+  _duskColor: {r: 1, g: 0.62, b: 0.42, a: 1}
+  _duskIntensity: 0.6
+  _nightColor: {r: 0.22, g: 0.28, b: 0.55, a: 1}
+  _nightIntensity: 0.18
+--- !u!114 &1934936177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934936174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29ad38ffb289f6748a81486cc659191d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Time.TimeManager
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _currentDay: 1
+  _currentHour: 7
+  _currentMinute: 0
+  _currentPhase: 1
+--- !u!4 &1934936178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934936174}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1900024233666431677
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1632,10 +1712,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5272393929664963609, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 9512744}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
@@ -1647,3 +1724,4 @@ SceneRoots:
   - {fileID: 608959647}
   - {fileID: 1645547317}
   - {fileID: 819890779}
+  - {fileID: 1934936178}
