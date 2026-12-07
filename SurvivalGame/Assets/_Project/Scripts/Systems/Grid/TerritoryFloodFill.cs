@@ -8,8 +8,10 @@ namespace SurvivalGame.Systems.Grid
 	/// </summary>
 	public class TerritoryFloodFill : MonoBehaviour
 	{
+
 		[Header("Tham chiếu")]
 		[SerializeField] private GridSystem _gridSystem;
+		[SerializeField] private Transform _playerTransform; // Thêm dòng này: để BFS biết ô Player đang đứng mà loang từ đó
 
 		[Header("Giới hạn tìm kiếm BFS")]
 		[Tooltip("Số ô tối đa BFS được phép loang. Vượt quá mức này coi như vùng hở (không bo kín).")]
@@ -126,7 +128,27 @@ namespace SurvivalGame.Systems.Grid
 			bool isClosed = CheckEnclosure(Vector2Int.zero, out var cells);
 			Debug.Log($"[Test BFS Hở] Kết quả: {(isClosed ? "BO KÍN" : "BỊ HỞ")} | Số ô bên trong: {cells.Count} (Kỳ vọng: BỊ HỞ, 0)");
 		}
+		/// <summary>
+		/// Kiểm tra xem vòng tường thật do người chơi tự xây quanh Player có bo kín hay không.
+		/// </summary>
+		[ContextMenu("Kiểm tra BFS tại vị trí Player hiện tại")]
+		private void DebugCheckAroundPlayer()
+		{
+			if (_gridSystem == null || _playerTransform == null)
+			{
+				Debug.LogWarning("[TerritoryFloodFill] Hãy kéo cả GridSystem và Player vào Inspector trước!");
+				return;
+			}
 
+			// 1. Đổi vị trí hiện tại của Player thành tọa độ ô lưới (VD: (-5, -1))
+			Vector2Int playerCell = _gridSystem.WorldToCell(_playerTransform.position);
+
+			// 2. Chạy thuật toán BFS loang từ ô Player đang đứng ra xung quanh
+			bool isClosed = CheckEnclosure(playerCell, out var cells);
+
+			// 3. In kết quả ra Console
+			Debug.Log($"[BFS quanh Player tại {playerCell}] Kết quả: {(isClosed ? "BO KÍN" : "BỊ HỞ")} | Số ô bên trong: {cells.Count}");
+		}
 		private void OnDrawGizmos()
 		{
 			if (!_drawEnclosedArea || !_isLastCheckEnclosed || _gridSystem == null) return;

@@ -157,3 +157,7 @@ MonoBehaviour:
   _dismantleThreshold: 100
   _hammerHitsRequired: 4
   _dismantleResetDelay: 5
+  _nextTierPrefab: {fileID: 1402259703621119766, guid: 26268e0bb06578e4b9910e95b2552cd4, type: 3}
+  _nextTierBuildingId: BLD_WALL_T2
+  _nextTierMaxHp: 400
+  _upgradeVisualColor: {r: 1, g: 1, b: 1, a: 1}

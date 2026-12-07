@@ -180,5 +180,78 @@ namespace SurvivalGame.Gameplay.Buildings
                 _gridSystem.UnregisterCell(_cellPosition);
             }
         }
+        // ===== BỔ SUNG VÀO BaseBuilding.cs =====
+
+        [Header("Cấu hình Nâng cấp Thực địa (In-place Upgrade)")]
+        [Tooltip("Prefab của bậc kế tiếp (ví dụ: Tường Gỗ giữ Prefab Tường Đá). Để trống nếu là bậc tối đa.")]
+        [SerializeField] protected BaseBuilding _nextTierPrefab;
+        [SerializeField] protected string _nextTierBuildingId;
+        [SerializeField] protected float _nextTierMaxHp;
+        [SerializeField] protected Color _upgradeVisualColor = Color.white; // Màu đổi tạm để nhận diện bậc mới (nếu chưa có sprite riêng)
+
+        public bool CanUpgrade => _nextTierPrefab != null;
+        public string NextTierBuildingId => _nextTierBuildingId;
+        public float NextTierMaxHp => _nextTierMaxHp;
+
+        /// <summary>
+        /// Nâng cấp công trình ngay tại vị trí hiện tại.
+        /// Sau khi nâng cấp, công trình bậc mới sẽ hồi đầy 100% Max HP.
+        /// </summary>
+        public virtual BaseBuilding UpgradeInPlace()
+        {
+            if (!CanUpgrade)
+            {
+                Debug.LogWarning($"[BaseBuilding] {name} đã đạt bậc tối đa, không thể nâng cấp tiếp!");
+                return null;
+            }
+
+            // 1. Lấy tên công trình an toàn (dùng tên file SO nếu có, không thì dùng tên GameObject) -> sửa lỗi CS1061
+            string currentName = _data != null ? _data.name : name;
+
+            // 2. Tính lượng Max HP mới cho bậc kế tiếp (nếu quên nhập ở Inspector thì tự nhân 1.5 lần)
+            float newMaxHp = _nextTierMaxHp > 0f ? _nextTierMaxHp : _maxHp * 1.5f;
+
+            Debug.Log($"[BaseBuilding] Nâng cấp {currentName} -> {_nextTierBuildingId} " +
+                      $"(HP cũ: {_currentHp}/{_maxHp} -> Đầy HP mới: {newMaxHp}/{newMaxHp})");
+
+            // 3. Sinh công trình bậc mới tại đúng vị trí, góc xoay và nằm chung thư mục BuildingsContainer
+            BaseBuilding newBuilding = Instantiate(_nextTierPrefab, transform.position, transform.rotation, transform.parent);
+            newBuilding.name = $"{_nextTierBuildingId}_{_cellPosition.x}_{_cellPosition.y}";
+
+            // 4. Khởi tạo chỉ số cho công trình mới với hpRatio = 1f (hồi đầy 100% HP)
+            newBuilding.Initialize(
+                data: null,
+                cellPos: _cellPosition,
+                gridSystem: _gridSystem,
+                maxHpOverride: newMaxHp,
+                hpRatio: 1f // 1f = 100% Max HP
+            );
+
+            // Đổi màu tạm để dễ nhìn phân biệt cấp độ (khi chưa vẽ sprite riêng)
+            var newRenderer = newBuilding.GetComponentInChildren<SpriteRenderer>();
+            if (newRenderer != null && _upgradeVisualColor != Color.white)
+            {
+                newRenderer.color = _upgradeVisualColor;
+            }
+
+            // 5. Cập nhật lại ô lưới trong GridSystem để trỏ sang công trình mới (giữ nguyên vùng bo kín BFS)
+            if (_gridSystem != null)
+            {
+                _gridSystem.UnregisterCell(_cellPosition);
+                _gridSystem.RegisterCell(new GridCellData
+                {
+                    CellPosition = _cellPosition,
+                    BuildingObject = newBuilding.gameObject,
+                    BuildingId = _nextTierBuildingId,
+                    CountsForEnclosure = true,
+                    BlocksMovement = true
+                });
+            }
+
+            // 6. Xóa công trình bậc cũ khỏi Scene
+            Destroy(gameObject);
+
+            return newBuilding;
+        }
     }
 }
