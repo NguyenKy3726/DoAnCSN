@@ -44,12 +44,12 @@ namespace SurvivalGame.Gameplay.Inventory
             else if (kb.digit6Key.wasPressedThisFrame) Model.SelectHotbarSlot(5);
             else if (kb.digit7Key.wasPressedThisFrame) Model.SelectHotbarSlot(6);
             else if (kb.digit8Key.wasPressedThisFrame) Model.SelectHotbarSlot(7);
-            if (Mouse.current != null)
-            {
-                float scroll = Mouse.current.scroll.ReadValue().y;
-                if (scroll > 0f) Model.SelectHotbarSlot((Model.SelectedHotbarIndex + InventoryModel.HotbarSize - 1) % InventoryModel.HotbarSize);
-                else if (scroll < 0f) Model.SelectHotbarSlot((Model.SelectedHotbarIndex + 1) % InventoryModel.HotbarSize);
-            }
+            //if (Mouse.current != null)
+            //{
+            //    float scroll = Mouse.current.scroll.ReadValue().y;
+            //    if (scroll > 0f) Model.SelectHotbarSlot((Model.SelectedHotbarIndex + InventoryModel.HotbarSize - 1) % InventoryModel.HotbarSize);
+            //    else if (scroll < 0f) Model.SelectHotbarSlot((Model.SelectedHotbarIndex + 1) % InventoryModel.HotbarSize);
+            //}
         }
 
         private void HandleHotbarChanged(int index)

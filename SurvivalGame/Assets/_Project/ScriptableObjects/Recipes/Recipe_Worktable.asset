@@ -12,10 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
   m_Name: Recipe_Worktable
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
-  recipeId: 
+  recipeId: RCP_WORKTABLE
   requiredStationTier: 0
-  ingredients: []
+  ingredients:
+  - item: {fileID: 11400000, guid: 38cb852093cddd447802cb0fca512cb1, type: 2}
+    amount: 6
   spCost: 0
-  outputItem: {fileID: 0}
+  outputItem: {fileID: 11400000, guid: 2c7556e7c44d17c4cb68e94116dae761, type: 2}
   outputAmount: 1
   outputBuilding: {fileID: 0}

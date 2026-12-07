@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Item_Worktable
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
   itemId: 
-  displayName: 
-  category: 0
+  displayName: "B\xE0n ch\u1EBF t\u1EA1o"
+  category: 6
   icon: {fileID: 0}
-  maxStack: 99
+  maxStack: 1
   description: 
   hpRestore: 0
   hungerRestore: 0
