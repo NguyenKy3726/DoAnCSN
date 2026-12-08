@@ -22,6 +22,9 @@ namespace SurvivalGame.Data
         [Header("Căn cứ, Tháo dỡ & Sửa chữa")]
         public int baseDefenseCap = 120;
         public int powerTowerBonusCap = 120;
+        public float maxBuildRange = 5f;             // [MỚI] Tầm tay tối đa để đặt công trình (5m)
+        public float upgradeInteractionRange = 2.5f; // [MỚI] Tầm đứng gần để nâng cấp công trình (2.5m)
+        public float dismantleThreshold = 100f;      // [MỚI] Tổng điểm cần tích để tháo dỡ bằng tay/công cụ thường
         public float dismantlePointsPerHit = 40f;
         public float dismantleResetSeconds = 5f;
         public float wrenchRepairPercent = 0.15f;

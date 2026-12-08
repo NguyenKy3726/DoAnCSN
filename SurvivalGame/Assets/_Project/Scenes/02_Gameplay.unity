@@ -856,8 +856,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Factories.BuildingFactory
   _gridSystem: {fileID: 311641264}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _buildingsParent: {fileID: 1837547773}
-  _testWallPrefab: {fileID: 1402259703621119766, guid: ec1b8b2b97082b24eabadcf28517138e, type: 3}
+  _testBuildingData: {fileID: 11400000, guid: 83b23bded9c371f40a23df84fc40cf1b, type: 2}
 --- !u!114 &311641267
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -873,17 +874,12 @@ MonoBehaviour:
   _mainCamera: {fileID: 1524183029}
   _gridSystem: {fileID: 311641264}
   _buildingFactory: {fileID: 311641266}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _playerTransform: {fileID: 9512742}
-  _maxBuildRange: 5
+  _ghostRenderer: {fileID: 1229206405}
   _validColor: {r: 0.2, g: 1, b: 0.2, a: 0.5}
   _invalidColor: {r: 1, g: 0.2, b: 0.2, a: 0.5}
-  _ghostRenderer: {fileID: 1229206405}
-  _selectedPrefab: {fileID: 1402259703621119766, guid: ec1b8b2b97082b24eabadcf28517138e, type: 3}
-  _selectedData: {fileID: 0}
-  _selectedBuildingId: WALL_T1
-  _selectedMaxHp: 200
-  _countsForEnclosure: 1
-  _blocksMovement: 1
+  _selectedData: {fileID: 11400000, guid: 83b23bded9c371f40a23df84fc40cf1b, type: 2}
 --- !u!114 &311641268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -898,8 +894,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Grid.BuildingUpgradeController
   _mainCamera: {fileID: 1524183029}
   _gridSystem: {fileID: 311641264}
+  _worldConfig: {fileID: 0}
   _playerTransform: {fileID: 9512742}
-  _interactionRange: 2.5
 --- !u!1 &525486574
 GameObject:
   m_ObjectHideFlags: 0
@@ -1616,7 +1612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e14dc3df310ee084a9baa4c09db6140d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Defense.DefenseCapManager
-  _baseDefenseCap: 120
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _debugUsedCap: 0
   _debugMaxCap: 0
   _debugIsOverCap: 0

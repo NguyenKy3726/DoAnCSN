@@ -1,49 +1,42 @@
 using UnityEngine;
-using UnityEngine.InputSystem; // Dùng Unity Input System mới (Mouse.current / Keyboard.current)
+using UnityEngine.InputSystem;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
+using SurvivalGame.Systems.Defense;
 using SurvivalGame.Systems.Factories;
 
 namespace SurvivalGame.Systems.Grid
 {
     /// <summary>
-    /// Điều khiển việc đặt công trình bám lưới 1x1 bằng chuột, hiển thị bóng mờ xanh/đỏ.
+    /// Điều khiển đặt công trình bám lưới 1x1 với bóng mờ xanh/đỏ.
+    /// Đọc tầm xây từ WorldConfigSO và đọc thông tin công trình từ BuildingDataSO.
     /// </summary>
     public class BuildingPlacementController : MonoBehaviour
     {
-        [Header("Tham chiếu Hệ thống")]
-        [SerializeField] private Camera _mainCamera;             // Camera chính để đổi tọa độ chuột -> tọa độ thế giới
-        [SerializeField] private GridSystem _gridSystem;         // Dùng để chuyển tọa độ lưới & kiểm tra CanPlaceAt()
-        [SerializeField] private BuildingFactory _buildingFactory; // Dùng để sinh công trình thật khi bấm chuột trái
-        [SerializeField] private Transform _playerTransform;     // Vị trí Player để giới hạn tầm tay xây dựng
-
-        [Header("Cấu hình Xây dựng")]
-        [SerializeField] private float _maxBuildRange = 5f;      // Khoảng cách tối đa từ Player tới ô xây (5m = 5 ô)
-        [SerializeField] private Color _validColor = new Color(0.2f, 1f, 0.2f, 0.5f);   // Xanh lá mờ: đặt được
-        [SerializeField] private Color _invalidColor = new Color(1f, 0.2f, 0.2f, 0.5f); // Đỏ mờ: bị chặn
+        [Header("Tham chiếu Hệ thống & Cấu hình")]
+        [SerializeField] private Camera _mainCamera;
+        [SerializeField] private GridSystem _gridSystem;
+        [SerializeField] private BuildingFactory _buildingFactory;
+        [SerializeField] private WorldConfigSO _worldConfig;     // Đọc tầm tay xây dựng (maxBuildRange)
+        [SerializeField] private Transform _playerTransform;
 
         [Header("Bóng mờ hiển thị (Ghost Preview)")]
-        [SerializeField] private SpriteRenderer _ghostRenderer;  // Hình ảnh bóng mờ đi theo chuột
+        [SerializeField] private SpriteRenderer _ghostRenderer;
+        [SerializeField] private Color _validColor = new Color(0.2f, 1f, 0.2f, 0.5f);   // Xanh: đặt được
+        [SerializeField] private Color _invalidColor = new Color(1f, 0.2f, 0.2f, 0.5f); // Đỏ: bị chặn
 
-        [Header("Công trình đang chọn để xây (Test & Runtime)")]
-        [SerializeField] private BaseBuilding _selectedPrefab;   // Prefab công trình sẽ đặt (VD: Wall_T1_Test)
-        [SerializeField] private BuildingDataSO _selectedData;   // Dữ liệu SO của công trình (có thể để trống khi test)
-        [SerializeField] private string _selectedBuildingId = "WALL_T1";
-        [SerializeField] private float _selectedMaxHp = 200f;
-        [SerializeField] private bool _countsForEnclosure = true; // Tường/Cửa/Bẫy = true; Đuốc/Lửa trại = false
-        [SerializeField] private bool _blocksMovement = true;
+        [Header("Công trình đang chọn để xây (Chỉ cần kéo 1 file BuildingDataSO)")]
+        [SerializeField] private BuildingDataSO _selectedData;
 
-        private bool _isBuildMode;             // Đang bật hay tắt chế độ xây dựng
-        private Vector2Int _currentCell;       // Ô lưới hiện tại con trỏ chuột đang chỉ vào
-        private bool _canPlaceCurrentCell;     // Ô hiện tại có hợp lệ để đặt không
+        private bool _isBuildMode;
+        private Vector2Int _currentCell;
+        private bool _canPlaceCurrentCell;
 
         private void Awake()
         {
-            // Tự động lấy Main Camera nếu quên kéo trong Inspector
             if (_mainCamera == null)
                 _mainCamera = Camera.main;
 
-            // Tắt bóng mờ khi mới vào game
             SetBuildMode(false);
         }
 
@@ -53,7 +46,7 @@ namespace SurvivalGame.Systems.Grid
             var mouse = Mouse.current;
             if (keyboard == null || mouse == null) return;
 
-            // 1. Nhấn phím B để bật/tắt nhanh chế độ xây dựng (dùng để test trực tiếp)
+            // Nhấn phím B để bật/tắt nhanh chế độ xây dựng
             if (keyboard.bKey.wasPressedThisFrame)
             {
                 SetBuildMode(!_isBuildMode);
@@ -61,17 +54,15 @@ namespace SurvivalGame.Systems.Grid
 
             if (!_isBuildMode) return;
 
-            // 2. Nhấn ESC hoặc Chuột phải để thoát chế độ xây
+            // Nhấn ESC hoặc Chuột phải để thoát chế độ xây
             if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
             {
                 SetBuildMode(false);
                 return;
             }
 
-            // 3. Cập nhật vị trí bóng mờ bám khít ô lưới 1x1 theo chuột
             UpdateGhostPreview(mouse);
 
-            // 4. Nhấn Chuột trái để đặt công trình nếu ô hợp lệ
             if (mouse.leftButton.wasPressedThisFrame && _canPlaceCurrentCell)
             {
                 TryPlaceSelectedBuilding();
@@ -79,68 +70,62 @@ namespace SurvivalGame.Systems.Grid
         }
 
         /// <summary>
-        /// Bật hoặc tắt chế độ xây dựng (hiện/ẩn bóng mờ).
+        /// Cho phép Hotbar/UI ở Bước 10 chọn công trình cần xây bằng cách truyền BuildingDataSO vào.
         /// </summary>
+        public void SelectBuildingToPlace(BuildingDataSO data)
+        {
+            _selectedData = data;
+            SetBuildMode(data != null);
+        }
+
         public void SetBuildMode(bool active)
         {
-            _isBuildMode = active;
+            _isBuildMode = active && _selectedData != null;
 
             if (_ghostRenderer != null)
             {
-                _ghostRenderer.gameObject.SetActive(active);
+                _ghostRenderer.gameObject.SetActive(_isBuildMode);
             }
 
-            Debug.Log($"[Placement] Chế độ xây dựng: {(active ? "BẬT (Bấm Chuột trái để đặt, Chuột phải/ESC để hủy)" : "TẮT")}");
+            Debug.Log($"[Placement] Chế độ xây dựng: {(_isBuildMode ? $"BẬT ({_selectedData.displayName})" : "TẮT")}");
         }
 
-        /// <summary>
-        /// Tính tọa độ ô lưới dưới con trỏ chuột, đặt bóng mờ vào tâm ô và đổi màu xanh/đỏ.
-        /// </summary>
         private void UpdateGhostPreview(Mouse mouse)
         {
-            if (_mainCamera == null || _gridSystem == null || _ghostRenderer == null) return;
+            if (_mainCamera == null || _gridSystem == null || _ghostRenderer == null || _selectedData == null) return;
 
-            // Đổi tọa độ chuột trên màn hình sang tọa độ thế giới 2D
             Vector2 mouseScreenPos = mouse.position.ReadValue();
             Vector3 mouseWorldPos = _mainCamera.ScreenToWorldPoint(new Vector3(mouseScreenPos.x, mouseScreenPos.y, 0f));
             mouseWorldPos.z = 0f;
 
-            // Khớp vào tâm ô lưới 1x1 (Grid Snapping)
             _currentCell = _gridSystem.WorldToCell(mouseWorldPos);
             Vector3 snappedCenter = _gridSystem.CellToWorldCenter(_currentCell);
             _ghostRenderer.transform.position = snappedCenter;
 
-            // Kiểm tra điều kiện: (1) Trong tầm tay Player VÀ (2) Ô lưới hợp lệ (không đè nước/cây/tường)
+            // 1. Kiểm tra tầm tay xây dựng từ WorldConfigSO
+            float maxRange = _worldConfig != null ? _worldConfig.maxBuildRange : 5f;
             bool inRange = _playerTransform == null ||
-                           Vector2.Distance(_playerTransform.position, snappedCenter) <= _maxBuildRange;
+                           Vector2.Distance(_playerTransform.position, snappedCenter) <= maxRange;
 
-            _canPlaceCurrentCell = inRange && _gridSystem.CanPlaceAt(_currentCell, checkPhysicsObstacles: true);
+            // 2. Kiểm tra đủ điểm trần phòng thủ (nếu công trình tốn điểm trần)
+            bool hasCap = _selectedData.defenseCapCost <= 0 ||
+                          DefenseCapManager.Instance == null ||
+                          DefenseCapManager.Instance.Model.CanAffordNew(_selectedData.defenseCapCost);
 
-            // Đổi màu bóng mờ: Xanh = đặt được, Đỏ = bị chặn
+            // 3. Kiểm tra ô đất trống & không đè vật cản
+            _canPlaceCurrentCell = inRange && hasCap && _gridSystem.CanPlaceAt(_currentCell, checkPhysicsObstacles: true);
+
             _ghostRenderer.color = _canPlaceCurrentCell ? _validColor : _invalidColor;
         }
 
-        /// <summary>
-        /// Gọi BuildingFactory để sinh công trình thật tại ô đang chọn.
-        /// </summary>
         private void TryPlaceSelectedBuilding()
         {
-            if (_buildingFactory == null || _selectedPrefab == null) return;
+            if (_buildingFactory == null || _selectedData == null) return;
 
-            BaseBuilding placed = _buildingFactory.CreateBuilding(
-                prefab: _selectedPrefab,
-                data: _selectedData,
-                cellPos: _currentCell,
-                buildingId: _selectedBuildingId,
-                maxHp: _selectedMaxHp,
-                countsForEnclosure: _countsForEnclosure,
-                blocksMovement: _blocksMovement,
-                hpRatio: 1f
-            );
-
+            BaseBuilding placed = _buildingFactory.CreateBuilding(_selectedData, _currentCell, hpRatio: 1f);
             if (placed != null)
             {
-                Debug.Log($"[Placement] Đã xây {_selectedBuildingId} tại ô {_currentCell}");
+                Debug.Log($"[Placement] Đã xây {_selectedData.displayName} ({_selectedData.buildingId}) tại ô {_currentCell}");
             }
         }
     }

@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1325401346568571648}
   - component: {fileID: 1402259703621119766}
   m_Layer: 0
-  m_Name: Wall_T1_Test
+  m_Name: Wall_T1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -150,14 +150,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e3adcf9859665647923d532f8c77705, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Buildings.BaseBuilding
-  _data: {fileID: 0}
+  _data: {fileID: 11400000, guid: 83b23bded9c371f40a23df84fc40cf1b, type: 2}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0
   _maxHp: 0
-  _hasHealth: 1
-  _dismantleThreshold: 100
-  _hammerHitsRequired: 4
-  _dismantleResetDelay: 5
-  _nextTierPrefab: {fileID: 1402259703621119766, guid: 26268e0bb06578e4b9910e95b2552cd4, type: 3}
-  _nextTierBuildingId: BLD_WALL_T2
-  _nextTierMaxHp: 400
-  _upgradeVisualColor: {r: 1, g: 1, b: 1, a: 1}

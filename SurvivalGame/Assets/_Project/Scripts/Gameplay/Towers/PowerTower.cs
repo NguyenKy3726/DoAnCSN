@@ -8,53 +8,59 @@ namespace SurvivalGame.Gameplay.Towers
 {
     /// <summary>
     /// Tháp Năng lượng (Power Tower — Phase 1 đến 7).
-    /// Kế thừa BaseBuilding để dùng chung toàn bộ cơ chế HP, sửa chữa, tháo dỡ và nâng cấp tại chỗ.
+    /// Đọc toàn bộ thông số từ BuildingDataSO & WorldConfigSO (không hardcode).
     /// </summary>
     public class PowerTower : BaseBuilding
     {
-        [Header("Cấu hình Power Tower (GameData: +120 đ/Phase)")]
-        [SerializeField] private int _phase = 1;            // Bậc hiện tại (Phase 1 -> 7)
-        [SerializeField] private int _capPerPhase = 120;    // Mỗi Phase cộng 120 điểm trần
+        private bool _isRegistered; // Đảm bảo không cộng trùng 2 lần vào DefenseCapManager
 
-        private bool _isRegistered; // Cờ đánh dấu đã đăng ký vào DefenseCapManager hay chưa
+        /// <summary>
+        /// Đọc điểm cộng trần từ BuildingDataSO.defenseCapBonus;
+        /// nếu quên điền defenseCapBonus thì tự tính theo công thức tier * powerTowerBonusCap từ WorldConfigSO.
+        /// </summary>
+        public int BonusCap
+        {
+            get
+            {
+                if (_data == null) return 0;
+                if (_data.defenseCapBonus > 0) return _data.defenseCapBonus;
 
-        public int BonusCap => _phase * _capPerPhase; // VD: Phase 1 = 120, Phase 2 = 240...
+                int bonusPerPhase = _worldConfig != null ? _worldConfig.powerTowerBonusCap : 120;
+                return _data.tier * bonusPerPhase;
+            }
+        }
 
         public override void Initialize(
             BuildingDataSO data,
             Vector2Int cellPos,
             GridSystem gridSystem,
-            float maxHpOverride = 225f,
+            WorldConfigSO worldConfig,
             float hpRatio = 1f)
         {
-            base.Initialize(data, cellPos, gridSystem, maxHpOverride, hpRatio);
+            base.Initialize(data, cellPos, gridSystem, worldConfig, hpRatio);
             RegisterToDefenseCap();
         }
 
-        private void Start()
+        protected override void Start()
         {
-            // Phòng trường hợp bạn kéo thả PowerTower trực tiếp vào Scene để test mà không qua Factory
+            base.Start();
             RegisterToDefenseCap();
         }
 
-        /// <summary>
-        /// Khi nâng cấp Power Tower từ Phase cũ lên Phase mới: gỡ điểm Phase cũ trước để điểm cập nhật ngay trong cùng frame.
-        /// </summary>
         public override BaseBuilding UpgradeInPlace()
         {
-            UnregisterFromDefenseCap();
+            UnregisterFromDefenseCap(); // Gỡ điểm Phase cũ trước khi sinh Phase mới
             return base.UpgradeInPlace();
         }
 
         private void OnDestroy()
         {
-            // Bất kỳ lý do nào khiến Power Tower biến mất (bị Zombie phá hoặc tháo dỡ) đều tự động trừ lại điểm trần
-            UnregisterFromDefenseCap();
+            UnregisterFromDefenseCap(); // Tự trả lại điểm trần khi bị phá hoặc tháo dỡ
         }
 
         private void RegisterToDefenseCap()
         {
-            if (_isRegistered || DefenseCapManager.Instance == null) return;
+            if (_isRegistered || DefenseCapManager.Instance == null || BonusCap <= 0) return;
 
             DefenseCapManager.Instance.Model.RegisterBonusSource(GetInstanceID(), BonusCap);
             _isRegistered = true;

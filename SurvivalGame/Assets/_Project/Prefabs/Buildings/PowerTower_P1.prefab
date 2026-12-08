@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 1513252597175647906}
   - component: {fileID: 7853171493374069638}
   - component: {fileID: 1325401346568571648}
-  - component: {fileID: 1402259703621119766}
+  - component: {fileID: 8093442054894964864}
   m_Layer: 0
-  m_Name: Wall_T2_Test
+  m_Name: PowerTower_P1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 3
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.6981132, g: 0.63093626, b: 0.63093626, a: 1}
+  m_Color: {r: 0.33340326, g: 0.13730857, b: 0.7660377, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -138,7 +138,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
---- !u!114 &1402259703621119766
+--- !u!114 &8093442054894964864
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -147,17 +147,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 7617399951674030236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e3adcf9859665647923d532f8c77705, type: 3}
+  m_Script: {fileID: 11500000, guid: bd2fd467e6ff62a419fdd865025147e4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Buildings.BaseBuilding
-  _data: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Towers.PowerTower
+  _data: {fileID: 11400000, guid: 494f7256b97e2164b8ec383f397f9727, type: 2}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0
   _maxHp: 0
-  _hasHealth: 1
-  _dismantleThreshold: 100
-  _hammerHitsRequired: 4
-  _dismantleResetDelay: 5
-  _nextTierPrefab: {fileID: 0}
-  _nextTierBuildingId: 
-  _nextTierMaxHp: 0
-  _upgradeVisualColor: {r: 1, g: 1, b: 1, a: 1}
