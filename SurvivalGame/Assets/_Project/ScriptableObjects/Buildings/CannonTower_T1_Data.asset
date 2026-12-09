@@ -10,27 +10,27 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
-  m_Name: AttackTower_T1_Data
+  m_Name: CannonTower_T1_Data
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
-  buildingId: BLD_ATKTWR_T1
-  displayName: Wood Attack Tower
-  category: 0
+  buildingId: BLD_CANNON_T1
+  displayName: Wood Cannon Tower
+  category: 7
   tier: 1
   icon: {fileID: 0}
-  prefab: {fileID: 456917343297410922, guid: c83bf34535013ab45a4ba223f02bde39, type: 3}
+  prefab: {fileID: 456917343297410922, guid: 3490f28e372736a48b61626ab2412067, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1
   maxHP: 225
-  defenseCapCost: 15
+  defenseCapCost: 20
   defenseCapBonus: 0
   countsAsBoundary: 1
   zombiePassThrough: 0
   autoOpenForPlayer: 0
   hammerHitsRequired: 4
-  attackDamage: 20
-  attackRange: 6
-  aoeRadius: 2.5
-  attackInterval: 1.2
+  attackDamage: 30
+  attackRange: 7
+  aoeRadius: 2
+  attackInterval: 2
   maxChainTargets: 2
   reflectDamage: 0
   nextUpgrade: {fileID: 0}

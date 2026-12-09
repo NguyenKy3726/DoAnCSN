@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 3108800460201543524}
   - component: {fileID: 8634234927319209711}
   - component: {fileID: 1758446105878588517}
+  - component: {fileID: 8048060549000171803}
   m_Layer: 6
   m_Name: DummyEnemy_Test
   m_TagString: Untagged
@@ -27,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 4210233579515686082}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.36593, y: 0.42865, z: 0}
+  m_LocalPosition: {x: -0.47, y: -3.1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -127,3 +128,19 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.5
+--- !u!114 &8048060549000171803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4210233579515686082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea87f66a2e120f242b188bed4b06a881, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Enemies.DummyEnemy
+  _maxHp: 150
+  _currentHp: 0
+  _spriteRenderer: {fileID: 0}
+  _hitFlashColor: {r: 1, g: 0, b: 0, a: 1}

@@ -41,6 +41,9 @@ namespace SurvivalGame.Core
             if (!_pools.ContainsKey(key))
             {
                 _pools[key] = new Queue<GameObject>();
+            }
+            if (!_prefabs.ContainsKey(key) && prefab != null)
+            {
                 _prefabs[key] = prefab;
             }
 

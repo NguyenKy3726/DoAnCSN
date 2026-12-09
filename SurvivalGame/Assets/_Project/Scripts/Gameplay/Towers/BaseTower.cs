@@ -35,7 +35,7 @@ namespace SurvivalGame.Gameplay.Towers
         public float AttackInterval => (_data != null && _data.attackInterval > 0f) ? _data.attackInterval : 1f;
         public float SecondaryRadius => _data != null ? _data.aoeRadius : 0f;
         public int MaxChainTargets => _data != null ? _data.maxChainTargets : 1;
-
+        public LayerMask EnemyLayerMask => _enemyLayerMask; // [THÊM DÒNG NÀY] Chia sẻ LayerMask cho Strategy
         protected virtual void Awake()
         {
             // Tự động tìm chiến lược bắn (ITowerAttackStrategy) gắn chung trên GameObject này
