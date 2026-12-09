@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: HealingTower_Data
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: BLD_TWR_HEALING
+  displayName: Healing Tower
+  category: 9
+  tier: 1
+  icon: {fileID: 0}
+  prefab: {fileID: 5002217696348712657, guid: c7bc17bcf0c23e6489f2e4ca0ab4b2ac, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 750
+  defenseCapCost: 120
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 0
+  hammerHitsRequired: 4
+  attackDamage: 0
+  attackRange: 5
+  aoeRadius: 0
+  attackInterval: 2
+  maxChainTargets: 2
+  reflectDamage: 0
+  auraType: 3
+  auraEffectValue: 0.05
+  nextUpgrade: {fileID: 0}

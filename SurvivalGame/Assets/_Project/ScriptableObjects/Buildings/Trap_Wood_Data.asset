@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Trap_Wood_Data
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: BLD_TRAP_WOOD
+  displayName: Wood Trap
+  category: 4
+  tier: 1
+  icon: {fileID: 0}
+  prefab: {fileID: 8673681143357364548, guid: 66865690fd3c0a54baa76bdecdeb8524, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 225
+  defenseCapCost: 0
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 0
+  hammerHitsRequired: 4
+  attackDamage: 0
+  attackRange: 0
+  aoeRadius: 0
+  attackInterval: 1
+  maxChainTargets: 2
+  reflectDamage: 15
+  auraType: 0
+  auraEffectValue: 0
+  nextUpgrade: {fileID: 11400000, guid: 5a508119ef90e5d479d5d9436880e6e1, type: 2}

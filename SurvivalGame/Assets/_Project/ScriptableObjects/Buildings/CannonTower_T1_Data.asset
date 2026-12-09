@@ -31,6 +31,6 @@ MonoBehaviour:
   attackRange: 7
   aoeRadius: 2
   attackInterval: 2
-  maxChainTargets: 2
+  maxChainTargets: 1
   reflectDamage: 0
   nextUpgrade: {fileID: 0}

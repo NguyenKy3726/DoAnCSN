@@ -15,7 +15,13 @@ namespace SurvivalGame.Data
         TeslaTower,
         AuraTower
     }
-
+    public enum AuraType
+    {
+        None,
+        SpeedDown,
+        PowerDown,
+        Healing
+    }
     [CreateAssetMenu(fileName = "NewBuilding", menuName = "SurvivalGame/Data/Building Data")]
     public class BuildingDataSO : ScriptableObject
     {
@@ -45,6 +51,10 @@ namespace SurvivalGame.Data
         public float attackInterval = 1f;
         public int maxChainTargets = 2;      // [MỚI] Tổng số mục tiêu Tháp Điện giật lan (dùng ở Bước 8.3)
         public float reflectDamage;          // WoodTrap: 15, IronTrap: 30
+
+        [Header("Thông số Hào quang (Aura Tower)")]
+        public AuraType auraType = AuraType.None;
+        public float auraEffectValue;        // SpeedDown/PowerDown: 0.3 = giảm 30%; Healing: 0.05 = hồi 5% MaxHP/nhịp
 
         [Header("Nâng cấp tại chỗ")]
         public BuildingDataSO nextUpgrade;   // Kéo thả file SO bậc kế tiếp vào đây (VD: Wall_T1 -> Wall_T2)
