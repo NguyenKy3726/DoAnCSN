@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SurvivalGame.Data
@@ -58,5 +59,6 @@ namespace SurvivalGame.Data
 
         [Header("Nâng cấp tại chỗ")]
         public BuildingDataSO nextUpgrade;   // Kéo thả file SO bậc kế tiếp vào đây (VD: Wall_T1 -> Wall_T2)
+        public List<RecipeIngredient> upgradeIngredients = new List<RecipeIngredient>(); // Nguyên liệu cần để nâng lên nextUpgrade
     }
 }

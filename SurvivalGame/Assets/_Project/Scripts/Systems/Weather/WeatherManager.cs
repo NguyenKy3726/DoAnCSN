@@ -15,7 +15,7 @@ namespace SurvivalGame.Systems.Weather
 
         private void Awake()
         {
-            _daysUntilNextRain = Random.Range(4, 6); // 4 đến 5 ngày mưa 1 lần
+            ResetRainCountdown();
         }
 
         private void OnEnable()
@@ -46,8 +46,15 @@ namespace SurvivalGame.Systems.Weather
             {
                 float duration = _worldConfig != null ? _worldConfig.rainDurationSeconds : 60f;
                 StartRain(duration);
-                _daysUntilNextRain = Random.Range(4, 6);
+                ResetRainCountdown();
             }
+        }
+
+        private void ResetRainCountdown()
+        {
+            int minDays = _worldConfig != null ? Mathf.Max(1, _worldConfig.minDaysBetweenRain) : 4;
+            int maxDays = _worldConfig != null ? Mathf.Max(minDays, _worldConfig.maxDaysBetweenRain) : 5;
+            _daysUntilNextRain = Random.Range(minDays, maxDays + 1);
         }
 
         public void StartRain(float durationSeconds)

@@ -91,6 +91,7 @@ namespace SurvivalGame.Gameplay.Inventory
 
         public bool RemoveItem(ItemDataSO item, int amount)
         {
+            if (item == null || amount <= 0) return true;
             if (!HasEnough(item, amount)) return false;
 
             int remaining = amount;

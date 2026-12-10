@@ -6,16 +6,10 @@ namespace SurvivalGame.Gameplay.Survival
 {
     public class PlayerSurvivalController : MonoBehaviour, IDamageable
     {
-        [Header("Cấu hình dữ liệu")]
+        [Header("Cấu hình dữ liệu (Flyweight SO)")]
         [SerializeField] private WorldConfigSO _worldConfig;
 
-        [Header("Tốc độ tụt chỉ số (điểm / phút thực)")]
-        [SerializeField] private float _hungerDrainPerMin = 6.25f;
-        [SerializeField] private float _thirstDrainPerMin = 6.25f;
-        [SerializeField] private float _hygieneDrainPerMin = 3.125f;
-        [SerializeField] private float _tempChangePerMin = 10f;
-
-        [Header("Trạng thái môi trường (sẽ nối với TimeManager & Campfire)")]
+        [Header("Trạng thái môi trường (Nối với Time/Weather & Campfire)")]
         [SerializeField] private bool _isNearHeatSource;
         [SerializeField] private bool _isColdNight;
 
@@ -35,19 +29,37 @@ namespace SurvivalGame.Gameplay.Survival
             Model = new SurvivalStatsModel(_worldConfig);
             SyncDebugFields();
         }
+        private void OnEnable()
+        {
+            GameEvents.OnTimePhaseChanged += HandleTimePhaseChanged;
+        }
 
+        private void OnDisable()
+        {
+            GameEvents.OnTimePhaseChanged -= HandleTimePhaseChanged;
+        }
+
+        private void HandleTimePhaseChanged(TimePhase phase)
+        {
+            _isColdNight = (phase == TimePhase.Night);
+        }
         private void Update()
         {
             if (Model == null || Model.IsDead) return;
 
+            float hungerPerSec = (_worldConfig != null ? _worldConfig.hungerDrainPerMin : 6.25f) / 60f;
+            float thirstPerSec = (_worldConfig != null ? _worldConfig.thirstDrainPerMin : 6.25f) / 60f;
+            float hygienePerSec = (_worldConfig != null ? _worldConfig.hygieneDrainPerMin : 3.125f) / 60f;
+            float tempPerSec = (_worldConfig != null ? _worldConfig.tempChangePerMin : 10f) / 60f;
+
             Model.Tick(
                 Time.deltaTime,
-                _hungerDrainPerMin / 60f,
-                _thirstDrainPerMin / 60f,
-                _hygieneDrainPerMin / 60f,
+                hungerPerSec,
+                thirstPerSec,
+                hygienePerSec,
                 _isNearHeatSource,
                 _isColdNight,
-                _tempChangePerMin / 60f);
+                tempPerSec);
 
             SyncDebugFields();
         }

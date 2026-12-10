@@ -15,12 +15,19 @@ namespace SurvivalGame.Systems.Time
         [SerializeField] private int _currentMinute;
         [SerializeField] private TimePhase _currentPhase = TimePhase.Day;
 
-        private float _timeInHours = 7f; // Bắt đầu ngày 1 lúc 07:00
+        private float _timeInHours;
         private int _lastBroadcastMinute = -1;
 
         public int CurrentDay => _currentDay;
         public float TimeInHours => _timeInHours;
         public TimePhase CurrentPhase => _currentPhase;
+
+        private void Awake()
+        {
+            // Khởi đầu Ngày 1 đúng mốc dayHour trong WorldConfigSO (07:00)
+            _timeInHours = _worldConfig != null ? _worldConfig.dayHour : 7f;
+            SyncClockFields();
+        }
 
         private void Start()
         {
@@ -41,17 +48,16 @@ namespace SurvivalGame.Systems.Time
                 _timeInHours -= 24f;
             }
 
-            // Kiểm tra vừa đi qua mốc Bình minh 05:00
+            // Kiểm tra vừa đi qua mốc Bình minh
             float dawnHour = _worldConfig != null ? _worldConfig.dawnHour : 5f;
             if (prevHour < dawnHour && _timeInHours >= dawnHour)
             {
                 _currentDay++;
                 GameEvents.RaiseDawnReached(_currentDay);
-                Debug.Log($"[Time] Bình minh 05:00 — Sang Ngày {_currentDay}!");
+                Debug.Log($"[Time] Bình minh {dawnHour:00}:00 — Sang Ngày {_currentDay}!");
             }
 
-            _currentHour = Mathf.FloorToInt(_timeInHours);
-            _currentMinute = Mathf.FloorToInt((_timeInHours - _currentHour) * 60f);
+            SyncClockFields();
 
             if (_currentMinute != _lastBroadcastMinute)
             {
@@ -60,6 +66,12 @@ namespace SurvivalGame.Systems.Time
             }
 
             UpdatePhase(forceBroadcast: false);
+        }
+
+        private void SyncClockFields()
+        {
+            _currentHour = Mathf.FloorToInt(_timeInHours);
+            _currentMinute = Mathf.FloorToInt((_timeInHours - _currentHour) * 60f);
         }
 
         private void UpdatePhase(bool forceBroadcast)
@@ -88,21 +100,21 @@ namespace SurvivalGame.Systems.Time
             GameEvents.RaiseTimeChanged(_currentDay, _currentHour, _currentMinute);
         }
 
-        // --- Nút test nhanh trong Inspector ---
-        [ContextMenu("Test: Nhảy tới Hoàng hôn (17:30)")]
-        private void JumpToDusk() => SetTime(17.5f);
+        // --- Nút test nhanh trong Inspector (đọc mốc từ WorldConfigSO) ---
+        [ContextMenu("Test: Nhảy tới Hoàng hôn")]
+        private void JumpToDusk() => SetTime(_worldConfig != null ? _worldConfig.duskHour : 17.5f);
 
-        [ContextMenu("Test: Nhảy tới Ban đêm (20:00)")]
-        private void JumpToNight() => SetTime(20f);
+        [ContextMenu("Test: Nhảy tới Ban đêm")]
+        private void JumpToNight() => SetTime(_worldConfig != null ? _worldConfig.nightHour : 20f);
 
-        [ContextMenu("Test: Nhảy tới Bình minh (04:58)")]
-        private void JumpToBeforeDawn() => SetTime(4.97f);
+        [ContextMenu("Test: Nhảy tới Trước Bình minh (2 phút)")]
+        private void JumpToBeforeDawn() => SetTime((_worldConfig != null ? _worldConfig.dawnHour : 5f) - (2f / 60f));
 
         public void SetTime(float hour)
         {
             _timeInHours = Mathf.Repeat(hour, 24f);
-            _currentHour = Mathf.FloorToInt(_timeInHours);
-            _currentMinute = Mathf.FloorToInt((_timeInHours - _currentHour) * 60f);
+            SyncClockFields();
+            _lastBroadcastMinute = _currentMinute;
             BroadcastClock();
             UpdatePhase(forceBroadcast: true);
         }

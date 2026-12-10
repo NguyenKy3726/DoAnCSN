@@ -124,17 +124,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6251391720632408161, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
   m_PrefabInstance: {fileID: 1900024233666431677}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &9512745 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1658642153488794644, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-  m_PrefabInstance: {fileID: 1900024233666431677}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1900024233666431679}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9277298d3c1534c4f97021c423fe550c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Survival.PlayerSurvivalController
 --- !u!1 &64894370
 GameObject:
   m_ObjectHideFlags: 0
@@ -1119,7 +1108,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3909c842f3c16546b634f2ab3044fee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.TargetHighlightVisual
-  _targetSelector: {fileID: 0}
+  _targetSelector: {fileID: 1900024233666431680}
   _highlightRenderer: {fileID: 0}
   _sizePadding: 1.15
 --- !u!212 &374772383
@@ -1642,6 +1631,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.UI.BuildingUpgradePresenter
   _view: {fileID: 670990838}
   _targetSelector: {fileID: 1900024233666431680}
+  _playerInventory: {fileID: 0}
 --- !u!114 &670990838
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2877,7 +2867,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Time.DayNightLightController
   _globalLight: {fileID: 608959646}
   _playerNightLight: {fileID: 658654367}
-  _playerSurvival: {fileID: 9512745}
   _transitionSpeed: 1.5
   _dawnColor: {r: 1, g: 0.85, b: 0.72, a: 1}
   _dawnIntensity: 0.75
@@ -3203,6 +3192,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 5411644062191476651, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
+      propertyPath: _targetSelector
+      value: 
+      objectReference: {fileID: 1900024233666431680}
     - target: {fileID: 6251391720632408161, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

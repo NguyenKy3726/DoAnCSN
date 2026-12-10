@@ -1,39 +1,105 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Buildings;
+using SurvivalGame.Gameplay.Inventory;
 
 namespace SurvivalGame.Gameplay.Player
 {
+    /// <summary>
+    /// Xử lý thao tác Chuột trái đơn mục tiêu (Đánh, Chặt/Đào, Sửa bằng Cờ lê, Tháo dỡ bằng Búa).
+    /// Tự động đồng bộ công cụ cầm tay theo ô Hotbar (1-8) từ PlayerInventoryController.
+    /// </summary>
     public class CombatSwing : MonoBehaviour
     {
         [Header("Dữ liệu & Tham chiếu")]
         [SerializeField] private WorldConfigSO _worldConfig;
-        [SerializeField] private EquipmentDataSO _equippedTool; // Để trống = Tay không (Unarmed)
-        [SerializeField] private Transform _visualRoot;
+        [SerializeField] private PlayerTargetSelector _targetSelector;
+        [SerializeField] private PlayerInventoryController _playerInventory;
+        [SerializeField] private EquipmentDataSO _equippedTool; // Tự đồng bộ theo Hotbar (Trống = Tay không)
         [SerializeField] private Transform _rightHand;
-
-        [Header("Vùng quét đánh phía trước")]
-        [SerializeField] private float _attackOffset = 0.85f;
-        [SerializeField] private float _attackRadius = 0.7f;
 
         private float _cooldownTimer;
         private Vector3 _rightHandRestPos;
         private Coroutine _swingAnimRoutine;
 
+        public EquipmentDataSO EquippedTool => _equippedTool;
+
         private void Awake()
         {
-            if (_rightHand != null) _rightHandRestPos = _rightHand.localPosition;
+            if (_targetSelector == null)
+                _targetSelector = GetComponent<PlayerTargetSelector>();
+
+            if (_playerInventory == null)
+                _playerInventory = GetComponent<PlayerInventoryController>();
+
+            if (_rightHand != null)
+                _rightHandRestPos = _rightHand.localPosition;
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnHotbarSelectionChanged += HandleHotbarSelectionChanged;
+            GameEvents.OnInventoryChanged += SyncEquippedToolFromHotbar;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnHotbarSelectionChanged -= HandleHotbarSelectionChanged;
+            GameEvents.OnInventoryChanged -= SyncEquippedToolFromHotbar;
+        }
+
+        private void Start()
+        {
+            SyncEquippedToolFromHotbar();
         }
 
         private void Update()
         {
-            if (_cooldownTimer > 0f) _cooldownTimer -= Time.deltaTime;
+            if (_cooldownTimer > 0f)
+                _cooldownTimer -= Time.deltaTime;
 
-            if (Mouse.current != null && Mouse.current.leftButton.isPressed && _cooldownTimer <= 0f)
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.isPressed || _cooldownTimer > 0f)
+                return;
+
+            // Không vung tay khi đang bấm chuột trên UI (UpgradePanel, Hotbar...)
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            PerformSwing();
+        }
+
+        public void SetEquippedTool(EquipmentDataSO newTool)
+        {
+            _equippedTool = newTool;
+        }
+
+        private void HandleHotbarSelectionChanged(int selectedIndex)
+        {
+            SyncEquippedToolFromHotbar();
+        }
+
+        /// <summary>
+        /// Đọc ô Hotbar đang chọn: nếu là công cụ/vũ khí cầm tay (HandTool) thì trang bị, ngược lại về Tay không (null).
+        /// </summary>
+        private void SyncEquippedToolFromHotbar()
+        {
+            if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            InventorySlot slot = _playerInventory.Model.SelectedSlot;
+            if (slot != null && !slot.IsEmpty &&
+                slot.item is EquipmentDataSO equipment &&
+                equipment.slotType == EquipmentSlotType.HandTool)
             {
-                PerformSwing();
+                _equippedTool = equipment;
+            }
+            else
+            {
+                _equippedTool = null;
             }
         }
 
@@ -50,29 +116,65 @@ namespace SurvivalGame.Gameplay.Player
                 _swingAnimRoutine = StartCoroutine(SwingHandAnimation());
             }
 
-            Vector2 forward = _visualRoot != null ? (Vector2)_visualRoot.up : Vector2.up;
-            Vector2 hitCenter = (Vector2)transform.position + forward * _attackOffset;
+            if (_targetSelector == null || _targetSelector.CurrentTargetObject == null)
+                return;
 
-            float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
-            float toolBonus = _equippedTool != null ? _equippedTool.powerOrDefense : 0f;
+            GameObject targetObj = _targetSelector.CurrentTargetObject;
             ToolType toolType = _equippedTool != null ? _equippedTool.toolType : ToolType.Unarmed;
 
-            Collider2D[] hits = Physics2D.OverlapCircleAll(hitCenter, _attackRadius);
-            foreach (Collider2D col in hits)
+            // 1. Công trình đồng minh -> Sửa chữa (Cờ lê) hoặc Tháo dỡ (Búa / Tay thường)
+            if (targetObj.GetComponentInParent<BaseBuilding>() != null)
             {
-                if (col.gameObject == gameObject) continue;
-                if (col.TryGetComponent(out IDamageable target))
+                HandleBuildingToolAction(toolType);
+                return;
+            }
+
+            // 2. Zombie, Tài nguyên hoặc Thú -> Gây sát thương đơn mục tiêu
+            IDamageable target = _targetSelector.CurrentDamageable;
+            if (target != null && target.CurrentHP > 0f)
+            {
+                float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
+                float toolBonus = _equippedTool != null ? _equippedTool.powerOrDefense : 0f;
+                Vector2 hitPoint = _targetSelector.CurrentTargetCollider != null
+                    ? (Vector2)_targetSelector.CurrentTargetCollider.bounds.center
+                    : (Vector2)targetObj.transform.position;
+
+                var info = new DamageInfo(baseStr + toolBonus, toolType, gameObject, true, hitPoint);
+                target.TakeDamage(info);
+            }
+        }
+
+        private void HandleBuildingToolAction(ToolType toolType)
+        {
+            if (toolType == ToolType.Wrench)
+            {
+                IRepairable repairable = _targetSelector.CurrentRepairable;
+                if (repairable != null && repairable.NeedsRepair())
                 {
-                    var info = new DamageInfo(baseStr + toolBonus, toolType, gameObject, true, hitCenter);
-                    target.TakeDamage(info);
+                    float repairPercent = _worldConfig != null ? _worldConfig.wrenchRepairPercent : 0.15f;
+                    repairable.RepairByPercent(repairPercent);
                 }
+                return;
+            }
+
+            IDismantlable dismantlable = _targetSelector.CurrentDismantlable;
+            if (dismantlable == null) return;
+
+            if (toolType == ToolType.Hammer)
+            {
+                dismantlable.ApplyDismantleHit(1f, isHammer: true);
+            }
+            else
+            {
+                float pointsPerHit = _worldConfig != null ? _worldConfig.dismantlePointsPerHit : 40f;
+                dismantlable.ApplyDismantleHit(pointsPerHit, isHammer: false);
             }
         }
 
         private IEnumerator SwingHandAnimation()
         {
             Vector3 punchPos = _rightHandRestPos + new Vector3(0f, 0.25f, 0f);
-            float halfDur = 0.075f; // Tổng hoạt ảnh giật tay ~0.15s
+            float halfDur = 0.075f;
 
             float t = 0f;
             while (t < halfDur)

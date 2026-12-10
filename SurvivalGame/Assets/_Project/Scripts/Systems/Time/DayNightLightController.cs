@@ -1,16 +1,18 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using SurvivalGame.Core;
-using SurvivalGame.Gameplay.Survival;
 
 namespace SurvivalGame.Systems.Time
 {
+    /// <summary>
+    /// Thuần điều khiển ánh sáng 2D theo 4 pha Ngày/Đêm (URP Global Light 2D & đèn ban đêm của Player).
+    /// Lắng nghe GameEvents.OnTimePhaseChanged, không phụ thuộc vào logic sinh tồn hay UI.
+    /// </summary>
     public class DayNightLightController : MonoBehaviour
     {
-        [Header("Tham chiếu Ánh sáng & Nhân vật")]
+        [Header("Tham chiếu Ánh sáng")]
         [SerializeField] private Light2D _globalLight;
         [SerializeField] private Light2D _playerNightLight;
-        [SerializeField] private PlayerSurvivalController _playerSurvival;
         [SerializeField] private float _transitionSpeed = 1.5f;
 
         [Header("Màu & Độ sáng 4 Pha")]
@@ -68,9 +70,8 @@ namespace SurvivalGame.Systems.Time
                     break;
             }
 
-            bool isNight = (phase == TimePhase.Night);
-            if (_playerNightLight != null) _playerNightLight.enabled = isNight;
-            if (_playerSurvival != null) _playerSurvival.SetColdNight(isNight);
+            if (_playerNightLight != null)
+                _playerNightLight.enabled = (phase == TimePhase.Night);
         }
     }
 }

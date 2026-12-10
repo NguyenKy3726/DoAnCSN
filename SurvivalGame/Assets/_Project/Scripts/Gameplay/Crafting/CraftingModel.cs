@@ -19,8 +19,9 @@ namespace SurvivalGame.Gameplay.Crafting
         {
             if (recipe == null || _inventory == null || _wallet == null) return false;
 
-            // 1. Kiểm tra phân quyền Tier (0: Tay, 1: Worktable, 2: Factory, 3: Lab, 4: Anvil)
-            if (availableStationTier < recipe.requiredStationTier) return false;
+            // 1. Kiểm tra phân quyền Tier (0: Tay không chế mọi lúc; 1-4: phải đứng đúng trạm tương ứng)
+            if (recipe.requiredStationTier > 0 && availableStationTier != recipe.requiredStationTier)
+                return false;
 
             // 2. Kiểm tra đủ SP
             if (!_wallet.HasEnough(recipe.spCost)) return false;
