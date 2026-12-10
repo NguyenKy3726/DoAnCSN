@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c5d605ff17e7814d9558a50f96fa80e, type: 3}
+  m_Name: Zombie_Normal_Stats
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.EntityStatsSO
+  entityId: zombie_normal
+  displayName: "Zombie Th\u01B0\u1EDDng"
+  faction: 2
+  isImmortal: 1
+  maxHP: 150
+  moveSpeed: 2.2
+  catchUpSpeed: 4.5
+  attackDamage: 15
+  attackRange: 1.1
+  attackCooldown: 1
+  aggroRange: 12
+  followMinDistance: 1.5
+  followMaxDistance: 3
+  teleportOrCatchUpDistance: 10
+  dropItem: {fileID: 0}
+  dropAmount: 1
+  boneDropAmount: 0
