@@ -10,7 +10,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// Lớp nền (Base Class) cho mọi công trình đặt trên lưới 1x1.
     /// Đọc 100% thông số tĩnh từ BuildingDataSO và WorldConfigSO (Flyweight Pattern, không hardcode).
     /// </summary>
-    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable
+    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable
     {
         [Header("Dữ liệu Flyweight (ScriptableObjects)")]
         [SerializeField] protected BuildingDataSO _data;        // Hồ sơ thông số riêng của công trình này
@@ -164,7 +164,26 @@ namespace SurvivalGame.Gameplay.Buildings
             Debug.Log($"[BaseBuilding] Đã sửa {name} (+{healAmount:F1} HP) -> HP hiện tại: {_currentHp}/{_maxHp}");
         }
 
-        // ==================== 4. Nâng cấp tại chỗ (Đọc chuỗi nâng cấp từ _data.nextUpgrade) ====================
+        // ==================== 4. IInteractable (Tương tác đơn mục tiêu bằng Chuột phải) ====================
+
+        public virtual string GetPromptText()
+        {
+            if (_data == null) return string.Empty;
+
+            if (CanUpgrade)
+                return $"Chuột phải: Nâng cấp {_data.displayName} -> {_data.nextUpgrade.displayName}";
+
+            return $"{_data.displayName} (Đã đạt cấp tối đa)";
+        }
+
+        public virtual void Interact(GameObject interactor)
+        {
+            // Mặc định phát sự kiện mở bảng phụ Nâng cấp (Tường, Tháp, Bẫy...).
+            // Công trình đặc biệt (Nhà vệ sinh, Máy lọc nước...) chỉ cần override lại hàm này.
+            InteractionUIEvents.RaiseUpgradePanelRequested(this, interactor);
+        }
+
+        // ==================== 5. Nâng cấp tại chỗ (Đọc chuỗi nâng cấp từ _data.nextUpgrade) ====================
 
         /// <summary>
         /// Nâng cấp công trình lên bậc tiếp theo định nghĩa trong _data.nextUpgrade và hồi đầy 100% HP.

@@ -14,6 +14,8 @@ namespace SurvivalGame.Gameplay.Player
 
         private Rigidbody2D _rb;
         private Vector2 _moveInput;
+        // Hướng mặt hiện tại của nhân vật (được cập nhật theo vị trí chuột)
+        public Vector2 FacingDirection { get; private set; } = Vector2.up;
 
         private void Awake()
         {
@@ -59,6 +61,7 @@ namespace SurvivalGame.Gameplay.Player
 
             if (dir.sqrMagnitude > 0.001f)
             {
+                FacingDirection = dir.normalized; // [THÊM DÒNG NÀY]
                 // Trừ 90 độ vì 2 bàn tay đang hướng lên trục +Y
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
                 _visualRoot.rotation = Quaternion.Euler(0f, 0f, angle);
