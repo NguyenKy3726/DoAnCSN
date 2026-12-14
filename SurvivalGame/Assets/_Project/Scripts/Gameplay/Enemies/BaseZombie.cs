@@ -34,7 +34,7 @@ namespace SurvivalGame.Gameplay.Enemies
         [SerializeField] private float _currentHp;
         [SerializeField] private float _speedMultiplier = 1f;
         [SerializeField] private float _powerMultiplier = 1f;
-
+        [SerializeField] private string _debugCurrentState;
         private Rigidbody2D _rb;
         private StateMachine _stateMachine;
 
@@ -175,6 +175,9 @@ namespace SurvivalGame.Gameplay.Enemies
             if (!_isDead)
             {
                 _stateMachine.Tick(Time.deltaTime);
+                _debugCurrentState = _stateMachine.CurrentState != null
+                    ? _stateMachine.CurrentState.GetType().Name
+                    : "None";
             }
         }
 
@@ -248,6 +251,7 @@ namespace SurvivalGame.Gameplay.Enemies
             if (_stats.isImmortal) return;
 
             _currentHp = Mathf.Max(0f, _currentHp - info.Amount);
+            Debug.Log($"[BaseZombie] {name} nhận {info.Amount:F1} sát thương -> HP còn: {_currentHp:F1}/{MaxHP:F1}");
 
             if (_spriteRenderer != null)
             {
@@ -268,6 +272,8 @@ namespace SurvivalGame.Gameplay.Enemies
 
             OnZombieDied?.Invoke(this);
             _stateMachine.ChangeState(DeadState);
+
+            Debug.Log($"[BaseZombie] {name} đã bị tiêu diệt -> chuyển ZombieDeadState!");
         }
 
         public void ReturnToPool()

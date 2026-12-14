@@ -68,6 +68,7 @@ namespace SurvivalGame.Gameplay.Survival
         {
             Model?.TakeDamage(info.Amount);
             SyncDebugFields();
+            Debug.Log($"[PlayerSurvival] Player nhận {info.Amount:F1} sát thương -> HP còn: {CurrentHP:F1}/{MaxHP:F1}");
         }
 
         public void SetNearHeatSource(bool value) => _isNearHeatSource = value;
