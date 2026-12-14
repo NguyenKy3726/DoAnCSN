@@ -1074,10 +1074,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e553e693afac574184aebf15bc95098, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Grid.BuildingUpgradeController
-  _mainCamera: {fileID: 1524183029}
-  _gridSystem: {fileID: 311641264}
-  _worldConfig: {fileID: 0}
-  _playerTransform: {fileID: 9512742}
 --- !u!1 &374772381
 GameObject:
   m_ObjectHideFlags: 0
@@ -1744,11 +1740,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1775030975342665949, guid: 66865690fd3c0a54baa76bdecdeb8524, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.32
+      value: -4.71
       objectReference: {fileID: 0}
     - target: {fileID: 1775030975342665949, guid: 66865690fd3c0a54baa76bdecdeb8524, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.598953
+      value: 0.64
       objectReference: {fileID: 0}
     - target: {fileID: 1775030975342665949, guid: 66865690fd3c0a54baa76bdecdeb8524, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1931,7 +1927,7 @@ Transform:
   m_GameObject: {fileID: 819890775}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 0, z: 0}
+  m_LocalPosition: {x: 3.51, y: 7.3, z: 0}
   m_LocalScale: {x: 1.2, y: 1.2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3178,12 +3174,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4bfe97a431cd324da32aefc94c5aba1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.PlayerInteractionDetector
-  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
-  _playerController: {fileID: 1900024233666431678}
-  _interactableLayerMask:
-    m_Bits: 4294967295
-  _isInteractionEnabled: 1
-  <CurrentTargetCollider>k__BackingField: {fileID: 0}
 --- !u!1001 &6278336564874554910
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3198,11 +3188,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6650152414902981290, guid: 4c5400869c60a4d48940ed1b110ca5c2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.75
+      value: 1.63
       objectReference: {fileID: 0}
     - target: {fileID: 6650152414902981290, guid: 4c5400869c60a4d48940ed1b110ca5c2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.08
+      value: -11.83
       objectReference: {fileID: 0}
     - target: {fileID: 6650152414902981290, guid: 4c5400869c60a4d48940ed1b110ca5c2, type: 3}
       propertyPath: m_LocalPosition.z

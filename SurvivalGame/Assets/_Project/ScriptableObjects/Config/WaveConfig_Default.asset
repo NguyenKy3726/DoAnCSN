@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3bf82015c904649aa8b15ef333b276, type: 3}
+  m_Name: WaveConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.WaveConfigSO
+  zombiePool:
+  - poolKey: Zombie_Normal
+    prefab: {fileID: 5826120929456660602, guid: 4c5400869c60a4d48940ed1b110ca5c2, type: 3}
+    stats: {fileID: 11400000, guid: d54aa3dd310576a4c8da175031113f28, type: 2}
+    minDayToAppear: 1
+    spawnWeight: 10
+    prewarmCount: 10
+  baseZombiesPerNight: 5
+  additionalZombiesPerDay: 3
+  maxActiveZombies: 25
+  spawnIntervalSeconds: 2.5
+  minSpawnRadius: 10
+  maxSpawnRadius: 16
+  maxSpawnPositionAttempts: 15
+  dawnCleanupMode: 0
+  sunlightBurnDamagePerSecond: 50
