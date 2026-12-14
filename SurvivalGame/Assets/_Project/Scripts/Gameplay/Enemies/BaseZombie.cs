@@ -2,6 +2,8 @@ using System;
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Buildings;
+using SurvivalGame.Gameplay.Survival;
 
 namespace SurvivalGame.Gameplay.Enemies
 {
@@ -16,8 +18,12 @@ namespace SurvivalGame.Gameplay.Enemies
         [Header("Dữ liệu Flyweight (Bắt buộc)")]
         [SerializeField] private EntityStatsSO _stats;
 
-        [Header("Cấu hình Pool")]
+        [Header("Cấu hình Pool & Vật phẩm rơi")]
         [SerializeField] private string _poolKey = "Zombie_Normal";
+        [SerializeField] private GameObject _itemDropPrefab;
+
+        [Header("Cấu hình Dò công trình cản đường")]
+        [SerializeField] private LayerMask _buildingLayerMask;
 
         [Header("Phản hồi thị giác")]
         [SerializeField] private SpriteRenderer _spriteRenderer;
@@ -31,7 +37,6 @@ namespace SurvivalGame.Gameplay.Enemies
 
         private Rigidbody2D _rb;
         private StateMachine _stateMachine;
-        private ZombieIdleState _idleState;
 
         private Color _originalColor = Color.white;
         private float _flashTimer;
@@ -41,15 +46,25 @@ namespace SurvivalGame.Gameplay.Enemies
 
         public EntityStatsSO Stats => _stats;
         public string PoolKey => _poolKey;
+        public GameObject ItemDropPrefab => _itemDropPrefab;
         public Rigidbody2D Rb => _rb;
         public StateMachine FSM => _stateMachine;
+
         public Transform PlayerTarget { get; private set; }
+        public IDamageable PlayerDamageable { get; private set; }
+        public BaseBuilding CurrentBuildingTarget { get; private set; }
+
+        // 5 State của FSM
+        public ZombieIdleState IdleState { get; private set; }
+        public ZombieChaseState ChaseState { get; private set; }
+        public ZombieAttackBuildingState AttackBuildingState { get; private set; }
+        public ZombieAttackPlayerState AttackPlayerState { get; private set; }
+        public ZombieDeadState DeadState { get; private set; }
 
         public float CurrentHP => _currentHp;
         public float MaxHP => _stats != null ? _stats.maxHP : 0f;
         public bool IsDead => _isDead;
 
-        // Chỉ số thực tế sau khi áp dụng Debuff từ AuraTower
         public float EffectiveMoveSpeed => _stats != null ? _stats.moveSpeed * _speedMultiplier : 0f;
         public float EffectiveAttackDamage => _stats != null ? _stats.attackDamage * _powerMultiplier : 0f;
         public float SpeedMultiplier => _speedMultiplier;
@@ -69,12 +84,15 @@ namespace SurvivalGame.Gameplay.Enemies
                 _originalColor = _spriteRenderer.color;
 
             _stateMachine = new StateMachine();
-            _idleState = new ZombieIdleState(this);
+            IdleState = new ZombieIdleState(this);
+            ChaseState = new ZombieChaseState(this);
+            AttackBuildingState = new ZombieAttackBuildingState(this);
+            AttackPlayerState = new ZombieAttackPlayerState(this);
+            DeadState = new ZombieDeadState(this);
         }
 
         protected virtual void OnEnable()
         {
-            // Hỗ trợ test trực tiếp khi đặt sẵn trong Scene (không qua Spawner)
             if (_stats != null && _currentHp <= 0f && !_isDead)
             {
                 ResetState(_stats, _poolKey, PlayerTarget);
@@ -93,7 +111,16 @@ namespace SurvivalGame.Gameplay.Enemies
                 _poolKey = poolKeyOverride;
 
             if (playerTarget != null)
-                PlayerTarget = playerTarget;
+            {
+                SetPlayerTarget(playerTarget);
+            }
+            else if (PlayerTarget == null)
+            {
+                // Hỗ trợ test trực tiếp khi kéo Zombie vào Scene mà chưa qua Spawner
+                PlayerSurvivalController player = FindFirstObjectByType<PlayerSurvivalController>();
+                if (player != null)
+                    SetPlayerTarget(player.transform);
+            }
 
             if (_stats == null)
             {
@@ -101,7 +128,6 @@ namespace SurvivalGame.Gameplay.Enemies
                 return;
             }
 
-            // Đảm bảo tọa độ 2D Top-Down Z = 0
             Vector3 pos = transform.position;
             pos.z = 0f;
             transform.position = pos;
@@ -113,6 +139,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _speedDebuffTimer = 0f;
             _powerDebuffTimer = 0f;
             _flashTimer = 0f;
+            CurrentBuildingTarget = null;
 
             if (_spriteRenderer != null)
                 _spriteRenderer.color = _originalColor;
@@ -121,12 +148,23 @@ namespace SurvivalGame.Gameplay.Enemies
             InitializeStartingState();
         }
 
-        /// <summary>
-        /// Lớp con hoặc Bước 9.2 có thể override để chọn State khởi đầu (VD: ChaseState).
-        /// </summary>
+        public void SetPlayerTarget(Transform target)
+        {
+            PlayerTarget = target;
+            PlayerDamageable = target != null ? target.GetComponent<IDamageable>() : null;
+        }
+
+        public void SetBuildingTarget(BaseBuilding building)
+        {
+            CurrentBuildingTarget = building;
+        }
+
         protected virtual void InitializeStartingState()
         {
-            _stateMachine.Initialize(_idleState);
+            if (PlayerTarget != null)
+                _stateMachine.Initialize(ChaseState);
+            else
+                _stateMachine.Initialize(IdleState);
         }
 
         protected virtual void Update()
@@ -160,6 +198,50 @@ namespace SurvivalGame.Gameplay.Enemies
             _rb.linearVelocity = Vector2.zero;
         }
 
+        /// <summary>
+        /// Dò công trình có thể bị phá hủy đang cản đường phía trước trong tầm đánh.
+        /// </summary>
+        public BaseBuilding FindBlockingBuilding(Vector2 moveDir, float checkDistance)
+        {
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, checkDistance, _buildingLayerMask);
+            BaseBuilding closest = null;
+            float bestDist = float.MaxValue;
+
+            foreach (Collider2D col in hits)
+            {
+                BaseBuilding building = col.GetComponent<BaseBuilding>()
+                                     ?? col.GetComponentInParent<BaseBuilding>();
+
+                if (building == null || !building.HasHealth || building.CurrentHP <= 0f) continue;
+                if (building.Data != null && building.Data.zombiePassThrough) continue;
+
+                // Chỉ cắn công trình nằm ở phía trước hướng di chuyển (góc mở rộng 120 độ)
+                Vector2 toBuilding = ((Vector2)building.transform.position - (Vector2)transform.position).normalized;
+                if (Vector2.Dot(moveDir, toBuilding) < 0.2f) continue;
+
+                float dist = GetDistanceToBuilding(building);
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    closest = building;
+                }
+            }
+
+            return closest;
+        }
+
+        public float GetDistanceToBuilding(BaseBuilding building)
+        {
+            if (building == null) return float.MaxValue;
+            Collider2D col = building.GetComponent<Collider2D>();
+            if (col != null)
+            {
+                Vector2 closestPoint = col.ClosestPoint(transform.position);
+                return Vector2.Distance(transform.position, closestPoint);
+            }
+            return Vector2.Distance(transform.position, building.transform.position);
+        }
+
         public void TakeDamage(DamageInfo info)
         {
             if (_isDead || _stats == null) return;
@@ -183,12 +265,9 @@ namespace SurvivalGame.Gameplay.Enemies
         {
             if (_isDead) return;
             _isDead = true;
-            StopMovement();
 
             OnZombieDied?.Invoke(this);
-
-            // Tạm thời thu hồi ngay về Pool ở Bước 9.1 (Bước 9.2 sẽ chuyển sang ZombieDeadState)
-            ReturnToPool();
+            _stateMachine.ChangeState(DeadState);
         }
 
         public void ReturnToPool()
@@ -251,14 +330,5 @@ namespace SurvivalGame.Gameplay.Enemies
                     _powerMultiplier = 1f;
             }
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: ResetState (Hồi đầy HP & Xóa Debuff)")]
-        private void DebugResetState()
-        {
-            ResetState();
-            Debug.Log($"[BaseZombie] Đã ResetState: HP = {_currentHp}/{MaxHP}, Speed = {EffectiveMoveSpeed}");
-        }
-#endif
     }
 }

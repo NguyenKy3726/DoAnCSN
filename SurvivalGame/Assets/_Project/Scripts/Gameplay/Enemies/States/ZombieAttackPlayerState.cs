@@ -1,0 +1,64 @@
+using UnityEngine;
+using SurvivalGame.Core;
+
+namespace SurvivalGame.Gameplay.Enemies
+{
+    /// <summary>
+    /// Trạng thái tấn công Player khi vào trong attackRange.
+    /// </summary>
+    public class ZombieAttackPlayerState : IState
+    {
+        private readonly BaseZombie _zombie;
+        private float _attackTimer;
+
+        public ZombieAttackPlayerState(BaseZombie zombie)
+        {
+            _zombie = zombie;
+        }
+
+        public void Enter()
+        {
+            _zombie.StopMovement();
+            _attackTimer = 0f;
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (_zombie.PlayerTarget == null || _zombie.PlayerDamageable == null || _zombie.PlayerDamageable.CurrentHP <= 0f)
+            {
+                _zombie.FSM.ChangeState(_zombie.IdleState);
+                return;
+            }
+
+            float distToPlayer = Vector2.Distance(_zombie.transform.position, _zombie.PlayerTarget.position);
+
+            // Player chạy ra khỏi tầm đánh -> đuổi tiếp
+            if (distToPlayer > _zombie.Stats.attackRange * 1.15f)
+            {
+                _zombie.FSM.ChangeState(_zombie.ChaseState);
+                return;
+            }
+
+            _attackTimer -= deltaTime;
+            if (_attackTimer <= 0f)
+            {
+                _attackTimer = _zombie.Stats.attackCooldown;
+
+                _zombie.PlayerDamageable.TakeDamage(new DamageInfo
+                {
+                    Amount = _zombie.EffectiveAttackDamage,
+                    IsPlayerAttack = false
+                });
+            }
+        }
+
+        public void FixedTick(float fixedDeltaTime)
+        {
+            _zombie.StopMovement();
+        }
+
+        public void Exit()
+        {
+        }
+    }
+}

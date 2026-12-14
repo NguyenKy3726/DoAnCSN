@@ -170,6 +170,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Enemies.BaseZombie
   _stats: {fileID: 11400000, guid: d54aa3dd310576a4c8da175031113f28, type: 2}
   _poolKey: Zombie_Normal
+  _itemDropPrefab: {fileID: 7834258231409627523, guid: 5893510ad8493e74285c1e1dc01fca5a, type: 3}
+  _buildingLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
   _spriteRenderer: {fileID: 3238483689769183829}
   _hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
   _hitFlashDuration: 0.12
