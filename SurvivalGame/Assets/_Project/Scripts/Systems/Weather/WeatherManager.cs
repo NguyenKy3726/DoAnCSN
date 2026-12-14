@@ -12,7 +12,7 @@ namespace SurvivalGame.Systems.Weather
         [SerializeField] private WeatherState _currentWeather = WeatherState.Clear;
         [SerializeField] private int _daysUntilNextRain = 4;
         [SerializeField] private float _rainTimer;
-
+        public WeatherState CurrentWeather => _currentWeather;
         private void Awake()
         {
             ResetRainCountdown();

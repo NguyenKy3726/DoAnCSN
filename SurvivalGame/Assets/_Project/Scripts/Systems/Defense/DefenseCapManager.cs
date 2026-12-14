@@ -1,5 +1,6 @@
 using UnityEngine;
 using SurvivalGame.Data;
+using SurvivalGame.Core;
 
 namespace SurvivalGame.Systems.Defense
 {
@@ -51,6 +52,8 @@ namespace SurvivalGame.Systems.Defense
             _debugUsedCap = used;
             _debugMaxCap = max;
             _debugIsOverCap = Model.IsOverCap;
+
+            GameEvents.RaiseDefenseCapChanged(used, max);
 
             string status = _debugIsOverCap ? " [VƯỢT TRẦN — KHÓA XÂY/NÂNG CẤP THÁP!]" : "";
             Debug.Log($"[DefenseCap] Điểm phòng thủ hiện tại: {used}/{max}{status}");
