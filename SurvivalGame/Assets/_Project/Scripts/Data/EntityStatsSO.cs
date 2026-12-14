@@ -30,5 +30,10 @@ namespace SurvivalGame.Data
         public ItemDataSO dropItem;
         public int dropAmount = 1;
         public int boneDropAmount; // Động vật nhỏ: 1, lớn: 2, Zombie: 0
+
+        [Header("Né vật cản (Steering AI)")]
+        [Min(0.2f)] public float obstacleCheckDistance = 1.25f;
+        [Min(0.1f)] public float obstacleCheckRadius = 0.4f;
+        [Min(0.1f)] public float avoidDirectionLockSeconds = 0.45f;
     }
 }

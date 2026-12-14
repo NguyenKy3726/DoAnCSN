@@ -174,9 +174,13 @@ MonoBehaviour:
   _buildingLayerMask:
     serializedVersion: 2
     m_Bits: 1
+  _obstacleLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
   _spriteRenderer: {fileID: 3238483689769183829}
   _hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
   _hitFlashDuration: 0.12
   _currentHp: 0
   _speedMultiplier: 1
   _powerMultiplier: 1
+  _debugCurrentState: 

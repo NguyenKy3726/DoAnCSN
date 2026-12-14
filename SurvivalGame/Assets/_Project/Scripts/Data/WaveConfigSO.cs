@@ -37,6 +37,7 @@ namespace SurvivalGame.Data
         [Min(2f)] public float minSpawnRadius = 10f;
         [Min(3f)] public float maxSpawnRadius = 16f;
         [Min(1)] public int maxSpawnPositionAttempts = 15;
+        [Min(0.1f)] public float spawnClearanceRadius = 0.65f; 
 
         [Header("Xử lý khi sang Bình minh / Ban ngày")]
         public DawnCleanupMode dawnCleanupMode = DawnCleanupMode.BurnBySunlight;

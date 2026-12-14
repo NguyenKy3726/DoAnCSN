@@ -24,6 +24,7 @@ namespace SurvivalGame.Gameplay.Enemies
 
         [Header("Cấu hình Dò công trình cản đường")]
         [SerializeField] private LayerMask _buildingLayerMask;
+        [SerializeField] private LayerMask _obstacleLayerMask;
 
         [Header("Phản hồi thị giác")]
         [SerializeField] private SpriteRenderer _spriteRenderer;
@@ -37,7 +38,8 @@ namespace SurvivalGame.Gameplay.Enemies
         [SerializeField] private string _debugCurrentState;
         private Rigidbody2D _rb;
         private StateMachine _stateMachine;
-
+        private int _preferredAvoidSide = 1; // +1: lách trái, -1: lách phải
+        private float _avoidLockTimer;
         private Color _originalColor = Color.white;
         private float _flashTimer;
         private float _speedDebuffTimer;
@@ -139,6 +141,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _speedDebuffTimer = 0f;
             _powerDebuffTimer = 0f;
             _flashTimer = 0f;
+            _avoidLockTimer = 0f;
             CurrentBuildingTarget = null;
 
             if (_spriteRenderer != null)
@@ -147,7 +150,89 @@ namespace SurvivalGame.Gameplay.Enemies
             StopMovement();
             InitializeStartingState();
         }
+        /// <summary>
+        /// Tính hướng di chuyển đã né các vật cản không thể cắn (cây, mép hồ),
+        /// nhưng vẫn cho phép đi thẳng vào BaseBuilding để chuyển sang AttackBuildingState.
+        /// </summary>
+        public Vector2 GetSteeredDirection(Vector2 desiredDir, float deltaTime)
+        {
+            if (desiredDir.sqrMagnitude < 0.001f || _stats == null || _obstacleLayerMask.value == 0)
+                return desiredDir.normalized;
 
+            desiredDir.Normalize();
+
+            if (_avoidLockTimer > 0f)
+                _avoidLockTimer -= deltaTime;
+
+            // Đường thẳng phía trước thông thoáng -> đi thẳng về Player
+            if (!IsBlockedByNonBuildingObstacle(desiredDir))
+                return desiredDir;
+
+            // Thử các góc lách sang 2 bên (30°, 60°, 90°, 120°), ưu tiên phía đã chọn để không rung lắc
+            float[] testAngles = { 30f, 60f, 90f, 120f };
+            int firstSide = _preferredAvoidSide;
+            int secondSide = -_preferredAvoidSide;
+
+            foreach (float angle in testAngles)
+            {
+                Vector2 dir1 = RotateVector2(desiredDir, angle * firstSide);
+                if (!IsBlockedByNonBuildingObstacle(dir1))
+                {
+                    _avoidLockTimer = _stats.avoidDirectionLockSeconds;
+                    return dir1;
+                }
+
+                // Nếu chưa bị khóa hướng hoặc góc lớn hơn -> thử phía còn lại
+                if (_avoidLockTimer <= 0f || angle >= 90f)
+                {
+                    Vector2 dir2 = RotateVector2(desiredDir, angle * secondSide);
+                    if (!IsBlockedByNonBuildingObstacle(dir2))
+                    {
+                        _preferredAvoidSide = secondSide;
+                        _avoidLockTimer = _stats.avoidDirectionLockSeconds;
+                        return dir2;
+                    }
+                }
+            }
+
+            // Bị kẹt sát góc -> trượt vuông góc theo hướng ưu tiên
+            return RotateVector2(desiredDir, 90f * _preferredAvoidSide);
+        }
+
+        private bool IsBlockedByNonBuildingObstacle(Vector2 dir)
+        {
+            RaycastHit2D[] hits = Physics2D.CircleCastAll(
+                transform.position,
+                _stats.obstacleCheckRadius,
+                dir,
+                _stats.obstacleCheckDistance,
+                _obstacleLayerMask);
+
+            foreach (RaycastHit2D hit in hits)
+            {
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+                if (hit.collider.gameObject == gameObject) continue;
+                if (PlayerTarget != null && hit.collider.transform.IsChildOf(PlayerTarget)) continue;
+
+                // Công trình có máu (tường/bẫy/tháp) -> KHÔNG né, để Zombie tiến sát cắn
+                BaseBuilding building = hit.collider.GetComponent<BaseBuilding>()
+                                     ?? hit.collider.GetComponentInParent<BaseBuilding>();
+                if (building != null && building.HasHealth && (building.Data == null || !building.Data.zombiePassThrough))
+                    continue;
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static Vector2 RotateVector2(Vector2 v, float degrees)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos).normalized;
+        }
         public void SetPlayerTarget(Transform target)
         {
             PlayerTarget = target;

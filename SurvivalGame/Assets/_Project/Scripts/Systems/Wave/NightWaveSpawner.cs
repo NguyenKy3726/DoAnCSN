@@ -5,6 +5,7 @@ using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Enemies;
 using SurvivalGame.Systems.Grid;
 using SurvivalGame.Systems.Time;
+using UnityEngine.Tilemaps;
 
 namespace SurvivalGame.Systems.Wave
 {
@@ -22,6 +23,10 @@ namespace SurvivalGame.Systems.Wave
         [SerializeField] private Transform _playerTransform;
         [SerializeField] private GridSystem _gridSystem;
         [SerializeField] private TerritoryFloodFill _territoryFloodFill;
+
+        [Header("Chống Spawn trên Hồ & Vật cản")]
+        [SerializeField] private Tilemap _waterTilemap;
+        [SerializeField] private LayerMask _blockedSpawnMask;
 
         [Header("Theo dõi Runtime (Chỉ đọc)")]
         [SerializeField] private bool _debugIsNightWaveActive;
@@ -207,8 +212,29 @@ namespace SurvivalGame.Systems.Wave
                 float angle = Random.Range(0f, Mathf.PI * 2f);
                 float radius = Random.Range(_waveConfig.minSpawnRadius, _waveConfig.maxSpawnRadius);
                 Vector2 candidate = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                Vector3 candidatePos = new Vector3(candidate.x, candidate.y, 0f);
 
-                // Tránh spawn vào bên trong vùng lãnh thổ đã bo kín
+                // 1. Tránh spawn trên mặt hồ (kiểm tra trực tiếp ô Tile trên WaterTilemap)
+                if (_waterTilemap != null)
+                {
+                    Vector3Int waterCell = _waterTilemap.WorldToCell(candidatePos);
+                    if (_waterTilemap.HasTile(waterCell))
+                        continue;
+                }
+
+                // 2. Tránh spawn đè lên Collider vật cản (cây, đá, công trình, viền hồ...)
+                if (_blockedSpawnMask.value != 0)
+                {
+                    Collider2D overlap = Physics2D.OverlapCircle(
+                        candidate,
+                        _waveConfig.spawnClearanceRadius,
+                        _blockedSpawnMask);
+
+                    if (overlap != null)
+                        continue;
+                }
+
+                // 3. Tránh spawn vào bên trong vùng lãnh thổ đã bo kín BFS
                 if (_gridSystem != null && _cachedEnclosedCells.Count > 0)
                 {
                     Vector2Int cell = _gridSystem.WorldToCell(candidate);
@@ -216,15 +242,13 @@ namespace SurvivalGame.Systems.Wave
                         continue;
                 }
 
-                result = new Vector3(candidate.x, candidate.y, 0f);
+                result = candidatePos;
                 return true;
             }
 
-            // Fallback nếu toàn bộ điểm thử đều trúng vùng kín
-            Vector2 fallbackDir = Random.insideUnitCircle.normalized;
-            Vector2 fallbackPos = center + fallbackDir * _waveConfig.maxSpawnRadius;
-            result = new Vector3(fallbackPos.x, fallbackPos.y, 0f);
-            return true;
+            // Không tìm thấy điểm hợp lệ -> bỏ qua lượt này, tuyệt đối không ép spawn lên hồ
+            result = Vector3.zero;
+            return false;
         }
 
         private void RefreshEnclosedTerritoryCache()

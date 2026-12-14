@@ -44,15 +44,19 @@ namespace SurvivalGame.Gameplay.Enemies
             }
 
             // 2. Tính hướng di chuyển về phía Player
-            _moveDirection = (playerPos - zombiePos).normalized;
+            Vector2 desiredDir = (playerPos - zombiePos).normalized;
 
-            // 3. Kiểm tra xem có công trình nào cản đường phía trước trong tầm đánh không
-            BaseBuilding blockingBuilding = _zombie.FindBlockingBuilding(_moveDirection, attackRange);
+            // 3. Kiểm tra công trình cản đường trên đường thẳng tới Player trước
+            BaseBuilding blockingBuilding = _zombie.FindBlockingBuilding(desiredDir, attackRange);
             if (blockingBuilding != null)
             {
                 _zombie.SetBuildingTarget(blockingBuilding);
                 _zombie.FSM.ChangeState(_zombie.AttackBuildingState);
+                return;
             }
+
+            // 4. Lách qua vật cản thiên nhiên (cây, mép hồ) nếu có
+            _moveDirection = _zombie.GetSteeredDirection(desiredDir, deltaTime);
         }
 
         public void FixedTick(float fixedDeltaTime)
