@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c91bb84d2e9b75e409c71c293d6560b3, type: 3}
+  m_Name: Kit_Anvil
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
+  itemId: kit_anvil
+  displayName: "\u0110e r\xE8n (T4)"
+  category: 6
+  icon: {fileID: 21300000, guid: 0504aeef8f8885d42b8b4f85933801ad, type: 3}
+  maxStack: 99
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
+    \u0110e r\xE8n (T4)."
+  hpRestore: 0
+  hungerRestore: 0
+  thirstRestore: 0
+  hygieneChange: 0
+  causesRawFoodPenalty: 0
+  buildingToPlace: {fileID: 11400000, guid: e5dd1de9341b20648986f5f01efb3513, type: 2}

@@ -1,4 +1,4 @@
-    using UnityEngine;
+using UnityEngine;
 
 namespace SurvivalGame.Data
 {
@@ -14,6 +14,13 @@ namespace SurvivalGame.Data
         public float thirstDrainPerMin = 6.25f;          // Tụt Khát mỗi phút thực
         public float hygieneDrainPerMin = 3.125f;        // Tụt Vệ sinh mỗi phút thực
         public float tempChangePerMin = 10f;             // Tốc độ biến thiên Nhiệt độ mỗi phút thực
+
+        [Header("Phạt đồ sống / nước bẩn & Múc nước hồ (Bước 11.5)")]
+        [Range(0f, 0.5f)] public float rawFoodHpPenaltyPercent = 0.05f; // Trừ 5% MaxHP khi ăn sống/uống bẩn
+        [Min(0f)] public float rawFoodStunSeconds = 5f;                 // Choáng 5 giây khi ăn sống/uống bẩn
+        [Min(0.5f)] public float waterScoopRange = 1.6f;                // Tầm với múc nước sát mép WaterTilemap
+        [Min(0.1f)] public float waterScoopCooldown = 0.5f;             // Nhịp chờ giữa 2 lần múc nước
+        public ItemDataSO dirtyWaterItem;                               // Vật phẩm nhận được khi múc từ hồ
 
         [Header("Chu kỳ Ngày/Đêm & Thời tiết")]
         public float timeScale = 120f;       // 12 phút thực = 24h game

@@ -6,6 +6,7 @@ using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.Gameplay.Player
 {
@@ -19,6 +20,8 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private PlayerTargetSelector _targetSelector;
         [SerializeField] private PlayerInventoryController _playerInventory;
+        [SerializeField] private PlayerController _playerController;
+        [SerializeField] private BuildingPlacementController _placementController;
         [SerializeField] private EquipmentDataSO _equippedTool; // Tự đồng bộ theo Hotbar (Trống = Tay không)
         [SerializeField] private Transform _rightHand;
 
@@ -35,6 +38,12 @@ namespace SurvivalGame.Gameplay.Player
 
             if (_playerInventory == null)
                 _playerInventory = GetComponent<PlayerInventoryController>();
+
+            if (_playerController == null)
+                _playerController = GetComponent<PlayerController>();
+
+            if (_placementController == null)
+                _placementController = FindFirstObjectByType<BuildingPlacementController>();
 
             if (_rightHand != null)
                 _rightHandRestPos = _rightHand.localPosition;
@@ -62,6 +71,13 @@ namespace SurvivalGame.Gameplay.Player
             if (_cooldownTimer > 0f)
                 _cooldownTimer -= Time.deltaTime;
 
+            if (_playerController != null && _playerController.IsStunned)
+                return;
+
+            // Không vung tay khi đang ở chế độ đặt công trình (BuildingKit)
+            if (_placementController != null && _placementController.IsBuildModeActive)
+                return;
+
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.isPressed || _cooldownTimer > 0f)
                 return;
@@ -83,9 +99,6 @@ namespace SurvivalGame.Gameplay.Player
             SyncEquippedToolFromHotbar();
         }
 
-        /// <summary>
-        /// Đọc ô Hotbar đang chọn: nếu là công cụ/vũ khí cầm tay (HandTool) thì trang bị, ngược lại về Tay không (null).
-        /// </summary>
         private void SyncEquippedToolFromHotbar()
         {
             if (_playerInventory == null || _playerInventory.Model == null) return;
@@ -109,6 +122,8 @@ namespace SurvivalGame.Gameplay.Player
                 ? _equippedTool.cooldown
                 : (_worldConfig != null ? _worldConfig.swingCooldown : 0.5f);
             _cooldownTimer = cooldown;
+
+            AudioEvents.RaiseSfx(SfxType.MeleeSwing, 0.8f);
 
             if (_rightHand != null)
             {
@@ -141,6 +156,12 @@ namespace SurvivalGame.Gameplay.Player
 
                 var info = new DamageInfo(baseStr + toolBonus, toolType, gameObject, true, hitPoint);
                 target.TakeDamage(info);
+
+                // Trừ 1 độ bền nếu đang cầm công cụ/vũ khí
+                if (_equippedTool != null && _playerInventory != null && _playerInventory.Model != null)
+                {
+                    _playerInventory.Model.DamageSelectedTool(1);
+                }
             }
         }
 
@@ -153,6 +174,7 @@ namespace SurvivalGame.Gameplay.Player
                 {
                     float repairPercent = _worldConfig != null ? _worldConfig.wrenchRepairPercent : 0.15f;
                     repairable.RepairByPercent(repairPercent);
+                    _playerInventory?.Model?.DamageSelectedTool(1);
                 }
                 return;
             }
@@ -163,9 +185,11 @@ namespace SurvivalGame.Gameplay.Player
             if (toolType == ToolType.Hammer)
             {
                 dismantlable.ApplyDismantleHit(1f, isHammer: true);
+                _playerInventory?.Model?.DamageSelectedTool(1);
             }
             else
             {
+                // Tháo dỡ bằng tay/Rìu/Cuốc không hao độ bền theo luật D-14
                 float pointsPerHit = _worldConfig != null ? _worldConfig.dismantlePointsPerHit : 40f;
                 dismantlable.ApplyDismantleHit(pointsPerHit, isHammer: false);
             }

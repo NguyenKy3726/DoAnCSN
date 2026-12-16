@@ -2,11 +2,49 @@ using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using System.Collections.Generic;
+using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.Gameplay.Survival
 {
     public class PlayerSurvivalController : MonoBehaviour, IDamageable
     {
+        /// <summary>
+        /// Tiêu thụ vật phẩm Consumable (đồ ăn/uống): hồi các chỉ số theo ItemDataSO
+        /// và áp dụng phạt đồ sống/nước bẩn (trừ % MaxHP + Choáng đọc từ WorldConfigSO).
+        /// </summary>
+        public bool ConsumeItem(ItemDataSO item, PlayerController playerController = null)
+        {
+            if (item == null || item.category != ItemCategory.Consumable || Model == null || Model.IsDead)
+                return false;
+
+            if (item.hpRestore > 0f) Model.Heal(item.hpRestore);
+            if (Mathf.Abs(item.hungerRestore) > 0.001f) Model.ModifyHunger(item.hungerRestore);
+            if (Mathf.Abs(item.thirstRestore) > 0.001f) Model.ModifyThirst(item.thirstRestore);
+            if (Mathf.Abs(item.hygieneChange) > 0.001f) Model.ModifyHygiene(item.hygieneChange);
+
+            if (item.causesRawFoodPenalty)
+            {
+                float penaltyRatio = _worldConfig != null ? _worldConfig.rawFoodHpPenaltyPercent : 0.05f;
+                float stunDuration = _worldConfig != null ? _worldConfig.rawFoodStunSeconds : 5f;
+                float penaltyDmg = Model.MaxStat * penaltyRatio;
+
+                Model.TakeDamage(penaltyDmg);
+                AudioEvents.RaiseSfx(SfxType.PlayerHurt);
+
+                PlayerController ctrl = playerController != null ? playerController : GetComponent<PlayerController>();
+                ctrl?.ApplyStun(stunDuration);
+
+                Debug.Log($"[Survival] Dùng {item.displayName} (Đồ sống/Bẩn) -> -{penaltyDmg:F1} HP & Choáng {stunDuration:F1}s!");
+            }
+            else
+            {
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.9f);
+                Debug.Log($"[Survival] Dùng {item.displayName} an toàn -> HP:{Model.CurrentHP:F0} Đói:{Model.CurrentHunger:F0} Khát:{Model.CurrentThirst:F0}");
+            }
+
+            SyncDebugFields();
+            return true;
+        }
         [Header("Cấu hình dữ liệu (Flyweight SO)")]
         [SerializeField] private WorldConfigSO _worldConfig;
 

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
-using SurvivalGame.Core;
 
 namespace SurvivalGame.Gameplay.Crafting
 {
@@ -30,9 +30,27 @@ namespace SurvivalGame.Gameplay.Crafting
             _debugSP = Wallet.CurrentSP;
         }
 
+        private void OnEnable()
+        {
+            GameEvents.OnEnemyKilled += HandleEnemyKilled;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnEnemyKilled -= HandleEnemyKilled;
+        }
+
         private void Start()
         {
             Model = new CraftingModel(_inventoryController.Model, Wallet);
+        }
+
+        private void HandleEnemyKilled(int spReward)
+        {
+            if (spReward <= 0 || Wallet == null) return;
+
+            Wallet.AddSP(spReward);
+            Debug.Log($"[SP] Hạ gục kẻ địch -> +{spReward} SP (Tổng ví: {Wallet.CurrentSP} SP)");
         }
 
         public bool Craft(RecipeDataSO recipe, int stationTier = 0)
@@ -42,6 +60,7 @@ namespace SurvivalGame.Gameplay.Crafting
             bool success = Model.TryCraft(recipe, stationTier);
             if (success)
                 AudioEvents.RaiseSfx(SfxType.CraftSuccess);
+
             string nameOut = recipe.outputItem != null ? recipe.outputItem.displayName : recipe.recipeId;
             Debug.Log(success
                 ? $"[Crafting] Chế tạo thành công: {nameOut} x{recipe.outputAmount}"

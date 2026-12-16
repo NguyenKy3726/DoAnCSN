@@ -12,10 +12,16 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private Transform _visualRoot;
         [SerializeField] private Camera _mainCamera;
 
+        [Header("Trạng thái Runtime (Chỉ đọc)")]
+        [SerializeField] private float _stunTimer;
+
         private Rigidbody2D _rb;
         private Vector2 _moveInput;
+
         // Hướng mặt hiện tại của nhân vật (được cập nhật theo vị trí chuột)
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
+        public bool IsStunned => _stunTimer > 0f;
+        public float RemainingStunTime => Mathf.Max(0f, _stunTimer);
 
         private void Awake()
         {
@@ -25,15 +31,42 @@ namespace SurvivalGame.Gameplay.Player
 
         private void Update()
         {
+            if (_stunTimer > 0f)
+            {
+                _stunTimer = Mathf.Max(0f, _stunTimer - Time.deltaTime);
+                _moveInput = Vector2.zero;
+                return;
+            }
+
             ReadMoveInput();
             RotateVisualTowardMouse();
         }
 
         private void FixedUpdate()
         {
+            if (IsStunned)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                return;
+            }
+
             // Bấm là chạy, nhả là dừng ngay (không đà trượt)
             float speed = _stats != null ? _stats.moveSpeed : 4f;
             _rb.linearVelocity = _moveInput.normalized * speed;
+        }
+
+        /// <summary>
+        /// Gây choáng nhân vật trong số giây chỉ định (VD: ăn đồ sống / uống nước bẩn).
+        /// </summary>
+        public void ApplyStun(float durationSeconds)
+        {
+            if (durationSeconds <= 0f) return;
+
+            _stunTimer = Mathf.Max(_stunTimer, durationSeconds);
+            _moveInput = Vector2.zero;
+            if (_rb != null) _rb.linearVelocity = Vector2.zero;
+
+            Debug.Log($"[Player] Bị CHOÁNG trong {_stunTimer:F1} giây!");
         }
 
         private void ReadMoveInput()
@@ -61,7 +94,7 @@ namespace SurvivalGame.Gameplay.Player
 
             if (dir.sqrMagnitude > 0.001f)
             {
-                FacingDirection = dir.normalized; // [THÊM DÒNG NÀY]
+                FacingDirection = dir.normalized;
                 // Trừ 90 độ vì 2 bàn tay đang hướng lên trục +Y
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
                 _visualRoot.rotation = Quaternion.Euler(0f, 0f, angle);

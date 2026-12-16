@@ -57,6 +57,18 @@ namespace SurvivalGame.Systems.Grid
             return new Vector3(x, y, 0f);
         }
 
+        public bool HasWaterTilemap => _waterTilemap != null;
+
+        /// <summary>
+        /// Kiểm tra tọa độ thế giới có nằm trên ô nước của WaterTilemap hay không (dùng để múc nước bẩn).
+        /// </summary>
+        public bool IsWaterAtWorldPos(Vector3 worldPosition)
+        {
+            if (_waterTilemap == null) return false;
+            Vector3Int tileCell = _waterTilemap.WorldToCell(worldPosition);
+            return _waterTilemap.HasTile(tileCell);
+        }
+
         /// <summary>
         /// Kiểm tra ô lưới có hợp lệ để đặt công trình mới hay không.
         /// </summary>

@@ -4,8 +4,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
@@ -19,6 +21,7 @@ namespace SurvivalGame.UI
         [SerializeField] private CraftingPanelView _view;
         [SerializeField] private PlayerCraftingController _playerCrafting;
         [SerializeField] private PlayerInventoryController _playerInventory;
+        [SerializeField] private PlayerTargetSelector _targetSelector;
 
         [Header("Tùy chọn đóng bảng")]
         [SerializeField] private bool _closeOnClickOutside = true;
@@ -37,6 +40,8 @@ namespace SurvivalGame.UI
         private readonly List<RecipeDataSO> _displayedRecipes = new List<RecipeDataSO>();
         private readonly List<CraftingRecipeRowData> _rowDataBuffer = new List<CraftingRecipeRowData>();
 
+        private BaseBuilding _activeStationBuilding;
+        private Collider2D _activeStationCollider;
         private int _activeStationTier; // Trạm thực tế Player đang đứng (0 = Tay không)
         private int _viewedTier;        // Tab Tier đang xem trên UI
         private int _openedFrame = -1;
@@ -62,6 +67,9 @@ namespace SurvivalGame.UI
 
             if (_playerInventory == null && _playerCrafting != null)
                 _playerInventory = _playerCrafting.GetComponent<PlayerInventoryController>();
+
+            if (_targetSelector == null && _playerCrafting != null)
+                _targetSelector = _playerCrafting.GetComponent<PlayerTargetSelector>();
 
             SubscribeWallet();
         }
@@ -110,7 +118,16 @@ namespace SurvivalGame.UI
                 }
             }
 
-            if (!_view.IsOpen || Time.frameCount == _openedFrame) return;
+            if (!_view.IsOpen) return;
+
+            // Nếu đang mở từ Trạm vật lý (T1-T4) mà Player đi xa quá tầm 1m hoặc Trạm bị phá -> tự đóng
+            if (_activeStationTier > 0 && _activeStationBuilding != null && IsPlayerOutOfStationRange())
+            {
+                ClosePanel();
+                return;
+            }
+
+            if (Time.frameCount == _openedFrame) return;
 
             if (_closeOnClickOutside && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
@@ -122,14 +139,13 @@ namespace SurvivalGame.UI
             }
         }
 
-        /// <summary>
-        /// Mở bảng chế tạo với bậc trạm đang đứng (0 = Tay không, 1..4 = Trạm tương ứng).
-        /// </summary>
-        public void OpenForStationTier(int stationTier)
+        public void OpenForStationTier(int stationTier, BaseBuilding stationBuilding = null)
         {
             if (_view == null) return;
 
             SubscribeWallet();
+            _activeStationBuilding = stationBuilding;
+            _activeStationCollider = stationBuilding != null ? stationBuilding.GetComponent<Collider2D>() : null;
             _activeStationTier = Mathf.Clamp(stationTier, 0, 4);
             _viewedTier = _activeStationTier;
             _openedFrame = Time.frameCount;
@@ -140,6 +156,8 @@ namespace SurvivalGame.UI
 
         public void ClosePanel()
         {
+            _activeStationBuilding = null;
+            _activeStationCollider = null;
             if (_view != null) _view.Hide();
         }
 
@@ -148,13 +166,41 @@ namespace SurvivalGame.UI
             int targetTier = ResolveStationTier(stationKey, stationData);
             if (targetTier < 0) return;
 
+            if (_view != null && _view.IsOpen && _activeStationTier == targetTier)
+            {
+                ClosePanel();
+                return;
+            }
+
             if (_playerCrafting == null && interactor != null)
                 _playerCrafting = interactor.GetComponent<PlayerCraftingController>();
 
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
 
-            OpenForStationTier(targetTier);
+            if (_targetSelector == null && interactor != null)
+                _targetSelector = interactor.GetComponent<PlayerTargetSelector>();
+
+            BaseBuilding stationBuilding = stationData as BaseBuilding;
+            OpenForStationTier(targetTier, stationBuilding);
+        }
+
+        private bool IsPlayerOutOfStationRange()
+        {
+            if (_activeStationBuilding == null || !_activeStationBuilding.gameObject.activeInHierarchy)
+                return true;
+
+            if (_targetSelector == null || _activeStationBuilding.WorldConfig == null)
+                return false;
+
+            float maxRange = _activeStationBuilding.WorldConfig.interactionRange;
+            Vector2 playerPos = _targetSelector.transform.position;
+
+            float dist = _activeStationCollider != null
+                ? Vector2.Distance(playerPos, _activeStationCollider.ClosestPoint(playerPos))
+                : Vector2.Distance(playerPos, _activeStationBuilding.transform.position);
+
+            return dist > maxRange + 0.15f;
         }
 
         private void HandleTierTabClicked(int tier)

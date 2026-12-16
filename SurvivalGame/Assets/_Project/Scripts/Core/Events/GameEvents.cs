@@ -19,6 +19,9 @@ namespace SurvivalGame.Core
         public static event Action<float, float> OnHygieneChanged;
         public static event Action OnPlayerDied;
 
+        // --- Chiến đấu & Thưởng SP (Bước 11.5) ---
+        public static event Action<int> OnEnemyKilled;                 // spReward (đọc từ EntityStatsSO)
+
         // --- Túi đồ, Trang bị & Căn cứ ---
         public static event Action OnInventoryChanged;
         public static event Action<int> OnHotbarSelectionChanged;
@@ -38,6 +41,7 @@ namespace SurvivalGame.Core
         public static void RaiseTemperatureChanged(float current, float max) => OnTemperatureChanged?.Invoke(current, max);
         public static void RaiseHygieneChanged(float current, float max) => OnHygieneChanged?.Invoke(current, max);
         public static void RaisePlayerDied() => OnPlayerDied?.Invoke();
+        public static void RaiseEnemyKilled(int spReward) => OnEnemyKilled?.Invoke(spReward);
 
         public static void RaiseInventoryChanged() => OnInventoryChanged?.Invoke();
         public static void RaiseHotbarSelectionChanged(int slotIndex) => OnHotbarSelectionChanged?.Invoke(slotIndex);
@@ -58,6 +62,7 @@ namespace SurvivalGame.Core
             OnTemperatureChanged = null;
             OnHygieneChanged = null;
             OnPlayerDied = null;
+            OnEnemyKilled = null;
             OnInventoryChanged = null;
             OnHotbarSelectionChanged = null;
             OnEquipmentChanged = null;

@@ -15,12 +15,13 @@ MonoBehaviour:
   itemId: dirty_water
   displayName: "N\u01B0\u1EDBc b\u1EA9n"
   category: 1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 49f1dd7b775024d4784adcd1d0f3180f, type: 3}
   maxStack: 99
-  description: "N\u01B0\u1EDBc l\u1EA5y t\u1EEB h\u1ED3 ch\u01B0a l\u1ECDc. C\u1EA7n
-    \u0111\u01B0a v\xE0o M\xE1y l\u1ECDc n\u01B0\u1EDBc."
+  description: "N\u01B0\u1EDBc m\xFAc t\u1EEB h\u1ED3. U\u1ED1ng s\u1ED1ng b\u1ECB
+    ph\u1EA1t -5% MaxHP & Cho\xE1ng 5s."
   hpRestore: 0
   hungerRestore: 0
   thirstRestore: 15
-  hygieneChange: 0
+  hygieneChange: -7.5
   causesRawFoodPenalty: 1
+  buildingToPlace: {fileID: 0}

@@ -109,7 +109,22 @@ namespace SurvivalGame.Gameplay.Inventory
             GameEvents.RaiseInventoryChanged();
             return true;
         }
+        /// <summary>
+        /// Tiêu hao đúng số lượng từ 1 ô chỉ định (dùng cho Hotbar ăn/uống hoặc đặt BuildingKit).
+        /// </summary>
+        public bool ConsumeFromSlot(int slotIndex, int amount = 1)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Length || amount <= 0) return false;
 
+            InventorySlot slot = _slots[slotIndex];
+            if (slot.IsEmpty || slot.quantity < amount) return false;
+
+            slot.quantity -= amount;
+            if (slot.quantity <= 0) slot.Clear();
+
+            GameEvents.RaiseInventoryChanged();
+            return true;
+        }
         public void SelectHotbarSlot(int index)
         {
             int clamped = Mathf.Clamp(index, 0, HotbarSize - 1);

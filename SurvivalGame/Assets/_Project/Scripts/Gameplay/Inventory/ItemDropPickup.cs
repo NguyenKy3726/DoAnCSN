@@ -17,6 +17,7 @@ namespace SurvivalGame.Gameplay.Inventory
         private int _amount;
         private float _spawnTimer;
         private Transform _playerTarget;
+        private bool _isForceMagnetized;
 
         public void Initialize(ItemDataSO itemData, int amount, Transform playerTarget)
         {
@@ -24,6 +25,7 @@ namespace SurvivalGame.Gameplay.Inventory
             _amount = amount;
             _playerTarget = playerTarget;
             _spawnTimer = 0f;
+            _isForceMagnetized = false;
 
             if (_iconRenderer != null && itemData != null && itemData.icon != null)
             {
@@ -34,18 +36,27 @@ namespace SurvivalGame.Gameplay.Inventory
         private void Update()
         {
             _spawnTimer += Time.deltaTime;
-            if (_spawnTimer < _pickupDelay || _playerTarget == null) return;
+            if (!_isForceMagnetized && _spawnTimer < _pickupDelay) return;
+            if (_playerTarget == null) return;
 
             float dist = Vector2.Distance(transform.position, _playerTarget.position);
-            if (dist <= _magnetRadius)
+            if (_isForceMagnetized || dist <= _magnetRadius)
             {
-                transform.position = Vector2.MoveTowards(transform.position, _playerTarget.position, _flySpeed * Time.deltaTime);
+                float speed = _isForceMagnetized ? _flySpeed * 1.6f : _flySpeed;
+                transform.position = Vector2.MoveTowards(transform.position, _playerTarget.position, speed * Time.deltaTime);
 
                 if (dist <= 0.35f)
                 {
                     Collect();
                 }
             }
+        }
+
+        public void AttractTo(Transform target)
+        {
+            if (target == null) return;
+            _playerTarget = target;
+            _isForceMagnetized = true;
         }
 
         private void Collect()

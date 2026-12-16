@@ -15,12 +15,12 @@ MonoBehaviour:
   itemId: clean_water
   displayName: "N\u01B0\u1EDBc s\u1EA1ch"
   category: 1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 788a2eaa18eb6344ca5ae4bc776f2e1b, type: 3}
   maxStack: 99
-  description: "N\u01B0\u1EDBc \u0111\xE3 qua M\xE1y l\u1ECDc n\u01B0\u1EDBc, an
-    to\xE0n \u0111\u1EC3 u\u1ED1ng h\u1ED3i Kh\xE1t."
+  description: "N\u01B0\u1EDBc \u0111\xE3 l\u1ECDc an to\xE0n, h\u1ED3i +45 Kh\xE1t."
   hpRestore: 0
   hungerRestore: 0
   thirstRestore: 45
-  hygieneChange: 0
+  hygieneChange: -7.5
   causesRawFoodPenalty: 0
+  buildingToPlace: {fileID: 0}

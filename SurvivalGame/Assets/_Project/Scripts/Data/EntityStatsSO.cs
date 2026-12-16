@@ -26,10 +26,11 @@ namespace SurvivalGame.Data
         public float followMaxDistance = 3f;
         public float teleportOrCatchUpDistance = 10f;
 
-        [Header("Vật phẩm rơi khi hạ gục")]
+        [Header("Vật phẩm rơi & Thưởng SP khi hạ gục")]
         public ItemDataSO dropItem;
         public int dropAmount = 1;
         public int boneDropAmount; // Động vật nhỏ: 1, lớn: 2, Zombie: 0
+        [Min(0)] public int spReward = 15; // [MỚI 11.5] Điểm SP cộng vào ví khi tiêu diệt thực thể này
 
         [Header("Né vật cản (Steering AI)")]
         [Min(0.2f)] public float obstacleCheckDistance = 1.25f;

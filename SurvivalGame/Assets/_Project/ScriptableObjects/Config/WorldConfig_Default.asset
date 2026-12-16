@@ -16,14 +16,30 @@ MonoBehaviour:
   playerBaseStrength: 20
   swingCooldown: 0.5
   starvationDotPercentPerSec: 0.05
+  hungerDrainPerMin: 6.25
+  thirstDrainPerMin: 6.25
+  hygieneDrainPerMin: 3.125
+  tempChangePerMin: 10
+  rawFoodHpPenaltyPercent: 0.05
+  rawFoodStunSeconds: 5
+  waterScoopRange: 1.6
+  waterScoopCooldown: 0.5
+  dirtyWaterItem: {fileID: 11400000, guid: 1d67f157327f21145a4dfcd136ee03c7, type: 2}
   timeScale: 120
   dawnHour: 5
   dayHour: 7
   duskHour: 17.5
   nightHour: 20
   rainDurationSeconds: 60
+  minDaysBetweenRain: 4
+  maxDaysBetweenRain: 5
   baseDefenseCap: 120
   powerTowerBonusCap: 120
+  maxBuildRange: 1
+  interactionRange: 1
+  interactionConeAngle: 100
+  upgradeInteractionRange: 1
+  dismantleThreshold: 100
   dismantlePointsPerHit: 40
   dismantleResetSeconds: 5
   wrenchRepairPercent: 0.15

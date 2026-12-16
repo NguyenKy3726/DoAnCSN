@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d2f65a647518774eab4f181d18ff875, type: 3}
+  m_Name: Pet_Combat
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.PetDataSO
+  petId: pet_combat
+  displayName: "S\xF3i Chi\u1EBFn \u0110\u1EA5u"
+  petType: 1
+  icon: {fileID: 21300000, guid: 3ff674ad9d6df86418073f20dccf8dec, type: 3}
+  prefab: {fileID: 3290224120054261124, guid: 92a6562869258654aa2251e0d0f89c28, type: 3}
+  description: "Ch\u1EE7 \u0111\u1ED9ng lao v\xE0o c\u1EAFn Zombie trong b\xE1n k\xEDnh
+    7m (18 s\xE1t th\u01B0\u01A1ng / 1.1s)."
+  unlockSpCost: 80
+  moveSpeed: 6.4
+  followDistance: 1.4
+  maxLeashDistance: 10
+  scanRadius: 7
+  actionRange: 0.95
+  skillCooldown: 1.1
+  skillPower: 18
+  providesNightWarmth: 0

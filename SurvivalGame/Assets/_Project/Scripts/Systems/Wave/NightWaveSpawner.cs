@@ -288,11 +288,8 @@ namespace SurvivalGame.Systems.Wave
                     continue;
                 }
 
-                z.TakeDamage(new DamageInfo
-                {
-                    Amount = burnDmg,
-                    IsPlayerAttack = false
-                });
+                // Gọi hàm cháy nắng riêng để không cộng SP thưởng chiến đấu
+                z.TakeSunlightDamage(burnDmg);
             }
         }
 

@@ -31,5 +31,8 @@ namespace SurvivalGame.Data
         public float thirstRestore;
         public float hygieneChange;
         public bool causesRawFoodPenalty; // -5% Max HP + choáng (đồ sống/nước bẩn)
+
+        [Header("Công trình gắn kèm (Nếu Category là BuildingKit)")]
+        public BuildingDataSO buildingToPlace; // [MỚI 11.5] Nối tới BuildingDataSO để đặt từ Hotbar
     }
 }

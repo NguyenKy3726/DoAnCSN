@@ -36,6 +36,7 @@ namespace SurvivalGame.Gameplay.Enemies
         [SerializeField] private float _speedMultiplier = 1f;
         [SerializeField] private float _powerMultiplier = 1f;
         [SerializeField] private string _debugCurrentState;
+
         private Rigidbody2D _rb;
         private StateMachine _stateMachine;
         private int _preferredAvoidSide = 1; // +1: lách trái, -1: lách phải
@@ -45,7 +46,9 @@ namespace SurvivalGame.Gameplay.Enemies
         private float _speedDebuffTimer;
         private float _powerDebuffTimer;
         private bool _isDead;
+        private bool _killedBySunlight;
         private float _nextHitVfxTime;
+
         public EntityStatsSO Stats => _stats;
         public string PoolKey => _poolKey;
         public GameObject ItemDropPrefab => _itemDropPrefab;
@@ -118,7 +121,6 @@ namespace SurvivalGame.Gameplay.Enemies
             }
             else if (PlayerTarget == null)
             {
-                // Hỗ trợ test trực tiếp khi kéo Zombie vào Scene mà chưa qua Spawner
                 PlayerSurvivalController player = FindFirstObjectByType<PlayerSurvivalController>();
                 if (player != null)
                     SetPlayerTarget(player.transform);
@@ -136,6 +138,7 @@ namespace SurvivalGame.Gameplay.Enemies
 
             _currentHp = _stats.maxHP;
             _isDead = false;
+            _killedBySunlight = false;
             _speedMultiplier = 1f;
             _powerMultiplier = 1f;
             _speedDebuffTimer = 0f;
@@ -151,10 +154,7 @@ namespace SurvivalGame.Gameplay.Enemies
             StopMovement();
             InitializeStartingState();
         }
-        /// <summary>
-        /// Tính hướng di chuyển đã né các vật cản không thể cắn (cây, mép hồ),
-        /// nhưng vẫn cho phép đi thẳng vào BaseBuilding để chuyển sang AttackBuildingState.
-        /// </summary>
+
         public Vector2 GetSteeredDirection(Vector2 desiredDir, float deltaTime)
         {
             if (desiredDir.sqrMagnitude < 0.001f || _stats == null || _obstacleLayerMask.value == 0)
@@ -165,11 +165,9 @@ namespace SurvivalGame.Gameplay.Enemies
             if (_avoidLockTimer > 0f)
                 _avoidLockTimer -= deltaTime;
 
-            // Đường thẳng phía trước thông thoáng -> đi thẳng về Player
             if (!IsBlockedByNonBuildingObstacle(desiredDir))
                 return desiredDir;
 
-            // Thử các góc lách sang 2 bên (30°, 60°, 90°, 120°), ưu tiên phía đã chọn để không rung lắc
             float[] testAngles = { 30f, 60f, 90f, 120f };
             int firstSide = _preferredAvoidSide;
             int secondSide = -_preferredAvoidSide;
@@ -183,7 +181,6 @@ namespace SurvivalGame.Gameplay.Enemies
                     return dir1;
                 }
 
-                // Nếu chưa bị khóa hướng hoặc góc lớn hơn -> thử phía còn lại
                 if (_avoidLockTimer <= 0f || angle >= 90f)
                 {
                     Vector2 dir2 = RotateVector2(desiredDir, angle * secondSide);
@@ -196,7 +193,6 @@ namespace SurvivalGame.Gameplay.Enemies
                 }
             }
 
-            // Bị kẹt sát góc -> trượt vuông góc theo hướng ưu tiên
             return RotateVector2(desiredDir, 90f * _preferredAvoidSide);
         }
 
@@ -215,7 +211,6 @@ namespace SurvivalGame.Gameplay.Enemies
                 if (hit.collider.gameObject == gameObject) continue;
                 if (PlayerTarget != null && hit.collider.transform.IsChildOf(PlayerTarget)) continue;
 
-                // Công trình có máu (tường/bẫy/tháp) -> KHÔNG né, để Zombie tiến sát cắn
                 BaseBuilding building = hit.collider.GetComponent<BaseBuilding>()
                                      ?? hit.collider.GetComponentInParent<BaseBuilding>();
                 if (building != null && building.HasHealth && (building.Data == null || !building.Data.zombiePassThrough))
@@ -234,6 +229,7 @@ namespace SurvivalGame.Gameplay.Enemies
             float sin = Mathf.Sin(rad);
             return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos).normalized;
         }
+
         public void SetPlayerTarget(Transform target)
         {
             PlayerTarget = target;
@@ -287,9 +283,6 @@ namespace SurvivalGame.Gameplay.Enemies
             _rb.linearVelocity = Vector2.zero;
         }
 
-        /// <summary>
-        /// Dò công trình có thể bị phá hủy đang cản đường phía trước trong tầm đánh.
-        /// </summary>
         public BaseBuilding FindBlockingBuilding(Vector2 moveDir, float checkDistance)
         {
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, checkDistance, _buildingLayerMask);
@@ -304,7 +297,6 @@ namespace SurvivalGame.Gameplay.Enemies
                 if (building == null || !building.HasHealth || building.CurrentHP <= 0f) continue;
                 if (building.Data != null && building.Data.zombiePassThrough) continue;
 
-                // Chỉ cắn công trình nằm ở phía trước hướng di chuyển (góc mở rộng 120 độ)
                 Vector2 toBuilding = ((Vector2)building.transform.position - (Vector2)transform.position).normalized;
                 if (Vector2.Dot(moveDir, toBuilding) < 0.2f) continue;
 
@@ -331,6 +323,18 @@ namespace SurvivalGame.Gameplay.Enemies
             return Vector2.Distance(transform.position, building.transform.position);
         }
 
+        /// <summary>
+        /// Gọi riêng cho sát thương cháy nắng bình minh để không tặng SP miễn phí.
+        /// </summary>
+        public void TakeSunlightDamage(float amount)
+        {
+            if (_isDead || _stats == null || amount <= 0f) return;
+
+            _killedBySunlight = true;
+            TakeDamage(new DamageInfo { Amount = amount, IsPlayerAttack = false });
+            if (!_isDead) _killedBySunlight = false;
+        }
+
         public void TakeDamage(DamageInfo info)
         {
             if (_isDead || _stats == null) return;
@@ -344,11 +348,13 @@ namespace SurvivalGame.Gameplay.Enemies
                 _spriteRenderer.color = _hitFlashColor;
                 _flashTimer = _hitFlashDuration;
             }
+
             if (Time.time >= _nextHitVfxTime)
             {
                 _nextHitVfxTime = Time.time + 0.15f;
                 VfxEvents.Raise(VfxType.ZombieHit, transform.position, 1f);
             }
+
             if (_currentHp <= 0f)
             {
                 HandleDeath();
@@ -359,7 +365,15 @@ namespace SurvivalGame.Gameplay.Enemies
         {
             if (_isDead) return;
             _isDead = true;
+
             VfxEvents.Raise(VfxType.ZombieDeath, transform.position, 1.15f);
+
+            // Chỉ thưởng SP nếu bị hạ gục trong chiến đấu (Player / Tháp / Bẫy / Pet), không thưởng khi cháy nắng
+            if (!_killedBySunlight && _stats != null)
+            {
+                GameEvents.RaiseEnemyKilled(Mathf.Max(0, _stats.spReward));
+            }
+
             OnZombieDied?.Invoke(this);
             _stateMachine.ChangeState(DeadState);
 
