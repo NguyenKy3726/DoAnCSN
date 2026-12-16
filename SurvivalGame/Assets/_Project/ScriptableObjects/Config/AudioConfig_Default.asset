@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 276aff15426da8245b4089944026fd62, type: 3}
+  m_Name: AudioConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.AudioConfigSO
+  defaultMasterVolume: 0.9
+  defaultBgmVolume: 0.6
+  defaultSfxVolume: 0.85
+  bgmCrossfadeSeconds: 1.5
+  sfxSourcePoolSize: 12
+  minRepeatIntervalSeconds: 0.06
+  bgmEntries:
+  - type: 1
+    clip: {fileID: 8300000, guid: 4ec43ace7cd94fa4088ee6ad1ecd248f, type: 3}
+    volume: 0.55
+  - type: 2
+    clip: {fileID: 8300000, guid: 0662f115da9f0bc42819543f9d76a472, type: 3}
+    volume: 0.5
+  - type: 3
+    clip: {fileID: 8300000, guid: a35c6389191e5af4b86f7fb529bbef92, type: 3}
+    volume: 0.6
+  rainAmbienceClip: {fileID: 8300000, guid: 36a7810620d9c0840844cffd9b3ca962, type: 3}
+  rainAmbienceVolume: 0.35
+  ambienceFadeSeconds: 1.2
+  sfxEntries:
+  - type: 0
+    clip: {fileID: 8300000, guid: e874a625daed10245bd43857c422a9a3, type: 3}
+    volume: 0.9
+    pitchMin: 0.9
+    pitchMax: 1.05
+  - type: 1
+    clip: {fileID: 8300000, guid: 920e8be548cfdc943af4592af6e5c04b, type: 3}
+    volume: 0.75
+    pitchMin: 0.92
+    pitchMax: 1.12
+  - type: 2
+    clip: {fileID: 8300000, guid: c3b9536837ea9d24fb75fd51e3dd542a, type: 3}
+    volume: 0.7
+    pitchMin: 0.9
+    pitchMax: 1.1
+  - type: 3
+    clip: {fileID: 8300000, guid: 833a10a5ba78b9e47905c042641140a3, type: 3}
+    volume: 0.8
+    pitchMin: 0.95
+    pitchMax: 1.05
+  - type: 4
+    clip: {fileID: 8300000, guid: d6a7ef0b9cee65544b567a6f20c6ef49, type: 3}
+    volume: 0.65
+    pitchMin: 0.9
+    pitchMax: 1.12
+  - type: 5
+    clip: {fileID: 8300000, guid: c4bf53584ca47be47b419b289630e1e5, type: 3}
+    volume: 0.8
+    pitchMin: 0.9
+    pitchMax: 1.08
+  - type: 6
+    clip: {fileID: 8300000, guid: 7b1f1ff2fe529e34a9b5274428167fcd, type: 3}
+    volume: 0.65
+    pitchMin: 0.92
+    pitchMax: 1.1
+  - type: 7
+    clip: {fileID: 8300000, guid: 2e133a0dc2a63ee4eb64dc3a9c925c78, type: 3}
+    volume: 0.8
+    pitchMin: 0.95
+    pitchMax: 1.05
+  - type: 8
+    clip: {fileID: 8300000, guid: 84cf36387bca4d541aa61f6a25442a62, type: 3}
+    volume: 0.85
+    pitchMin: 0.98
+    pitchMax: 1.03
+  - type: 9
+    clip: {fileID: 8300000, guid: fd7efcb30de7a4c4dbd27aab32ec0988, type: 3}
+    volume: 0.85
+    pitchMin: 0.98
+    pitchMax: 1.03
+  - type: 10
+    clip: {fileID: 8300000, guid: 4c410984227813c439bdd0e6e233bc21, type: 3}
+    volume: 0.85
+    pitchMin: 0.94
+    pitchMax: 1.06
+  - type: 11
+    clip: {fileID: 8300000, guid: 7cbbd06d4b08d7b44aa16da632780eb7, type: 3}
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+  - type: 12
+    clip: {fileID: 8300000, guid: 936d4d65dd48a1648b56cba133732cf3, type: 3}
+    volume: 0.65
+    pitchMin: 0.96
+    pitchMax: 1.04

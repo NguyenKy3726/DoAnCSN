@@ -225,7 +225,7 @@ namespace SurvivalGame.Gameplay.Buildings
                     BlocksMovement = !nextData.zombiePassThrough
                 });
             }
-
+            AudioEvents.RaiseSfx(SfxType.BuildingUpgrade);
             Destroy(gameObject);
             return newBuilding;
         }

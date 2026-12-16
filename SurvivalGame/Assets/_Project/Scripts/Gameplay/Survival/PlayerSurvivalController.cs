@@ -69,6 +69,8 @@ namespace SurvivalGame.Gameplay.Survival
         public void TakeDamage(DamageInfo info)
         {
             Model?.TakeDamage(info.Amount);
+            if (info.Amount > 0f && CurrentHP > 0f)
+                AudioEvents.RaiseSfx(SfxType.PlayerHurt);
             SyncDebugFields();
             Debug.Log($"[PlayerSurvival] Player nhận {info.Amount:F1} sát thương -> HP còn: {CurrentHP:F1}/{MaxHP:F1}");
         }

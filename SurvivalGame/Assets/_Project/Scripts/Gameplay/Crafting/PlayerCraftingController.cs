@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Core;
 
 namespace SurvivalGame.Gameplay.Crafting
 {
@@ -39,6 +40,8 @@ namespace SurvivalGame.Gameplay.Crafting
             if (Model == null || recipe == null) return false;
 
             bool success = Model.TryCraft(recipe, stationTier);
+            if (success)
+                AudioEvents.RaiseSfx(SfxType.CraftSuccess);
             string nameOut = recipe.outputItem != null ? recipe.outputItem.displayName : recipe.recipeId;
             Debug.Log(success
                 ? $"[Crafting] Chế tạo thành công: {nameOut} x{recipe.outputAmount}"
