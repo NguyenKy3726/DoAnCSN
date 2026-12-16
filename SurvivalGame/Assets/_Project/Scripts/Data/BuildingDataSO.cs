@@ -60,5 +60,15 @@ namespace SurvivalGame.Data
         [Header("Nâng cấp tại chỗ")]
         public BuildingDataSO nextUpgrade;   // Kéo thả file SO bậc kế tiếp vào đây (VD: Wall_T1 -> Wall_T2)
         public List<RecipeIngredient> upgradeIngredients = new List<RecipeIngredient>(); // Nguyên liệu cần để nâng lên nextUpgrade
+
+        [Header("Thông số Tiện ích (Campfire / Toilet / Water Purifier)")]
+        [Min(0f)] public float heatRadius = 3.5f;                  // Campfire: bán kính vùng sưởi ấm
+        [Min(0f)] public float hygieneRestoreAmount = 150f;        // Toilet: lượng Vệ sinh hồi mỗi lần dùng
+        [Min(0f)] public float utilityCooldownSeconds = 3f;        // Toilet: thời gian chờ giữa 2 lần dùng
+        public ItemDataSO purifierInputItem;                       // WaterPurifier: nguyên liệu đầu vào (Nước bẩn)
+        public ItemDataSO purifierOutputItem;                      // WaterPurifier: thành phẩm đầu ra (Nước sạch)
+        [Min(1)] public int purifierMaxQueue = 5;                  // WaterPurifier: sức chứa hàng đợi lọc
+        [Min(0.5f)] public float purifierDurationSeconds = 4f;     // WaterPurifier: thời gian lọc 1 bình (giây)
+        [Min(0f)] public float purifierDirectThirstRestore = 45f;  // WaterPurifier: lượng Khát hồi khi uống trực tiếp
     }
 }

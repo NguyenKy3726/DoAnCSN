@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Building_WaterPurifier
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: water_purifier
+  displayName: "M\xE1y l\u1ECDc n\u01B0\u1EDBc"
+  category: 0
+  tier: 1
+  icon: {fileID: 21300000, guid: 0fdd996eaa1cf1f40bb768efd0c6701e, type: 3}
+  prefab: {fileID: 9004540133634123473, guid: 21702e608beffff4bbbcde1f3233ea61, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 220
+  defenseCapCost: 0
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 0
+  hammerHitsRequired: 4
+  attackDamage: 0
+  attackRange: 0
+  aoeRadius: 0
+  attackInterval: 1
+  maxChainTargets: 2
+  reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
+  nextUpgrade: {fileID: 0}
+  upgradeIngredients: []
+  heatRadius: 3.5
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  purifierInputItem: {fileID: 11400000, guid: 1d67f157327f21145a4dfcd136ee03c7, type: 2}
+  purifierOutputItem: {fileID: 11400000, guid: c4d29e9426f7cc14eaa12906fb549e8c, type: 2}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45

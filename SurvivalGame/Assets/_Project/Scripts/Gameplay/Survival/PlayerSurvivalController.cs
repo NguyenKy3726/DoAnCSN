@@ -1,6 +1,7 @@
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using System.Collections.Generic;
 
 namespace SurvivalGame.Gameplay.Survival
 {
@@ -20,6 +21,7 @@ namespace SurvivalGame.Gameplay.Survival
         [SerializeField] private float _debugTemp;
         [SerializeField] private float _debugHygiene;
 
+        private readonly HashSet<object> _activeHeatSources = new HashSet<object>();
         public SurvivalStatsModel Model { get; private set; }
         public float CurrentHP => Model != null ? Model.CurrentHP : 0f;
         public float MaxHP => Model != null ? Model.MaxStat : 150f;
@@ -72,6 +74,19 @@ namespace SurvivalGame.Gameplay.Survival
         }
 
         public void SetNearHeatSource(bool value) => _isNearHeatSource = value;
+        public void RegisterHeatSource(object source)
+        {
+            if (source == null) return;
+            _activeHeatSources.Add(source);
+            _isNearHeatSource = _activeHeatSources.Count > 0;
+        }
+
+        public void UnregisterHeatSource(object source)
+        {
+            if (source == null) return;
+            _activeHeatSources.Remove(source);
+            _isNearHeatSource = _activeHeatSources.Count > 0;
+        }
         public void SetColdNight(bool value) => _isColdNight = value;
 
         private void SyncDebugFields()
