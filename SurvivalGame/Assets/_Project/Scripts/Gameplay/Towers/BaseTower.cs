@@ -164,6 +164,10 @@ namespace SurvivalGame.Gameplay.Towers
 
             Transform origin = _firePoint != null ? _firePoint : transform;
             _attackStrategy.ExecuteAttack(origin, _currentTarget, AttackDamage, SecondaryRadius);
+            if (_data != null && _data.category == BuildingCategory.TeslaTower && _currentTarget != null)
+            {
+                VfxEvents.Raise(VfxType.ElectricSpark, _currentTarget.position, 1f);
+            }
         }
 
         // ==================== TÍCH HỢP TRẦN ĐIỂM PHÒNG THỦ ====================

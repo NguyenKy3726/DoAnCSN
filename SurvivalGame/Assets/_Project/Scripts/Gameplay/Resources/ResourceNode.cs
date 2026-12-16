@@ -54,7 +54,7 @@ namespace SurvivalGame.Gameplay.Resources
             Debug.Log($"[Resource] {_nodeData.displayName} chịu {finalDamage} DMG (HP: {CurrentHP}/{MaxHP})");
 
             TriggerShake();
-
+            VfxEvents.Raise(VfxType.ResourceHit, transform.position, 1f);
             if (CurrentHP <= 0f)
             {
                 HandleDepleted(info.Attacker != null ? info.Attacker.transform : null);
@@ -82,6 +82,7 @@ namespace SurvivalGame.Gameplay.Resources
 
         private void HandleDepleted(Transform collector)
         {
+            VfxEvents.Raise(VfxType.ResourceDepleted, transform.position, 1.2f);
             SpawnDrop(_nodeData.primaryDropItem, _nodeData.primaryDropAmount, collector);
 
             if (_nodeData.bonusDropItem != null && Random.value <= _nodeData.bonusDropChance)

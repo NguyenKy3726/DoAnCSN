@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de72e45e2014b52419e73684c957c353, type: 3}
+  m_Name: VfxConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.VfxConfigSO
+  entries:
+  - type: 0
+    poolKey: VFX_CannonExplosion
+    prefab: {fileID: 1282413340831655550, guid: 6142400fe444c3c4aba133314e8c5789, type: 3}
+    fallbackLifetime: 0.70000005
+    prewarmCount: 8
+  - type: 1
+    poolKey: VFX_ElectricSpark
+    prefab: {fileID: 213168165600587808, guid: 76fa0528bb9db8141bc1ac9672ba2b84, type: 3}
+    fallbackLifetime: 0.45000002
+    prewarmCount: 12
+  - type: 2
+    poolKey: VFX_ResourceHit
+    prefab: {fileID: 1971513017726885953, guid: 996ccc67ebe37b94daa00d2ca4fa16d9, type: 3}
+    fallbackLifetime: 0.53
+    prewarmCount: 10
+  - type: 3
+    poolKey: VFX_ResourceDepleted
+    prefab: {fileID: 6785146814372430980, guid: ca137349b77784140bdb41f7bb7ba4f6, type: 3}
+    fallbackLifetime: 0.70000005
+    prewarmCount: 6
+  - type: 4
+    poolKey: VFX_ZombieHit
+    prefab: {fileID: 8257665148063378876, guid: 27d78019b43d8874f9f62c39c26ce8f6, type: 3}
+    fallbackLifetime: 0.47
+    prewarmCount: 16
+  - type: 5
+    poolKey: VFX_ZombieDeath
+    prefab: {fileID: 2578469168632869469, guid: 6eaa836d7235bfc4a8bd85668336aab7, type: 3}
+    fallbackLifetime: 0.75
+    prewarmCount: 10

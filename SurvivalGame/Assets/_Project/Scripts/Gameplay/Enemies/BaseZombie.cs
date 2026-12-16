@@ -45,7 +45,7 @@ namespace SurvivalGame.Gameplay.Enemies
         private float _speedDebuffTimer;
         private float _powerDebuffTimer;
         private bool _isDead;
-
+        private float _nextHitVfxTime;
         public EntityStatsSO Stats => _stats;
         public string PoolKey => _poolKey;
         public GameObject ItemDropPrefab => _itemDropPrefab;
@@ -142,6 +142,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _powerDebuffTimer = 0f;
             _flashTimer = 0f;
             _avoidLockTimer = 0f;
+            _nextHitVfxTime = 0f;
             CurrentBuildingTarget = null;
 
             if (_spriteRenderer != null)
@@ -343,7 +344,11 @@ namespace SurvivalGame.Gameplay.Enemies
                 _spriteRenderer.color = _hitFlashColor;
                 _flashTimer = _hitFlashDuration;
             }
-
+            if (Time.time >= _nextHitVfxTime)
+            {
+                _nextHitVfxTime = Time.time + 0.15f;
+                VfxEvents.Raise(VfxType.ZombieHit, transform.position, 1f);
+            }
             if (_currentHp <= 0f)
             {
                 HandleDeath();
@@ -354,7 +359,7 @@ namespace SurvivalGame.Gameplay.Enemies
         {
             if (_isDead) return;
             _isDead = true;
-
+            VfxEvents.Raise(VfxType.ZombieDeath, transform.position, 1.15f);
             OnZombieDied?.Invoke(this);
             _stateMachine.ChangeState(DeadState);
 

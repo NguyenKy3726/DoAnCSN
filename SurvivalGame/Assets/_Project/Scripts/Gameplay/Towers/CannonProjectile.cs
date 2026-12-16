@@ -106,6 +106,7 @@ namespace SurvivalGame.Gameplay.Towers
             }
 
             Debug.Log($"[CannonProjectile] Nổ AoE (bán kính {_aoeRadius}m) -> trúng {damagedSet.Count} mục tiêu ({_damage} dmg)!");
+            VfxEvents.Raise(VfxType.CannonExplosion, _targetPos, Mathf.Max(0.8f, _aoeRadius * 0.65f));
             DrawExplosionDebug(_targetPos, _aoeRadius);
 
             // Thu hồi trực tiếp về ObjectPoolManager của dự án (không gọi Destroy)
