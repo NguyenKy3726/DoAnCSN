@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SurvivalGame.Gameplay.Pets
+{
+    /// <summary>
+    /// Lưu trữ trạng thái mở khóa & 1 Pet được chọn trong Loadout từ Sảnh chờ (01_MainMenu)
+    /// sang Scene chiến đấu (02_Gameplay). Trong trận tuyệt đối không cho mua hay đổi Pet.
+    /// </summary>
+    public static class PetLoadoutSession
+    {
+        private const string PrefSelectedPetKey = "SG_Lobby_SelectedPetId";
+        private const string PrefUnlockedPetsKey = "SG_Lobby_UnlockedPetIds";
+
+        private static string _selectedPetId;
+        private static HashSet<string> _unlockedIds;
+        private static bool _loaded;
+
+        public static string SelectedPetId
+        {
+            get
+            {
+                EnsureLoaded();
+                return _selectedPetId;
+            }
+        }
+
+        public static void SelectPetForMatch(string petId)
+        {
+            EnsureLoaded();
+            _selectedPetId = string.IsNullOrEmpty(petId) ? string.Empty : petId;
+            PlayerPrefs.SetString(PrefSelectedPetKey, _selectedPetId);
+            PlayerPrefs.Save();
+        }
+
+        public static void ClearSelectedPet()
+        {
+            SelectPetForMatch(string.Empty);
+        }
+
+        public static bool IsUnlockedInLobby(string petId)
+        {
+            EnsureLoaded();
+            return !string.IsNullOrEmpty(petId) && _unlockedIds.Contains(petId);
+        }
+
+        public static void MarkUnlockedInLobby(string petId)
+        {
+            EnsureLoaded();
+            if (string.IsNullOrEmpty(petId)) return;
+
+            if (_unlockedIds.Add(petId))
+            {
+                PlayerPrefs.SetString(PrefUnlockedPetsKey, string.Join("|", _unlockedIds));
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static void EnsureLoaded()
+        {
+            if (_loaded) return;
+            _loaded = true;
+
+            _selectedPetId = PlayerPrefs.GetString(PrefSelectedPetKey, string.Empty);
+            _unlockedIds = new HashSet<string>();
+
+            string raw = PlayerPrefs.GetString(PrefUnlockedPetsKey, string.Empty);
+            if (!string.IsNullOrEmpty(raw))
+            {
+                string[] parts = raw.Split('|');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(parts[i]))
+                        _unlockedIds.Add(parts[i]);
+                }
+            }
+        }
+    }
+}

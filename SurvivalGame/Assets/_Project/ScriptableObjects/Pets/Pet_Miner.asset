@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d2f65a647518774eab4f181d18ff875, type: 3}
+  m_Name: Pet_Miner
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.PetDataSO
+  petId: pet_miner
+  displayName: "Th\xFA Khai Th\xE1c"
+  petType: 0
+  icon: {fileID: 21300000, guid: 34a10d9a91a62d64e89b75cf5a01bf05, type: 3}
+  prefab: {fileID: 5323767029264771160, guid: e8b525219650beb4ea226a42071fdd02, type: 3}
+  description: "B\u1EAFt ch\u01B0\u1EDBc \u0111\xE0o c\xF9ng \u0111i\u1EC3m t\xE0i
+    nguy\xEAn ch\u1EE7 \u0111ang \u0111\u1EADp (20 DMG/0.5s) cho t\u1EDBi khi v\u1EE1."
+  unlockSpCost: 1000
+  moveSpeed: 3.2
+  catchUpSpeed: 4.5
+  followMinDistance: 1.5
+  followMaxDistance: 3
+  maxLeashDistance: 10
+  scanRadius: 6
+  actionRange: 1.1
+  skillCooldown: 0.5
+  skillPower: 20
+  providesNightWarmth: 0
+  luckyDropItemPrefab: {fileID: 0}
+  luckyDropPool: []

@@ -73,5 +73,6 @@ namespace SurvivalGame.Data
         [Min(1)] public int purifierMaxQueue = 5;
         [Min(0.5f)] public float purifierDurationSeconds = 4f;
         [Min(0f)] public float purifierDirectThirstRestore = 45f;
+        [Min(0.2f)] public float toiletUseDurationSeconds = 1f;    // Toilet: thời gian nhân vật vào nhà vệ sinh (1s)
     }
 }

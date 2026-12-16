@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng View của bảng Chế tạo (lọc theo Tier 0-4 và hiển thị SP).
-    /// Chỉ hiển thị dữ liệu do CraftingPresenter đẩy xuống và phát sự kiện click.
+    /// Tầng View của bảng Chế tạo: chỉ hiển thị đúng danh sách công thức của trạm đang tương tác
+    /// (Tay không T0 khi bấm C, hoặc riêng từng trạm T1-T4 khi chuột phải vào trạm).
     /// </summary>
     public class CraftingPanelView : MonoBehaviour
     {
@@ -18,7 +18,7 @@ namespace SurvivalGame.UI
         [SerializeField] private TMP_Text _spBalanceText;
         [SerializeField] private Button _closeButton;
 
-        [Header("5 Nút lọc Tier (Thứ tự 0 -> 4)")]
+        [Header("Thanh Tab Tier (Ẩn mặc định theo luật tách bạch từng trạm)")]
         [SerializeField] private Button[] _tierTabButtons;
         [SerializeField] private Image[] _tierTabBackgrounds;
         [SerializeField] private Color _tabNormalColor = new Color(0.18f, 0.2f, 0.25f, 1f);
@@ -47,7 +47,6 @@ namespace SurvivalGame.UI
                 _parentCanvas = _panelRoot.GetComponentInParent<Canvas>();
             }
 
-            // Nếu dòng mẫu nằm trực tiếp trong Scene thì tự ẩn đi
             if (_recipeRowTemplate != null && _recipeRowTemplate.gameObject.scene.IsValid())
                 _recipeRowTemplate.gameObject.SetActive(false);
 
@@ -65,6 +64,7 @@ namespace SurvivalGame.UI
                 }
             }
 
+            SetTierTabsVisible(false);
             Hide();
         }
 
@@ -76,6 +76,26 @@ namespace SurvivalGame.UI
         public void Hide()
         {
             if (_panelRoot != null) _panelRoot.SetActive(false);
+        }
+
+        public void SetTierTabsVisible(bool visible)
+        {
+            if (_tierTabButtons == null || _tierTabButtons.Length == 0) return;
+
+            Transform tabParent = null;
+            for (int i = 0; i < _tierTabButtons.Length; i++)
+            {
+                if (_tierTabButtons[i] != null)
+                {
+                    tabParent = _tierTabButtons[i].transform.parent;
+                    _tierTabButtons[i].gameObject.SetActive(visible);
+                }
+            }
+
+            if (tabParent != null && _panelRoot != null && tabParent != _panelRoot.transform)
+            {
+                tabParent.gameObject.SetActive(visible);
+            }
         }
 
         public void SetHeaderAndSP(string headerTitle, int currentSP)

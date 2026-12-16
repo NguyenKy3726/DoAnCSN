@@ -71,7 +71,8 @@ namespace SurvivalGame.Gameplay.Player
             if (_cooldownTimer > 0f)
                 _cooldownTimer -= Time.deltaTime;
 
-            if (_playerController != null && _playerController.IsStunned)
+            // Không vung tay khi đang bị choáng hoặc đang bị khóa (VD: đang ở trong Nhà vệ sinh)
+            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
                 return;
 
             // Không vung tay khi đang ở chế độ đặt công trình (BuildingKit)

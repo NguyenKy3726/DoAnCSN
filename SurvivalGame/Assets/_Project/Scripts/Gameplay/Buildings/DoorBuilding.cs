@@ -8,8 +8,8 @@ namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
     /// Công trình Cửa căn cứ (Door_T1+):
-    /// Khi BuildingDataSO.autoOpenForPlayer = true, tự động bỏ va chạm riêng với Player trong tầm doorOpenRadius,
-    /// trong khi vẫn CHẶN CỨNG Zombie và giữ nguyên ô biên bo kín lãnh thổ trên GridSystem.
+    /// Hiển thị dạng hình chữ nhật nhỏ nằm gọn bên trong ô lưới 1m²,
+    /// tự xoay mở cho Player đi qua khi lại gần nhưng vẫn chặn cứng Zombie & giữ biên bo kín.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class DoorBuilding : BaseBuilding
@@ -18,12 +18,11 @@ namespace SurvivalGame.Gameplay.Buildings
         [SerializeField] private Collider2D _solidCollider;
         [SerializeField] private SpriteRenderer _visualRenderer;
         [SerializeField] private Color _closedColor = Color.white;
-        [SerializeField] private Color _openColor = new Color(1f, 1f, 1f, 0.35f);
+        [SerializeField] private Color _openColor = new Color(1f, 1f, 1f, 0.55f);
 
         private Transform _playerTransform;
         private Collider2D[] _playerColliders;
         private bool _isOpen;
-        private Vector3 _closedScale = Vector3.one;
 
         public bool IsOpen => _isOpen;
         private float OpenRadius => _data != null ? Mathf.Max(0.5f, _data.doorOpenRadius) : 1.6f;
@@ -32,7 +31,6 @@ namespace SurvivalGame.Gameplay.Buildings
         {
             if (_solidCollider == null) _solidCollider = GetComponent<Collider2D>();
             if (_visualRenderer == null) _visualRenderer = GetComponentInChildren<SpriteRenderer>();
-            if (_visualRenderer != null) _closedScale = _visualRenderer.transform.localScale;
         }
 
         public override void Initialize(
@@ -97,7 +95,6 @@ namespace SurvivalGame.Gameplay.Buildings
         {
             _isOpen = open;
 
-            // Chỉ bỏ va chạm với riêng Player -> Zombie vẫn bị chặn cứng và phải dừng lại cắn cửa
             if (_solidCollider != null && _playerColliders != null)
             {
                 for (int i = 0; i < _playerColliders.Length; i++)
@@ -118,9 +115,8 @@ namespace SurvivalGame.Gameplay.Buildings
             if (_visualRenderer == null) return;
 
             _visualRenderer.color = open ? _openColor : _closedColor;
-            Vector3 scale = _closedScale;
-            scale.x = open ? _closedScale.x * 0.35f : _closedScale.x;
-            _visualRenderer.transform.localScale = scale;
+            // Xoay cánh cửa chữ nhật 80 độ bên trong ô 1m² khi mở cho Player đi qua
+            _visualRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, open ? 80f : 0f);
         }
 
         private void RestorePlayerCollision()

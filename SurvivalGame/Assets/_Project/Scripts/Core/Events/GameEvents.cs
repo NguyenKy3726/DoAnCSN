@@ -1,4 +1,5 @@
 using System;
+using SurvivalGame.Gameplay.Resources;
 
 namespace SurvivalGame.Core
 {
@@ -19,8 +20,9 @@ namespace SurvivalGame.Core
         public static event Action<float, float> OnHygieneChanged;
         public static event Action OnPlayerDied;
 
-        // --- Chiến đấu & Thưởng SP (Bước 11.5) ---
+        // --- Chiến đấu & Khai thác ---
         public static event Action<int> OnEnemyKilled;                 // spReward (đọc từ EntityStatsSO)
+        public static event Action<ResourceNode> OnPlayerMinedResource; // Báo cho Thú Khai Thác bắt chước đào cùng mục tiêu
 
         // --- Túi đồ, Trang bị & Căn cứ ---
         public static event Action OnInventoryChanged;
@@ -41,14 +43,15 @@ namespace SurvivalGame.Core
         public static void RaiseTemperatureChanged(float current, float max) => OnTemperatureChanged?.Invoke(current, max);
         public static void RaiseHygieneChanged(float current, float max) => OnHygieneChanged?.Invoke(current, max);
         public static void RaisePlayerDied() => OnPlayerDied?.Invoke();
+
         public static void RaiseEnemyKilled(int spReward) => OnEnemyKilled?.Invoke(spReward);
+        public static void RaisePlayerMinedResource(ResourceNode node) => OnPlayerMinedResource?.Invoke(node);
 
         public static void RaiseInventoryChanged() => OnInventoryChanged?.Invoke();
         public static void RaiseHotbarSelectionChanged(int slotIndex) => OnHotbarSelectionChanged?.Invoke(slotIndex);
         public static void RaiseEquipmentChanged() => OnEquipmentChanged?.Invoke();
         public static void RaiseDefenseCapChanged(int used, int maxCap) => OnDefenseCapChanged?.Invoke(used, maxCap);
 
-        // Gọi khi chuyển Scene để tránh rò rỉ bộ nhớ từ các listener cũ
         public static void ClearAll()
         {
             OnTimeChanged = null;
@@ -63,6 +66,7 @@ namespace SurvivalGame.Core
             OnHygieneChanged = null;
             OnPlayerDied = null;
             OnEnemyKilled = null;
+            OnPlayerMinedResource = null;
             OnInventoryChanged = null;
             OnHotbarSelectionChanged = null;
             OnEquipmentChanged = null;

@@ -104,7 +104,9 @@ namespace SurvivalGame.EditorTools
             data.description = desc;
             data.unlockSpCost = unlockCost;
             data.moveSpeed = moveSpeed;
-            data.followDistance = 1.4f;
+            data.followMinDistance = 1.5f;
+            data.followMaxDistance = 3.0f;
+            data.catchUpSpeed = 4.5f;
             data.maxLeashDistance = 10f;
             data.scanRadius = scanRadius;
             data.actionRange = actionRange;

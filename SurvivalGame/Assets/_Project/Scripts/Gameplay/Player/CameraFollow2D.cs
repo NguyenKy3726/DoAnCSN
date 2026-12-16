@@ -10,6 +10,13 @@ namespace SurvivalGame.Gameplay.Player
 
         private Vector3 _velocity;
 
+        public Transform Target => _target;
+
+        public void SetTarget(Transform newTarget)
+        {
+            _target = newTarget;
+        }
+
         private void LateUpdate()
         {
             if (_target == null) return;

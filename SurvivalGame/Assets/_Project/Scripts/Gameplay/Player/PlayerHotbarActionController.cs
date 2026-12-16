@@ -41,7 +41,7 @@ namespace SurvivalGame.Gameplay.Player
 
         private void Update()
         {
-            if (_playerController != null && _playerController.IsStunned) return;
+            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked)) return;
 
             var kb = Keyboard.current;
             var mouse = Mouse.current;

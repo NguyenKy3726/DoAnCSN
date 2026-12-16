@@ -13,18 +13,22 @@ MonoBehaviour:
   m_Name: Pet_Combat
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.PetDataSO
   petId: pet_combat
-  displayName: "S\xF3i Chi\u1EBFn \u0110\u1EA5u"
-  petType: 1
+  displayName: "Th\xFA V\u1EC7 S\u0129"
+  petType: 3
   icon: {fileID: 21300000, guid: 3ff674ad9d6df86418073f20dccf8dec, type: 3}
   prefab: {fileID: 3290224120054261124, guid: 92a6562869258654aa2251e0d0f89c28, type: 3}
-  description: "Ch\u1EE7 \u0111\u1ED9ng lao v\xE0o c\u1EAFn Zombie trong b\xE1n k\xEDnh
-    7m (18 s\xE1t th\u01B0\u01A1ng / 1.1s)."
-  unlockSpCost: 80
-  moveSpeed: 6.4
-  followDistance: 1.4
+  description: "H\u1ED9 t\u1ED1ng v\xE0 t\u1EA5n c\xF4ng Zombie trong t\u1EA7m b\u1EA3o
+    v\u1EC7 6m (25 DMG / 1.0s)."
+  unlockSpCost: 1000
+  moveSpeed: 3.4
+  catchUpSpeed: 4.5
+  followMinDistance: 1.5
+  followMaxDistance: 3
   maxLeashDistance: 10
-  scanRadius: 7
+  scanRadius: 6
   actionRange: 0.95
-  skillCooldown: 1.1
-  skillPower: 18
+  skillCooldown: 1
+  skillPower: 25
   providesNightWarmth: 0
+  luckyDropItemPrefab: {fileID: 0}
+  luckyDropPool: []

@@ -12,6 +12,9 @@ namespace SurvivalGame.UI
     /// </summary>
     public class PetRosterPresenter : MonoBehaviour
     {
+        [Header("Chỉ bật ở Scene Sảnh chờ (01_MainMenu) — Khóa trong trận")]
+        [SerializeField] private bool _allowInMatchHotkey = false;
+
         [Header("Tham chiếu MVP")]
         [SerializeField] private PetRosterPanelView _view;
         [SerializeField] private PlayerPetController _playerPets;
@@ -61,7 +64,7 @@ namespace SurvivalGame.UI
 
         private void Update()
         {
-            if (_view == null) return;
+            if (_view == null || !_allowInMatchHotkey) return;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -217,6 +220,8 @@ namespace SurvivalGame.UI
                 case PetType.Combat: return "Chiến đấu";
                 case PetType.Collector: return "Thu thập";
                 case PetType.Support: return "Hỗ trợ";
+                case PetType.Miner: return "Khai thác";
+                case PetType.Lucky: return "May mắn";
                 default: return type.ToString();
             }
         }

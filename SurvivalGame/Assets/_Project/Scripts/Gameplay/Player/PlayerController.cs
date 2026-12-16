@@ -17,11 +17,13 @@ namespace SurvivalGame.Gameplay.Player
 
         private Rigidbody2D _rb;
         private Vector2 _moveInput;
+        private bool _isMovementLocked;
 
         // Hướng mặt hiện tại của nhân vật (được cập nhật theo vị trí chuột)
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
         public bool IsStunned => _stunTimer > 0f;
         public float RemainingStunTime => Mathf.Max(0f, _stunTimer);
+        public bool IsMovementLocked => _isMovementLocked;
 
         private void Awake()
         {
@@ -34,6 +36,10 @@ namespace SurvivalGame.Gameplay.Player
             if (_stunTimer > 0f)
             {
                 _stunTimer = Mathf.Max(0f, _stunTimer - Time.deltaTime);
+            }
+
+            if (IsStunned || _isMovementLocked)
+            {
                 _moveInput = Vector2.zero;
                 return;
             }
@@ -44,7 +50,7 @@ namespace SurvivalGame.Gameplay.Player
 
         private void FixedUpdate()
         {
-            if (IsStunned)
+            if (IsStunned || _isMovementLocked)
             {
                 _rb.linearVelocity = Vector2.zero;
                 return;
@@ -53,6 +59,19 @@ namespace SurvivalGame.Gameplay.Player
             // Bấm là chạy, nhả là dừng ngay (không đà trượt)
             float speed = _stats != null ? _stats.moveSpeed : 4f;
             _rb.linearVelocity = _moveInput.normalized * speed;
+        }
+
+        /// <summary>
+        /// Khóa/mở di chuyển và xoay chuột tạm thời (VD: khi đang vào Nhà vệ sinh 1s).
+        /// </summary>
+        public void SetMovementLocked(bool locked)
+        {
+            _isMovementLocked = locked;
+            if (_isMovementLocked)
+            {
+                _moveInput = Vector2.zero;
+                if (_rb != null) _rb.linearVelocity = Vector2.zero;
+            }
         }
 
         /// <summary>
@@ -100,5 +119,6 @@ namespace SurvivalGame.Gameplay.Player
                 _visualRoot.rotation = Quaternion.Euler(0f, 0f, angle);
             }
         }
+
     }
 }

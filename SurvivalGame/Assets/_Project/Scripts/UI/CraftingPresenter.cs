@@ -12,8 +12,9 @@ using SurvivalGame.Gameplay.Player;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng Presenter của bảng Chế tạo: lọc công thức theo Tier 0-4 qua CraftingModel,
-    /// đồng bộ nguyên liệu từ InventoryModel và SP từ WalletModel sang CraftingPanelView.
+    /// Tầng Presenter của bảng Chế tạo:
+    /// - Bấm phím C: CHỈ hiện công thức chế tạo trực tiếp bằng Tay không (Tier 0).
+    /// - Chuột phải vào trạm (Worktable T1 / Factory T2 / Lab T3 / Anvil T4): CHỈ hiện công thức của trạm đó.
     /// </summary>
     public class CraftingPresenter : MonoBehaviour
     {
@@ -30,11 +31,11 @@ namespace SurvivalGame.UI
         [SerializeField]
         private string[] _tierDisplayNames =
         {
-            "Tay không (T0)",
-            "Bàn chế tạo (T1)",
-            "Nhà máy (T2)",
-            "Phòng thí nghiệm (T3)",
-            "Đe rèn (T4)"
+            "Chế tạo tay không",
+            "Bàn chế tạo (Worktable)",
+            "Nhà máy (Factory)",
+            "Phòng thí nghiệm (Laboratory)",
+            "Đe rèn (Anvil)"
         };
 
         private readonly List<RecipeDataSO> _displayedRecipes = new List<RecipeDataSO>();
@@ -42,8 +43,7 @@ namespace SurvivalGame.UI
 
         private BaseBuilding _activeStationBuilding;
         private Collider2D _activeStationCollider;
-        private int _activeStationTier; // Trạm thực tế Player đang đứng (0 = Tay không)
-        private int _viewedTier;        // Tab Tier đang xem trên UI
+        private int _activeStationTier; // 0 = Tay không; 1..4 = Trạm vật lý tương ứng
         private int _openedFrame = -1;
         private bool _walletSubscribed;
 
@@ -55,7 +55,6 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnCloseClicked += ClosePanel;
-                _view.OnTierTabClicked += HandleTierTabClicked;
                 _view.OnRecipeCraftClicked += HandleRecipeCraftClicked;
             }
         }
@@ -82,7 +81,6 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnCloseClicked -= ClosePanel;
-                _view.OnTierTabClicked -= HandleTierTabClicked;
                 _view.OnRecipeCraftClicked -= HandleRecipeCraftClicked;
             }
         }
@@ -103,10 +101,10 @@ namespace SurvivalGame.UI
             var kb = Keyboard.current;
             if (kb != null)
             {
-                // Phím C: bật/tắt bảng chế tạo tay không (Tier 0)
+                // Phím C: bật/tắt bảng chế tạo tay không (CHỈ Tier 0)
                 if (kb.cKey.wasPressedThisFrame)
                 {
-                    if (_view.IsOpen) ClosePanel();
+                    if (_view.IsOpen && _activeStationTier == 0) ClosePanel();
                     else OpenForStationTier(0);
                     return;
                 }
@@ -120,7 +118,6 @@ namespace SurvivalGame.UI
 
             if (!_view.IsOpen) return;
 
-            // Nếu đang mở từ Trạm vật lý (T1-T4) mà Player đi xa quá tầm 1m hoặc Trạm bị phá -> tự đóng
             if (_activeStationTier > 0 && _activeStationBuilding != null && IsPlayerOutOfStationRange())
             {
                 ClosePanel();
@@ -147,9 +144,9 @@ namespace SurvivalGame.UI
             _activeStationBuilding = stationBuilding;
             _activeStationCollider = stationBuilding != null ? stationBuilding.GetComponent<Collider2D>() : null;
             _activeStationTier = Mathf.Clamp(stationTier, 0, 4);
-            _viewedTier = _activeStationTier;
             _openedFrame = Time.frameCount;
 
+            _view.SetTierTabsVisible(false);
             _view.Show();
             RefreshView();
         }
@@ -181,8 +178,7 @@ namespace SurvivalGame.UI
             if (_targetSelector == null && interactor != null)
                 _targetSelector = interactor.GetComponent<PlayerTargetSelector>();
 
-            BaseBuilding stationBuilding = stationData as BaseBuilding;
-            OpenForStationTier(targetTier, stationBuilding);
+            OpenForStationTier(targetTier, stationData as BaseBuilding);
         }
 
         private bool IsPlayerOutOfStationRange()
@@ -201,12 +197,6 @@ namespace SurvivalGame.UI
                 : Vector2.Distance(playerPos, _activeStationBuilding.transform.position);
 
             return dist > maxRange + 0.15f;
-        }
-
-        private void HandleTierTabClicked(int tier)
-        {
-            _viewedTier = Mathf.Clamp(tier, 0, 4);
-            RefreshView();
         }
 
         private void HandleRecipeCraftClicked(int rowIndex)
@@ -240,11 +230,11 @@ namespace SurvivalGame.UI
 
             int currentSP = _playerCrafting.Wallet != null ? _playerCrafting.Wallet.CurrentSP : 0;
             string stationLabel = GetTierName(_activeStationTier);
-            _view.SetHeaderAndSP($"CHẾ TẠO — Đang tại: {stationLabel}", currentSP);
-            _view.SetSelectedTierTab(_viewedTier);
+            _view.SetHeaderAndSP(stationLabel, currentSP);
 
+            // Chỉ lấy đúng danh sách công thức thuộc bậc của trạm hiện tại (0 = Tay không; 1..4 = Trạm tương ứng)
             _displayedRecipes.Clear();
-            List<RecipeDataSO> filtered = _playerCrafting.Model.GetRecipesForTier(_playerCrafting.AllRecipes, _viewedTier);
+            List<RecipeDataSO> filtered = _playerCrafting.Model.GetRecipesForTier(_playerCrafting.AllRecipes, _activeStationTier);
             _displayedRecipes.AddRange(filtered);
 
             _rowDataBuffer.Clear();
@@ -262,7 +252,6 @@ namespace SurvivalGame.UI
             WalletModel wallet = _playerCrafting.Wallet;
             CraftingModel crafting = _playerCrafting.Model;
 
-            bool rightStation = recipe.requiredStationTier == 0 || _activeStationTier == recipe.requiredStationTier;
             bool hasEnoughSP = wallet == null || wallet.HasEnough(recipe.spCost);
             bool hasEnoughItems = true;
 
@@ -296,8 +285,7 @@ namespace SurvivalGame.UI
                 : "SP: 0";
 
             bool canCraft = crafting.CanCraft(recipe, _activeStationTier);
-            string buttonLabel = !rightStation ? $"Cần {GetTierName(recipe.requiredStationTier)}"
-                               : !hasEnoughSP ? "Thiếu SP"
+            string buttonLabel = !hasEnoughSP ? "Thiếu SP"
                                : !hasEnoughItems ? "Thiếu nguyên liệu"
                                : "Chế tạo";
 
@@ -343,16 +331,5 @@ namespace SurvivalGame.UI
                 default: return -1;
             }
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Mở bảng Chế tạo tại Trạm Tier 1 (Worktable)")]
-        private void DebugOpenTier1() => OpenForStationTier(1);
-
-        [ContextMenu("Test: Mở bảng Chế tạo tại Trạm Tier 2 (Factory)")]
-        private void DebugOpenTier2() => OpenForStationTier(2);
-
-        [ContextMenu("Test: Cộng +100 SP vào Ví")]
-        private void DebugAdd100SP() => _playerCrafting?.Wallet?.AddSP(100);
-#endif
     }
 }

@@ -44,6 +44,10 @@ namespace SurvivalGame.Gameplay.Resources
         }
         public void TakeDamage(DamageInfo info)
         {
+            if (info.IsPlayerAttack && CurrentHP > 0f)
+            {
+                GameEvents.RaisePlayerMinedResource(this);
+            }
             if (CurrentHP <= 0f || _nodeData == null) return;
 
             // Đúng công cụ -> nhận full lực; Sai công cụ -> hạ về lực tay không (20)
