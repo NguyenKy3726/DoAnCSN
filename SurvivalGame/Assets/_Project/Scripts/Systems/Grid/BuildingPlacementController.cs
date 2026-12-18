@@ -220,11 +220,25 @@ namespace SurvivalGame.Systems.Grid
                           DefenseCapManager.Instance == null ||
                           DefenseCapManager.Instance.Model.CanAffordNew(_selectedData.defenseCapCost);
 
-            // 3. Kiểm tra ô đất trống & không đè vật cản
-            _canPlaceCurrentCell = inRange && hasCap && _gridSystem.CanPlaceAt(_currentCell, checkPhysicsObstacles: true);
+            // 3. Kiểm tra ô trống (bỏ qua bản thân Player để cho phép đặt ngay chỗ đứng)
+            bool cellAvailable = _gridSystem.CanPlaceAt(_currentCell, checkPhysicsObstacles: true, ignorePlayer: true);
 
+            // 4. Nếu là công trình CỨNG và Player đang đứng trùng ô -> xác nhận có ô an toàn để đẩy Player ra
+            bool pushSafe = true;
+            bool playerCanPassThrough = _selectedData.zombiePassThrough || _selectedData.autoOpenForPlayer;
+            if (cellAvailable && !playerCanPassThrough && _playerTransform != null)
+            {
+                float clearance = _worldConfig != null ? _worldConfig.playerPushClearanceRadius : 0.35f;
+                if (_gridSystem.IsPlayerOverlappingCell(_currentCell, _playerTransform, clearance))
+                {
+                    pushSafe = _gridSystem.TryFindSafePushPosition(_currentCell, _playerTransform, _worldConfig, out _);
+                }
+            }
+
+            _canPlaceCurrentCell = inRange && hasCap && cellAvailable && pushSafe;
             _ghostRenderer.color = _canPlaceCurrentCell ? _validColor : _invalidColor;
         }
+
 
         private void TryPlaceSelectedBuilding()
         {

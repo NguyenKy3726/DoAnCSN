@@ -46,3 +46,5 @@ MonoBehaviour:
   purifierMaxQueue: 5
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
+  toiletUseDurationSeconds: 1
+  returnItemOnDismantle: {fileID: 11400000, guid: f5a42ad76d1f9d643a4c9bc1eddc0581, type: 2}

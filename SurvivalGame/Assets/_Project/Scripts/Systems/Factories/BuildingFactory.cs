@@ -1,6 +1,7 @@
 using UnityEngine;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
+using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Defense;
 using SurvivalGame.Systems.Grid;
 
@@ -8,21 +9,28 @@ namespace SurvivalGame.Systems.Factories
 {
     /// <summary>
     /// Factory Pattern: Nhận duy nhất 1 BuildingDataSO + tọa độ ô lưới -> kiểm tra điều kiện -> sinh Prefab -> nạp SO -> đăng ký lưới.
+    /// Tự động đẩy người chơi sang ô an toàn lân cận nếu công trình cứng được đặt trùng vị trí người chơi đứng.
     /// </summary>
     public class BuildingFactory : MonoBehaviour
     {
         [Header("Tham chiếu Hệ thống & Cấu hình")]
-        [SerializeField] private GridSystem _gridSystem;         // Kiểm tra ô trống & đăng ký ô lưới
-        [SerializeField] private WorldConfigSO _worldConfig;     // Truyền luật chung xuống mọi công trình mới sinh
-        [SerializeField] private Transform _buildingsParent;     // Thư mục BuildingsContainer gom gọn công trình trên Hierarchy
+        [SerializeField] private GridSystem _gridSystem;
+        [SerializeField] private WorldConfigSO _worldConfig;
+        [SerializeField] private Transform _buildingsParent;
 
         [Header("Dữ liệu Test nhanh (Kéo BuildingDataSO vào đây)")]
-        [SerializeField] private BuildingDataSO _testBuildingData; // VD: Wall_T1_Data
+        [SerializeField] private BuildingDataSO _testBuildingData;
+
+        private PlayerController _cachedPlayer;
 
         /// <summary>
         /// Khởi tạo công trình từ BuildingDataSO tại ô lưới chỉ định.
         /// </summary>
-        public BaseBuilding CreateBuilding(BuildingDataSO data, Vector2Int cellPos, float hpRatio = 1f)
+        public BaseBuilding CreateBuilding(
+            BuildingDataSO data,
+            Vector2Int cellPos,
+            float hpRatio = 1f,
+            bool pushOverlappingPlayer = true)
         {
             // 1. Kiểm tra an toàn tham chiếu
             if (_gridSystem == null || data == null || data.prefab == null)
@@ -31,14 +39,14 @@ namespace SurvivalGame.Systems.Factories
                 return null;
             }
 
-            // 2. Kiểm tra ô lưới có trống và hợp lệ không
-            if (!_gridSystem.CanPlaceAt(cellPos))
+            // 2. Kiểm tra ô lưới trống (cho phép đặt trùng vị trí Player vì ignorePlayer = true)
+            if (!_gridSystem.CanPlaceAt(cellPos, checkPhysicsObstacles: true, ignorePlayer: true))
             {
                 Debug.LogWarning($"[BuildingFactory] Không thể đặt {data.buildingId} tại ô {cellPos} (ô bị chiếm hoặc vướng vật cản).");
                 return null;
             }
 
-            // 3. Kiểm tra điểm trần phòng thủ (nếu công trình tốn điểm trần như Tháp Điện / Pháo)
+            // 3. Kiểm tra điểm trần phòng thủ
             if (data.defenseCapCost > 0 && DefenseCapManager.Instance != null)
             {
                 if (!DefenseCapManager.Instance.Model.CanAffordNew(data.defenseCapCost))
@@ -48,12 +56,33 @@ namespace SurvivalGame.Systems.Factories
                 }
             }
 
-            // 4. Tính tâm ô lưới 1x1 và sinh Prefab từ data.prefab
+            // 4. Kiểm tra trường hợp đặt công trình CỨNG (không thể đi xuyên) lên đúng chỗ Player đang đứng
+            bool needsPushPlayer = false;
+            Vector2 pushTargetPos = Vector2.zero;
+            bool playerCanPassThrough = data.zombiePassThrough || data.autoOpenForPlayer;
+
+            if (pushOverlappingPlayer && !playerCanPassThrough)
+            {
+                PlayerController player = ResolvePlayer();
+                float clearance = _worldConfig != null ? _worldConfig.playerPushClearanceRadius : 0.35f;
+
+                if (player != null && _gridSystem.IsPlayerOverlappingCell(cellPos, player.transform, clearance))
+                {
+                    if (!_gridSystem.TryFindSafePushPosition(cellPos, player.transform, _worldConfig, out pushTargetPos))
+                    {
+                        Debug.LogWarning($"[BuildingFactory] Không còn ô trống an toàn xung quanh để đẩy Player khi đặt {data.displayName}!");
+                        return null;
+                    }
+                    needsPushPlayer = true;
+                }
+            }
+
+            // 5. Tính tâm ô lưới 1x1 và sinh Prefab từ data.prefab
             Vector3 worldPos = _gridSystem.CellToWorldCenter(cellPos);
             GameObject instanceObj = Instantiate(data.prefab, worldPos, Quaternion.identity, _buildingsParent);
             instanceObj.name = $"{data.buildingId}_{cellPos.x}_{cellPos.y}";
 
-            // 5. Nạp dữ liệu SO và WorldConfig vào BaseBuilding
+            // 6. Nạp dữ liệu SO và WorldConfig vào BaseBuilding
             BaseBuilding building = instanceObj.GetComponent<BaseBuilding>();
             if (building == null)
             {
@@ -64,7 +93,7 @@ namespace SurvivalGame.Systems.Factories
 
             building.Initialize(data, cellPos, _gridSystem, _worldConfig, hpRatio);
 
-            // 6. Đăng ký ô lưới vào GridSystem theo đúng thuộc tính trong SO
+            // 7. Đăng ký ô lưới vào GridSystem theo đúng thuộc tính trong SO
             _gridSystem.RegisterCell(new GridCellData
             {
                 CellPosition = cellPos,
@@ -74,10 +103,40 @@ namespace SurvivalGame.Systems.Factories
                 BlocksMovement = !data.zombiePassThrough
             });
 
+            // 8. Đẩy Player mượt sang vị trí an toàn ngay sau khi đặt xong công trình cứng
+            if (needsPushPlayer)
+            {
+                RelocatePlayerSafely(ResolvePlayer(), pushTargetPos);
+            }
+
             return building;
         }
 
-        // ===== CÁC NÚT TEST NHANH TRONG INSPECTOR (ĐỌC HOÀN TOÀN TỪ SO) =====
+        private PlayerController ResolvePlayer()
+        {
+            if (_cachedPlayer == null)
+                _cachedPlayer = FindFirstObjectByType<PlayerController>();
+            return _cachedPlayer;
+        }
+
+        private static void RelocatePlayerSafely(PlayerController player, Vector2 destination)
+        {
+            if (player == null) return;
+
+            player.transform.position = new Vector3(destination.x, destination.y, 0f);
+
+            Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
+            if (rb != null)
+            {
+                rb.position = destination;
+                rb.linearVelocity = Vector2.zero;
+            }
+
+            Physics2D.SyncTransforms();
+            Debug.Log($"[BuildingFactory] Đã đẩy Player ra vị trí an toàn ({destination.x:F2}, {destination.y:F2}) sau khi đặt công trình cứng.");
+        }
+
+        // ===== CÁC NÚT TEST NHANH TRONG INSPECTOR =====
 
         private BaseBuilding _lastSpawnedTest;
 

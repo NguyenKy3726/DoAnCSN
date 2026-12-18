@@ -1,4 +1,5 @@
 using System;
+using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Resources;
 
 namespace SurvivalGame.Core
@@ -22,13 +23,14 @@ namespace SurvivalGame.Core
 
         // --- Chiến đấu & Khai thác ---
         public static event Action<int> OnEnemyKilled;                 // spReward (đọc từ EntityStatsSO)
-        public static event Action<ResourceNode> OnPlayerMinedResource; // Báo cho Thú Khai Thác bắt chước đào cùng mục tiêu
+        public static event Action<ResourceNode> OnPlayerMinedResource; // Báo cho Thú Khai Thác đào cùng mục tiêu
 
         // --- Túi đồ, Trang bị & Căn cứ ---
         public static event Action OnInventoryChanged;
         public static event Action<int> OnHotbarSelectionChanged;
         public static event Action OnEquipmentChanged;
         public static event Action<int, int> OnDefenseCapChanged;      // used, maxCap
+        public static event Action<BaseBuilding, float> OnBuildingDismantled; // building, savedHpRatio
 
         // --- Hàm phát sự kiện (Raise) ---
         public static void RaiseTimeChanged(int day, int hour, int minute) => OnTimeChanged?.Invoke(day, hour, minute);
@@ -51,7 +53,9 @@ namespace SurvivalGame.Core
         public static void RaiseHotbarSelectionChanged(int slotIndex) => OnHotbarSelectionChanged?.Invoke(slotIndex);
         public static void RaiseEquipmentChanged() => OnEquipmentChanged?.Invoke();
         public static void RaiseDefenseCapChanged(int used, int maxCap) => OnDefenseCapChanged?.Invoke(used, maxCap);
+        public static void RaiseBuildingDismantled(BaseBuilding building, float savedHpRatio) => OnBuildingDismantled?.Invoke(building, savedHpRatio);
 
+        // Gọi khi chuyển Scene để tránh rò rỉ bộ nhớ từ các listener cũ
         public static void ClearAll()
         {
             OnTimeChanged = null;
@@ -71,6 +75,7 @@ namespace SurvivalGame.Core
             OnHotbarSelectionChanged = null;
             OnEquipmentChanged = null;
             OnDefenseCapChanged = null;
+            OnBuildingDismantled = null;
         }
     }
 }

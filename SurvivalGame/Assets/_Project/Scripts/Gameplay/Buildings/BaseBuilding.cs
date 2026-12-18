@@ -238,9 +238,12 @@ namespace SurvivalGame.Gameplay.Buildings
             Debug.Log($"[BaseBuilding] Đã tháo dỡ {name}! Tỷ lệ HP lưu lại: {savedHpRatio * 100f:F0}%");
 
             ReleaseGridCell();
+            // Phát đồng thời cả event nội bộ và kênh GameEvents tĩnh trước khi Destroy
+            GameEvents.RaiseBuildingDismantled(this, savedHpRatio);
             OnDismantled?.Invoke(this, savedHpRatio);
             Destroy(gameObject);
         }
+
 
         protected virtual void HandleDestroyed()
         {

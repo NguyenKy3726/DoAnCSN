@@ -26,6 +26,7 @@ MonoBehaviour:
   countsAsBoundary: 1
   zombiePassThrough: 0
   autoOpenForPlayer: 0
+  doorOpenRadius: 1.6
   hammerHitsRequired: 4
   attackDamage: 20
   attackRange: 6
@@ -33,4 +34,17 @@ MonoBehaviour:
   attackInterval: 1.2
   maxChainTargets: 2
   reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
   nextUpgrade: {fileID: 0}
+  upgradeIngredients: []
+  heatRadius: 3.5
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  purifierInputItem: {fileID: 0}
+  purifierOutputItem: {fileID: 0}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45
+  toiletUseDurationSeconds: 1
+  returnItemOnDismantle: {fileID: 11400000, guid: 73add7d174134ca45b7c3b331bca9e49, type: 2}

@@ -74,5 +74,9 @@ namespace SurvivalGame.Data
         [Min(0.5f)] public float purifierDurationSeconds = 4f;
         [Min(0f)] public float purifierDirectThirstRestore = 45f;
         [Min(0.2f)] public float toiletUseDurationSeconds = 1f;    // Toilet: thời gian nhân vật vào nhà vệ sinh (1s)
+
+        [Header("Vật phẩm hoàn trả khi tháo dỡ (Zero-Hardcode)")]
+        public ItemDataSO returnItemOnDismantle; // VD: Building_Campfire -> Kit_Campfire
+
     }
 }

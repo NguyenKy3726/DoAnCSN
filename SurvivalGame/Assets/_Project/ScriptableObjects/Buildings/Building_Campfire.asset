@@ -26,6 +26,7 @@ MonoBehaviour:
   countsAsBoundary: 0
   zombiePassThrough: 1
   autoOpenForPlayer: 0
+  doorOpenRadius: 1.6
   hammerHitsRequired: 2
   attackDamage: 0
   attackRange: 0
@@ -45,3 +46,5 @@ MonoBehaviour:
   purifierMaxQueue: 5
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
+  toiletUseDurationSeconds: 1
+  returnItemOnDismantle: {fileID: 11400000, guid: 7074983b94a997e4ca1e74c0249b179f, type: 2}
