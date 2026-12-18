@@ -22,6 +22,6 @@ MonoBehaviour:
   hpRestore: 5
   hungerRestore: 20
   thirstRestore: 0
-  hygieneChange: -7.5
+  hygieneChange: 7.5
   causesRawFoodPenalty: 1
   buildingToPlace: {fileID: 0}

@@ -5,14 +5,12 @@ using SurvivalGame.Gameplay.Inventory;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter kết nối PlayerInventoryController (InventoryModel) với HotbarView.
-    /// </summary>
     public class HotbarPresenter : MonoBehaviour
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private HotbarView _view;
         [SerializeField] private PlayerInventoryController _playerInventory;
+        [SerializeField] private BackpackPresenter _backpackPresenter;
 
         private void OnEnable()
         {
@@ -20,7 +18,10 @@ namespace SurvivalGame.UI
             GameEvents.OnHotbarSelectionChanged += HandleSelectionChanged;
 
             if (_view != null)
+            {
                 _view.OnSlotClicked += HandleViewSlotClicked;
+                _view.OnBackpackClicked += HandleBackpackClicked;
+            }
         }
 
         private void OnDisable()
@@ -29,13 +30,19 @@ namespace SurvivalGame.UI
             GameEvents.OnHotbarSelectionChanged -= HandleSelectionChanged;
 
             if (_view != null)
+            {
                 _view.OnSlotClicked -= HandleViewSlotClicked;
+                _view.OnBackpackClicked -= HandleBackpackClicked;
+            }
         }
 
         private void Start()
         {
             if (_playerInventory == null)
                 _playerInventory = FindFirstObjectByType<PlayerInventoryController>();
+
+            if (_backpackPresenter == null)
+                _backpackPresenter = GetComponent<BackpackPresenter>();
 
             RefreshAllSlots();
         }
@@ -65,10 +72,7 @@ namespace SurvivalGame.UI
             UpdateSelectionVisual(model.SelectedHotbarIndex);
         }
 
-        private void HandleSelectionChanged(int selectedIndex)
-        {
-            UpdateSelectionVisual(selectedIndex);
-        }
+        private void HandleSelectionChanged(int selectedIndex) => UpdateSelectionVisual(selectedIndex);
 
         private void UpdateSelectionVisual(int selectedIndex)
         {
@@ -77,7 +81,7 @@ namespace SurvivalGame.UI
 
             InventorySlot selectedSlot = _playerInventory.Model.GetSlot(selectedIndex);
             string label = (selectedSlot != null && !selectedSlot.IsEmpty)
-                ? $"Đang cầm: {selectedSlot.item.displayName}"
+                ? selectedSlot.item.displayName
                 : "Tay không";
 
             _view.SetSelectedSlot(selectedIndex, label);
@@ -86,15 +90,25 @@ namespace SurvivalGame.UI
         private void HandleViewSlotClicked(int index)
         {
             if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            // Nếu đang mở Ba lô và đã chọn 1 ô bên trong -> click vào ô Hotbar sẽ đổi/chuyển đồ thẳng lên Hotbar
+            if (_backpackPresenter != null && _backpackPresenter.TrySwapWithHotbarSlot(index))
+                return;
+
             _playerInventory.Model.SelectHotbarSlot(index);
+        }
+
+        private void HandleBackpackClicked()
+        {
+            _backpackPresenter?.TogglePanel();
         }
 
         private static string FormatSlotBadge(InventorySlot slot)
         {
             if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0)
-                return $"{slot.currentDurability}/{eq.maxDurability}";
+                return $"{slot.currentDurability}";
 
-            return slot.quantity > 1 ? $"x{slot.quantity}" : string.Empty;
+            return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
         }
     }
 }

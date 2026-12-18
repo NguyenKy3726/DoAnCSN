@@ -146,5 +146,96 @@ namespace SurvivalGame.Gameplay.Inventory
             }
             GameEvents.RaiseInventoryChanged();
         }
+        /// <summary>
+        /// Đổi chỗ hoặc cộng dồn 2 ô bất kỳ trong túi 32 ô (dùng cho bảng Ba lô & Hotbar).
+        /// </summary>
+        public bool SwapOrMergeSlots(int indexA, int indexB)
+        {
+            if (indexA == indexB || indexA < 0 || indexB < 0 || indexA >= _slots.Length || indexB >= _slots.Length)
+                return false;
+
+            InventorySlot a = _slots[indexA];
+            InventorySlot b = _slots[indexB];
+            if (a.IsEmpty && b.IsEmpty) return false;
+
+            // Gộp stack nếu cùng loại và không phải trang bị có độ bền riêng
+            if (!a.IsEmpty && !b.IsEmpty && a.item == b.item && !(a.item is EquipmentDataSO) && a.item.maxStack > 1)
+            {
+                int space = b.item.maxStack - b.quantity;
+                if (space > 0)
+                {
+                    int moved = Mathf.Min(space, a.quantity);
+                    b.quantity += moved;
+                    a.quantity -= moved;
+                    if (a.quantity <= 0) a.Clear();
+                    GameEvents.RaiseInventoryChanged();
+                    return true;
+                }
+            }
+
+            // Đổi chỗ 2 ô
+            ItemDataSO tmpItem = a.item;
+            int tmpQty = a.quantity;
+            int tmpDur = a.currentDurability;
+
+            a.item = b.item;
+            a.quantity = b.quantity;
+            a.currentDurability = b.currentDurability;
+
+            b.item = tmpItem;
+            b.quantity = tmpQty;
+            b.currentDurability = tmpDur;
+
+            GameEvents.RaiseInventoryChanged();
+            return true;
+        }
+
+        /// <summary>
+        /// Nút "1/2": chia đôi số lượng ở ô đang chọn sang ô trống đầu tiên trong túi 32 ô.
+        /// </summary>
+        public bool SplitHalfSlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Length) return false;
+
+            InventorySlot source = _slots[slotIndex];
+            if (source.IsEmpty || source.quantity < 2 || source.item is EquipmentDataSO)
+                return false;
+
+            int emptyIndex = -1;
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (_slots[i].IsEmpty)
+                {
+                    emptyIndex = i;
+                    break;
+                }
+            }
+
+            if (emptyIndex < 0) return false;
+
+            int splitAmount = source.quantity / 2;
+            source.quantity -= splitAmount;
+
+            _slots[emptyIndex].item = source.item;
+            _slots[emptyIndex].quantity = splitAmount;
+            _slots[emptyIndex].currentDurability = 0;
+
+            GameEvents.RaiseInventoryChanged();
+            return true;
+        }
+
+        /// <summary>
+        /// Nút Thùng rác: xóa sạch vật phẩm trong ô đang chọn.
+        /// </summary>
+        public bool DeleteSlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Length) return false;
+            if (_slots[slotIndex].IsEmpty) return false;
+
+            _slots[slotIndex].Clear();
+            GameEvents.RaiseInventoryChanged();
+            return true;
+        }
+
     }
 }

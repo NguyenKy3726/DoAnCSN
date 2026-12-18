@@ -1,26 +1,31 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng View quản lý cụm 8 ô Hotbar và nhãn tên vật phẩm đang cầm.
-    /// </summary>
     public class HotbarView : MonoBehaviour
     {
         [Header("Danh sách đúng 8 ô Hotbar (theo thứ tự 1 -> 8)")]
         [SerializeField] private HotbarSlotView[] _slots;
 
-        [Header("Nhãn tên vật phẩm đang chọn (Tùy chọn)")]
+        [Header("Nút Ba lô mở Túi đồ & Chế tạo tay không (Ảnh 2 & 4)")]
+        [SerializeField] private Button _backpackButton;
+
+        [Header("Nhãn tên vật phẩm đang chọn")]
         [SerializeField] private TMP_Text _selectedItemNameText;
 
         public int SlotCount => _slots != null ? _slots.Length : 0;
 
         public event Action<int> OnSlotClicked;
+        public event Action OnBackpackClicked;
 
         private void Awake()
         {
+            if (_backpackButton != null)
+                _backpackButton.onClick.AddListener(() => OnBackpackClicked?.Invoke());
+
             if (_slots == null) return;
 
             for (int i = 0; i < _slots.Length; i++)
@@ -44,14 +49,12 @@ namespace SurvivalGame.UI
 
         public void UpdateSlotEmpty(int index)
         {
-            if (!IsValidIndex(index)) return;
-            _slots[index].RenderEmpty();
+            if (IsValidIndex(index)) _slots[index].RenderEmpty();
         }
 
         public void UpdateSlotItem(int index, Sprite icon, string displayName, string countOrDurabilityLabel)
         {
-            if (!IsValidIndex(index)) return;
-            _slots[index].RenderItem(icon, displayName, countOrDurabilityLabel);
+            if (IsValidIndex(index)) _slots[index].RenderItem(icon, displayName, countOrDurabilityLabel);
         }
 
         public void SetSelectedSlot(int selectedIndex, string selectedItemLabel)

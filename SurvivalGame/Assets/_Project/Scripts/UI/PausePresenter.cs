@@ -6,11 +6,6 @@ using SurvivalGame.Systems.SceneFlow;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter điều khiển Menu Pause (phím Esc) trong 02_Gameplay:
-    /// - Ưu tiên để Esc đóng các bảng phụ đang mở trước (không mở đè Pause trong cùng 1 frame).
-    /// - Tạm dừng UnityEngine.Time.timeScale = 0f và nối trực tiếp 3 thanh trượt âm lượng vào AudioManager.
-    /// </summary>
     public class PausePresenter : MonoBehaviour
     {
         [Header("Tham chiếu MVP")]
@@ -18,6 +13,7 @@ namespace SurvivalGame.UI
         [SerializeField] private GameOverPanelView _gameOverView;
 
         [Header("Các bảng phụ cần ưu tiên đóng trước bằng Esc")]
+        [SerializeField] private BackpackPanelView _backpackView;
         [SerializeField] private CraftingPanelView _craftingView;
         [SerializeField] private WaterPurifierPanelView _purifierView;
         [SerializeField] private UpgradePanelView _upgradeView;
@@ -31,11 +27,10 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnResumeClicked += ResumeGame;
-                _view.OnManualSaveClicked += HandleManualSaveClicked;
+                _view.OnBgmToggleClicked += HandleBgmToggle;
+                _view.OnSfxToggleClicked += HandleSfxToggle;
                 _view.OnMainMenuClicked += HandleReturnToMainMenu;
-                _view.OnMasterVolumeChanged += HandleMasterChanged;
-                _view.OnBgmVolumeChanged += HandleBgmChanged;
-                _view.OnSfxVolumeChanged += HandleSfxChanged;
+                _view.OnRestartClicked += HandleRestartClicked;
             }
         }
 
@@ -44,17 +39,15 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnResumeClicked -= ResumeGame;
-                _view.OnManualSaveClicked -= HandleManualSaveClicked;
+                _view.OnBgmToggleClicked -= HandleBgmToggle;
+                _view.OnSfxToggleClicked -= HandleSfxToggle;
                 _view.OnMainMenuClicked -= HandleReturnToMainMenu;
-                _view.OnMasterVolumeChanged -= HandleMasterChanged;
-                _view.OnBgmVolumeChanged -= HandleBgmChanged;
-                _view.OnSfxVolumeChanged -= HandleSfxChanged;
+                _view.OnRestartClicked -= HandleRestartClicked;
             }
         }
 
         private void OnDestroy()
         {
-            // Đảm bảo không bao giờ để kẹt timeScale = 0 khi thoát Scene
             if (UnityEngine.Time.timeScale == 0f)
                 UnityEngine.Time.timeScale = 1f;
         }
@@ -67,14 +60,12 @@ namespace SurvivalGame.UI
             var kb = Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
 
-            // Nếu đang mở Pause -> tiếp tục game
             if (_view.IsOpen)
             {
                 ResumeGame();
                 return;
             }
 
-            // Nếu vừa có bảng phụ mở (hoặc đang mở) -> đóng bảng phụ, không bật Pause cùng frame
             if (_wasAnySubPanelOpen || IsAnySubPanelOpen())
             {
                 if (_upgradeView != null && _upgradeView.IsOpen)
@@ -95,9 +86,8 @@ namespace SurvivalGame.UI
             if (_view == null) return;
 
             UnityEngine.Time.timeScale = 0f;
-            SyncSlidersFromAudioManager();
-            // Chưa mở Lưu tay ở 12.1 -> sẽ kích hoạt ở Bước 12.2
-            _view.Show(allowManualSave: false);
+            RefreshAudioButtons();
+            _view.Show();
             AudioEvents.RaiseSfx(SfxType.UiClick);
         }
 
@@ -110,10 +100,18 @@ namespace SurvivalGame.UI
             AudioEvents.RaiseSfx(SfxType.UiClick);
         }
 
-        private void HandleManualSaveClicked()
+        private void HandleBgmToggle()
         {
+            AudioManager.Instance?.ToggleBgmMute();
             AudioEvents.RaiseSfx(SfxType.UiClick);
-            Debug.Log("[Pause] Chức năng Lưu tay JSON sẽ được nối hoàn chỉnh ở Bước 12.2.");
+            RefreshAudioButtons();
+        }
+
+        private void HandleSfxToggle()
+        {
+            AudioManager.Instance?.ToggleSfxMute();
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            RefreshAudioButtons();
         }
 
         private void HandleReturnToMainMenu()
@@ -122,45 +120,22 @@ namespace SurvivalGame.UI
             SceneFlowManager.LoadMainMenu();
         }
 
-        private void HandleMasterChanged(float value)
+        private void HandleRestartClicked()
         {
-            AudioManager.Instance?.SetMasterVolume(value);
-            RefreshVolumeLabels();
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            SceneFlowManager.RestartGameplay();
         }
 
-        private void HandleBgmChanged(float value)
-        {
-            AudioManager.Instance?.SetBgmVolume(value);
-            RefreshVolumeLabels();
-        }
-
-        private void HandleSfxChanged(float value)
-        {
-            AudioManager.Instance?.SetSfxVolume(value);
-            RefreshVolumeLabels();
-        }
-
-        private void SyncSlidersFromAudioManager()
+        private void RefreshAudioButtons()
         {
             if (_view == null || AudioManager.Instance == null) return;
-            _view.SyncVolumeSliders(
-                AudioManager.Instance.MasterVolume,
-                AudioManager.Instance.BgmVolume,
-                AudioManager.Instance.SfxVolume);
-        }
-
-        private void RefreshVolumeLabels()
-        {
-            if (_view == null || AudioManager.Instance == null) return;
-            _view.UpdateVolumeLabels(
-                AudioManager.Instance.MasterVolume,
-                AudioManager.Instance.BgmVolume,
-                AudioManager.Instance.SfxVolume);
+            _view.RenderAudioStates(AudioManager.Instance.IsBgmMuted, AudioManager.Instance.IsSfxMuted);
         }
 
         private bool IsAnySubPanelOpen()
         {
-            return (_craftingView != null && _craftingView.IsOpen)
+            return (_backpackView != null && _backpackView.IsOpen)
+                || (_craftingView != null && _craftingView.IsOpen)
                 || (_purifierView != null && _purifierView.IsOpen)
                 || (_upgradeView != null && _upgradeView.IsOpen);
         }

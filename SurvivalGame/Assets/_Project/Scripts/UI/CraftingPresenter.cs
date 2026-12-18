@@ -102,14 +102,6 @@ namespace SurvivalGame.UI
             var kb = Keyboard.current;
             if (kb != null)
             {
-                // Phím C: bật/tắt bảng chế tạo tay không (CHỈ Tier 0)
-                if (kb.cKey.wasPressedThisFrame)
-                {
-                    if (_view.IsOpen && _activeStationTier == 0) ClosePanel();
-                    else OpenForStationTier(0);
-                    return;
-                }
-
                 if (_view.IsOpen && kb.escapeKey.wasPressedThisFrame)
                 {
                     ClosePanel();

@@ -16,6 +16,14 @@ namespace SurvivalGame.Systems.Audio
         private const string PrefMasterKey = "SG_Audio_Master";
         private const string PrefBgmKey = "SG_Audio_Bgm";
         private const string PrefSfxKey = "SG_Audio_Sfx";
+        private const string PrefBgmMutedKey = "SG_Audio_BgmMuted";
+        private const string PrefSfxMutedKey = "SG_Audio_SfxMuted";
+
+        public bool IsBgmMuted { get; private set; }
+        public bool IsSfxMuted { get; private set; }
+
+        private float EffectiveBgmVolume => IsBgmMuted ? 0f : BgmVolume;
+        private float EffectiveSfxVolume => IsSfxMuted ? 0f : SfxVolume;
 
         public static AudioManager Instance { get; private set; }
 
@@ -162,7 +170,7 @@ namespace SurvivalGame.Systems.Audio
 
             AudioSource src = GetAvailableSfxSource();
             src.pitch = Random.Range(entry.pitchMin, entry.pitchMax);
-            src.volume = Mathf.Clamp01(entry.volume * volumeScale * SfxVolume * MasterVolume);
+            src.volume = Mathf.Clamp01(entry.volume * volumeScale * EffectiveSfxVolume * MasterVolume);
             src.PlayOneShot(entry.clip);
         }
 
@@ -256,6 +264,8 @@ namespace SurvivalGame.Systems.Audio
             MasterVolume = PlayerPrefs.GetFloat(PrefMasterKey, defMaster);
             BgmVolume = PlayerPrefs.GetFloat(PrefBgmKey, defBgm);
             SfxVolume = PlayerPrefs.GetFloat(PrefSfxKey, defSfx);
+            IsBgmMuted = PlayerPrefs.GetInt(PrefBgmMutedKey, 0) == 1;
+            IsSfxMuted = PlayerPrefs.GetInt(PrefSfxMutedKey, 0) == 1;
         }
 
         private void CreateAudioSources()
@@ -321,7 +331,7 @@ namespace SurvivalGame.Systems.Audio
 
             _crossfadeElapsed += dt;
             float t = Mathf.Clamp01(_crossfadeElapsed / _crossfadeDuration);
-            float maxBgmVol = _activeBgmTargetRatio * BgmVolume * MasterVolume;
+            float maxBgmVol = _activeBgmTargetRatio * EffectiveBgmVolume * MasterVolume;
 
             if (_activeBgmSource != null && _activeBgmSource.isPlaying)
                 _activeBgmSource.volume = Mathf.Lerp(0f, maxBgmVol, t);
@@ -350,7 +360,7 @@ namespace SurvivalGame.Systems.Audio
             _rainFadeFactor = Mathf.MoveTowards(_rainFadeFactor, target, dt / fadeDuration);
 
             float rainBase = _audioConfig != null ? _audioConfig.rainAmbienceVolume : 0.35f;
-            _rainSource.volume = _rainFadeFactor * rainBase * MasterVolume;
+            _rainSource.volume = _rainFadeFactor * rainBase * MasterVolume * (IsSfxMuted ? 0f : 1f);
 
             if (!_isRaining && _rainFadeFactor <= 0.001f && _rainSource.isPlaying)
                 _rainSource.Stop();
@@ -359,7 +369,21 @@ namespace SurvivalGame.Systems.Audio
         private void ApplyCurrentVolumes()
         {
             if (!_isCrossfading && _activeBgmSource != null && _activeBgmSource.isPlaying)
-                _activeBgmSource.volume = _activeBgmTargetRatio * BgmVolume * MasterVolume;
+                _activeBgmSource.volume = _activeBgmTargetRatio * EffectiveBgmVolume * MasterVolume;
+        }
+        public void ToggleBgmMute()
+        {
+            IsBgmMuted = !IsBgmMuted;
+            PlayerPrefs.SetInt(PrefBgmMutedKey, IsBgmMuted ? 1 : 0);
+            PlayerPrefs.Save();
+            ApplyCurrentVolumes();
+        }
+
+        public void ToggleSfxMute()
+        {
+            IsSfxMuted = !IsSfxMuted;
+            PlayerPrefs.SetInt(PrefSfxMutedKey, IsSfxMuted ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
 #if UNITY_EDITOR

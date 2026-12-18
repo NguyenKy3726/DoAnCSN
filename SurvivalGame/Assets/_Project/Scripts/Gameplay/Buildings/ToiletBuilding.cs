@@ -52,11 +52,12 @@ namespace SurvivalGame.Gameplay.Buildings
                                                 ?? interactor.GetComponentInParent<PlayerSurvivalController>();
             if (survival == null || survival.Model == null) return;
 
-            if (survival.Model.CurrentHygiene >= survival.Model.MaxStat - 0.01f)
+            if (survival.Model.CurrentHygiene <= 0.01f)
             {
-                Debug.Log("[Toilet] Chỉ số Vệ sinh của bạn đã đầy.");
+                Debug.Log("[Toilet] Nhu cầu Vệ sinh đang ở mức 0/150, chưa cần sử dụng.");
                 return;
             }
+
 
             StartCoroutine(UseToiletRoutine(survival.gameObject, survival));
         }
@@ -91,9 +92,10 @@ namespace SurvivalGame.Gameplay.Buildings
             // 4. Hồi chỉ số Vệ sinh, cho nhân vật xuất hiện lại và trả Camera về nhân vật
             if (survival != null && survival.Model != null)
             {
-                survival.Model.ModifyHygiene(RestoreAmount);
-                Debug.Log($"[Toilet] Đã đi vệ sinh xong (+{RestoreAmount:F0} Vệ sinh) -> Hiện tại: {survival.Model.CurrentHygiene:F1}/{survival.Model.MaxStat:F0}");
+                survival.Model.ModifyHygiene(-RestoreAmount);
+                Debug.Log($"[Toilet] Đã đi vệ sinh xong -> Nhu cầu Vệ sinh: {survival.Model.CurrentHygiene:F0}/{survival.Model.MaxStat:F0}");
             }
+
 
             RestoreUserAndCamera();
             _nextAvailableTime = Time.time + CooldownSeconds;

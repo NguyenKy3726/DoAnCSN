@@ -1,5 +1,6 @@
 using UnityEngine;
 using SurvivalGame.Core;
+using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Defense;
 using SurvivalGame.Systems.Time;
@@ -7,28 +8,22 @@ using SurvivalGame.Systems.Weather;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter cho HUD chính: lắng nghe GameEvents và đẩy dữ liệu đã định dạng sang các View.
-    /// </summary>
     public class GameplayHudPresenter : MonoBehaviour
     {
         [Header("Các View HUD (Tầng hiển thị)")]
         [SerializeField] private SurvivalHudView _survivalView;
         [SerializeField] private WorldStatusHudView _worldStatusView;
         [SerializeField] private DefenseCapView _defenseCapView;
+        [SerializeField] private PausePresenter _pausePresenter;
 
-        [Header("Tham chiếu đồng bộ giá trị khởi đầu (Frame đầu tiên)")]
+        [Header("Tham chiếu đồng bộ khởi đầu")]
         [SerializeField] private PlayerSurvivalController _playerSurvival;
         [SerializeField] private TimeManager _timeManager;
         [SerializeField] private WeatherManager _weatherManager;
         [SerializeField] private DefenseCapManager _defenseCapManager;
 
-        [Header("Màu hiển thị Pha & Thời tiết")]
-        [SerializeField] private Color _dawnColor = new Color(1f, 0.78f, 0.45f);
-        [SerializeField] private Color _dayColor = new Color(1f, 0.96f, 0.65f);
-        [SerializeField] private Color _duskColor = new Color(1f, 0.55f, 0.35f);
-        [SerializeField] private Color _nightColor = new Color(0.6f, 0.75f, 1f);
-        [SerializeField] private Color _clearWeatherColor = Color.white;
+        [Header("Màu hiển thị Thời tiết")]
+        [SerializeField] private Color _clearWeatherColor = new Color(1f, 0.94f, 0.62f);
         [SerializeField] private Color _rainWeatherColor = new Color(0.55f, 0.85f, 1f);
 
         private void OnEnable()
@@ -40,9 +35,12 @@ namespace SurvivalGame.UI
             GameEvents.OnHygieneChanged += HandleHygieneChanged;
 
             GameEvents.OnTimeChanged += HandleTimeChanged;
-            GameEvents.OnTimePhaseChanged += HandleTimePhaseChanged;
             GameEvents.OnWeatherChanged += HandleWeatherChanged;
             GameEvents.OnDefenseCapChanged += HandleDefenseCapChanged;
+            GlobalWalletStore.OnGlobalSPChanged += HandleSpChanged;
+
+            if (_worldStatusView != null)
+                _worldStatusView.OnPauseClicked += HandlePauseClicked;
         }
 
         private void OnDisable()
@@ -54,13 +52,19 @@ namespace SurvivalGame.UI
             GameEvents.OnHygieneChanged -= HandleHygieneChanged;
 
             GameEvents.OnTimeChanged -= HandleTimeChanged;
-            GameEvents.OnTimePhaseChanged -= HandleTimePhaseChanged;
             GameEvents.OnWeatherChanged -= HandleWeatherChanged;
             GameEvents.OnDefenseCapChanged -= HandleDefenseCapChanged;
+            GlobalWalletStore.OnGlobalSPChanged -= HandleSpChanged;
+
+            if (_worldStatusView != null)
+                _worldStatusView.OnPauseClicked -= HandlePauseClicked;
         }
 
         private void Start()
         {
+            if (_pausePresenter == null)
+                _pausePresenter = GetComponent<PausePresenter>();
+
             SyncInitialState();
         }
 
@@ -81,19 +85,16 @@ namespace SurvivalGame.UI
                 int hour = Mathf.FloorToInt(_timeManager.TimeInHours);
                 int minute = Mathf.FloorToInt((_timeManager.TimeInHours - hour) * 60f);
                 HandleTimeChanged(_timeManager.CurrentDay, hour, minute);
-                HandleTimePhaseChanged(_timeManager.CurrentPhase);
             }
 
             if (_weatherManager != null)
-            {
                 HandleWeatherChanged(_weatherManager.CurrentWeather);
-            }
 
             DefenseCapManager capMgr = _defenseCapManager != null ? _defenseCapManager : DefenseCapManager.Instance;
             if (capMgr != null && capMgr.Model != null)
-            {
                 HandleDefenseCapChanged(capMgr.Model.UsedCap, capMgr.Model.MaxCap);
-            }
+
+            HandleSpChanged(GlobalWalletStore.CurrentSP);
         }
 
         private void HandleHealthChanged(float current, float max) => _survivalView?.SetHealth(current, max);
@@ -103,38 +104,24 @@ namespace SurvivalGame.UI
         private void HandleHygieneChanged(float current, float max) => _survivalView?.SetHygiene(current, max);
 
         private void HandleTimeChanged(int day, int hour, int minute) => _worldStatusView?.SetDayTime(day, hour, minute);
-
-        private void HandleTimePhaseChanged(TimePhase phase)
-        {
-            if (_worldStatusView == null) return;
-
-            switch (phase)
-            {
-                case TimePhase.Dawn:
-                    _worldStatusView.SetPhase("Pha: Bình minh", _dawnColor);
-                    break;
-                case TimePhase.Day:
-                    _worldStatusView.SetPhase("Pha: Ban ngày", _dayColor);
-                    break;
-                case TimePhase.Dusk:
-                    _worldStatusView.SetPhase("Pha: Hoàng hôn", _duskColor);
-                    break;
-                case TimePhase.Night:
-                    _worldStatusView.SetPhase("Pha: Ban đêm", _nightColor);
-                    break;
-            }
-        }
+        private void HandleDefenseCapChanged(int used, int max) => _defenseCapView?.SetDefenseCap(used, max);
+        private void HandleSpChanged(int sp) => _worldStatusView?.SetSpBalance(sp);
 
         private void HandleWeatherChanged(WeatherState weather)
         {
             if (_worldStatusView == null) return;
 
             if (weather == WeatherState.Rain)
-                _worldStatusView.SetWeather("Thời tiết: Đang mưa", _rainWeatherColor);
+                _worldStatusView.SetWeather("Mưa", _rainWeatherColor);
             else
-                _worldStatusView.SetWeather("Thời tiết: Quang đãng", _clearWeatherColor);
+                _worldStatusView.SetWeather("Nắng", _clearWeatherColor);
         }
 
-        private void HandleDefenseCapChanged(int used, int max) => _defenseCapView?.SetDefenseCap(used, max);
+        private void HandlePauseClicked()
+        {
+            if (_pausePresenter == null) return;
+            if (_pausePresenter.IsPaused) _pausePresenter.ResumeGame();
+            else _pausePresenter.PauseGame();
+        }
     }
 }

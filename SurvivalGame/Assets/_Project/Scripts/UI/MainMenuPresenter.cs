@@ -104,6 +104,13 @@ namespace SurvivalGame.UI
             {
                 HandleCloseSettings();
             }
+
+            if (_menuView != null && _menuView.IsHelpOpen)
+            {
+                HandleCloseHelp();
+                return;
+            }
+
         }
 
         // ==================== ĐIỀU HƯỚNG SẢNH CHỜ ====================
@@ -267,14 +274,35 @@ namespace SurvivalGame.UI
             if (_petShopView != null && _petShopView.IsOpen)
                 RefreshPetShopView();
         }
+        private void HandleOpenHelp()
+        {
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            _menuView?.SetSettingsVisible(false);
+            _petShopView?.Hide();
+            _menuView?.SetHelpVisible(true);
+        }
+
+        private void HandleCloseHelp()
+        {
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            _menuView?.SetHelpVisible(false);
+        }
 
         private void RefreshLobbyView()
         {
             if (_menuView == null) return;
-
-            string selectedName = GetSelectedPetDisplayName();
-            // Chưa nối JSON Save ở 12.1 -> nút Tiếp tục tạm khóa chờ Bước 12.2
-            _menuView.RenderLobbySummary(GlobalWalletStore.CurrentSP, selectedName, canContinueSave: false);
+            PetDataSO selectedPet = GetSelectedPetData();
+            string selectedName = selectedPet != null ? selectedPet.displayName : string.Empty;
+            Sprite selectedSprite = selectedPet != null ? selectedPet.icon : null;
+            _menuView.RenderLobbySummary(GlobalWalletStore.CurrentSP, selectedName, selectedSprite, canContinueSave: false);
+        }
+        private PetDataSO GetSelectedPetData()
+        {
+            string id = PetLoadoutSession.SelectedPetId;
+            if (string.IsNullOrEmpty(id)) return null;
+            for (int i = 0; i < _lobbyPets.Count; i++)
+                if (_lobbyPets[i] != null && _lobbyPets[i].petId == id) return _lobbyPets[i];
+            return null;
         }
 
         private void RefreshPetShopView()

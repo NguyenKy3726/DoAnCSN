@@ -15,7 +15,7 @@ namespace SurvivalGame.Gameplay.Survival
         public float CurrentHunger { get; private set; }
         public float CurrentThirst { get; private set; }
         public float CurrentTemperature { get; private set; }
-        public float CurrentHygiene { get; private set; }
+        public float CurrentHygiene { get; private set; } // Thang 0 -> 150 (0 = sạch, 150 = chạm ngưỡng nguy hiểm)
         public bool IsDead => CurrentHP <= 0f;
 
         public SurvivalStatsModel(WorldConfigSO config)
@@ -30,7 +30,7 @@ namespace SurvivalGame.Gameplay.Survival
             CurrentHunger = MaxStat;
             CurrentThirst = MaxStat;
             CurrentTemperature = MaxStat;
-            CurrentHygiene = MaxStat;
+            CurrentHygiene = 0f; // Khởi tạo 0/150 theo thiết kế (FS-07)
             _dotTimer = 0f;
             BroadcastAll();
         }
@@ -39,7 +39,7 @@ namespace SurvivalGame.Gameplay.Survival
             float deltaTime,
             float hungerDrainPerSec,
             float thirstDrainPerSec,
-            float hygieneDrainPerSec,
+            float hygieneIncreasePerSec,
             bool isNearHeatSource,
             bool isColdNight,
             float tempChangePerSec)
@@ -48,9 +48,9 @@ namespace SurvivalGame.Gameplay.Survival
 
             ModifyHunger(-hungerDrainPerSec * deltaTime);
             ModifyThirst(-thirstDrainPerSec * deltaTime);
-            ModifyHygiene(-hygieneDrainPerSec * deltaTime);
+            ModifyHygiene(hygieneIncreasePerSec * deltaTime); // Tăng dần từ 0 -> 150
 
-            // Ràng buộc loại trừ Hồi nhiệt vs Tụt nhiệt (File 3 Mục 3.2)
+            // Ràng buộc loại trừ Hồi nhiệt vs Tụt nhiệt (D-17)
             if (isNearHeatSource)
             {
                 ModifyTemperature(tempChangePerSec * deltaTime);
@@ -60,15 +60,21 @@ namespace SurvivalGame.Gameplay.Survival
                 ModifyTemperature(-tempChangePerSec * deltaTime);
             }
 
-            // Đói, Khát hoặc Nhiệt độ chạm 0 -> rút 5% MaxHP mỗi 2 giây
-            if (CurrentHunger <= 0f || CurrentThirst <= 0f || CurrentTemperature <= 0f)
+            // Đếm số thanh chạm ngưỡng nguy hiểm để cộng dồn DoT (5% MaxHP / 2s mỗi thanh)
+            int criticalCount = 0;
+            if (CurrentHunger <= 0f) criticalCount++;
+            if (CurrentThirst <= 0f) criticalCount++;
+            if (CurrentTemperature <= 0f) criticalCount++;
+            if (CurrentHygiene >= MaxStat) criticalCount++;
+
+            if (criticalCount > 0)
             {
                 _dotTimer += deltaTime;
                 if (_dotTimer >= 2f)
                 {
                     _dotTimer -= 2f;
                     float dotPercent = _config != null ? _config.starvationDotPercentPerSec : 0.05f;
-                    TakeDamage(MaxStat * dotPercent);
+                    TakeDamage(MaxStat * dotPercent * criticalCount);
                 }
             }
             else
@@ -119,6 +125,12 @@ namespace SurvivalGame.Gameplay.Survival
         public void ModifyHygiene(float delta)
         {
             CurrentHygiene = Mathf.Clamp(CurrentHygiene + delta, 0f, MaxStat);
+            GameEvents.RaiseHygieneChanged(CurrentHygiene, MaxStat);
+        }
+
+        public void ResetHygiene()
+        {
+            CurrentHygiene = 0f;
             GameEvents.RaiseHygieneChanged(CurrentHygiene, MaxStat);
         }
 
