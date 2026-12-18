@@ -32,6 +32,9 @@ namespace SurvivalGame.Data
         public int minDaysBetweenRain = 4;   // Số ngày tối thiểu giữa 2 lần mưa
         public int maxDaysBetweenRain = 5;   // Số ngày tối đa giữa 2 lần mưa
 
+        [Header("Thưởng Sinh tồn (Game Over)")]
+        [Min(0)] public int survivalSpRewardPerDay = 10; // Thưởng X × 10 SP khi kết thúc ván (FS-01)
+
         [Header("Căn cứ, Tương tác, Tháo dỡ & Sửa chữa")]
         public int baseDefenseCap = 120;
         public int powerTowerBonusCap = 120;

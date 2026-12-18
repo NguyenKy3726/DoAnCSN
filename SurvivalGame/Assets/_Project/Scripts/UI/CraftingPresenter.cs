@@ -97,6 +97,7 @@ namespace SurvivalGame.UI
         private void Update()
         {
             if (_view == null) return;
+            if (UnityEngine.Time.timeScale <= 0f) return;
 
             var kb = Keyboard.current;
             if (kb != null)

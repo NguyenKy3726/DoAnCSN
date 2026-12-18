@@ -33,6 +33,7 @@ MonoBehaviour:
   rainDurationSeconds: 60
   minDaysBetweenRain: 4
   maxDaysBetweenRain: 5
+  survivalSpRewardPerDay: 10
   baseDefenseCap: 120
   powerTowerBonusCap: 120
   maxBuildRange: 1

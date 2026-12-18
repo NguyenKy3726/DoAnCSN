@@ -11,9 +11,10 @@ namespace SurvivalGame.Systems.Time
 
         [Header("Theo dõi trực tiếp (Chỉ đọc)")]
         [SerializeField] private int _currentDay = 1;
-        [SerializeField] private int _currentHour = 7;
+        [SerializeField] private int _currentHour = 5;
         [SerializeField] private int _currentMinute;
-        [SerializeField] private TimePhase _currentPhase = TimePhase.Day;
+        [SerializeField] private TimePhase _currentPhase = TimePhase.Dawn;
+
 
         private float _timeInHours;
         private int _lastBroadcastMinute = -1;
@@ -24,10 +25,12 @@ namespace SurvivalGame.Systems.Time
 
         private void Awake()
         {
-            // Khởi đầu Ngày 1 đúng mốc dayHour trong WorldConfigSO (07:00)
-            _timeInHours = _worldConfig != null ? _worldConfig.dayHour : 7f;
+            // Khởi đầu Ngày 1 đúng mốc Bình minh 05:00 trong WorldConfigSO (FS-06)
+            _timeInHours = _worldConfig != null ? _worldConfig.dawnHour : 5f;
+            _currentPhase = TimePhase.Dawn;
             SyncClockFields();
         }
+
 
         private void Start()
         {

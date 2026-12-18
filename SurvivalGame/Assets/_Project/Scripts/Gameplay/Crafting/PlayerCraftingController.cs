@@ -25,10 +25,23 @@ namespace SurvivalGame.Gameplay.Crafting
         private void Awake()
         {
             _inventoryController = GetComponent<PlayerInventoryController>();
-            Wallet = new WalletModel(_startingSP);
-            Wallet.OnSPChanged += sp => _debugSP = sp;
+
+            int savedSP = GlobalWalletStore.CurrentSP;
+            if (savedSP == 0 && _startingSP > 0)
+            {
+                savedSP = _startingSP;
+                GlobalWalletStore.SetSP(savedSP);
+            }
+
+            Wallet = new WalletModel(savedSP);
+            Wallet.OnSPChanged += sp =>
+            {
+                _debugSP = sp;
+                GlobalWalletStore.SetSP(sp);
+            };
             _debugSP = Wallet.CurrentSP;
         }
+
 
         private void OnEnable()
         {
