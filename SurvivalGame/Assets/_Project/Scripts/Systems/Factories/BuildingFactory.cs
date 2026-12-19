@@ -30,7 +30,8 @@ namespace SurvivalGame.Systems.Factories
             BuildingDataSO data,
             Vector2Int cellPos,
             float hpRatio = 1f,
-            bool pushOverlappingPlayer = true)
+            bool pushOverlappingPlayer = true,
+            bool checkPhysicsObstacles = true)
         {
             // 1. Kiểm tra an toàn tham chiếu
             if (_gridSystem == null || data == null || data.prefab == null)
@@ -40,7 +41,7 @@ namespace SurvivalGame.Systems.Factories
             }
 
             // 2. Kiểm tra ô lưới trống (cho phép đặt trùng vị trí Player vì ignorePlayer = true)
-            if (!_gridSystem.CanPlaceAt(cellPos, checkPhysicsObstacles: true, ignorePlayer: true))
+            if (!_gridSystem.CanPlaceAt(cellPos, checkPhysicsObstacles: checkPhysicsObstacles, ignorePlayer: true))
             {
                 Debug.LogWarning($"[BuildingFactory] Không thể đặt {data.buildingId} tại ô {cellPos} (ô bị chiếm hoặc vướng vật cản).");
                 return null;

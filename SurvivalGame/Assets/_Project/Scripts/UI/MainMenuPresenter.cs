@@ -7,6 +7,7 @@ using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Pets;
 using SurvivalGame.Systems.Audio;
 using SurvivalGame.Systems.SceneFlow;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.UI
 {
@@ -84,11 +85,28 @@ namespace SurvivalGame.UI
         private void Start()
         {
             UnityEngine.Time.timeScale = 1f;
+            LoadMetaFromJsonSave();
             AudioEvents.RaiseBgm(BgmType.MainMenu);
             SyncAudioSlidersFromManager();
             RefreshLobbyView();
         }
+        private void LoadMetaFromJsonSave()
+        {
+            SaveLoadStatus status = JsonSaveService.TryLoad(out GameSaveData data);
+            if ((status == SaveLoadStatus.LoadedPrimary || status == SaveLoadStatus.RestoredFromBackup) && data != null)
+            {
+                GlobalWalletStore.SetSP(data.globalSP);
+                PetLoadoutSession.RestoreFromSave(data.unlockedPetIds, data.selectedPetId);
 
+                if (status == SaveLoadStatus.RestoredFromBackup)
+                    Debug.LogWarning("[MainMenu] File lưu chính bị lỗi -> đã tự động khôi phục từ bản backup 05:00!");
+            }
+            else if (status == SaveLoadStatus.BothCorrupted)
+            {
+                Debug.LogWarning("[MainMenu] Cả file lưu chính và backup đều hỏng -> tạo file lưu sạch mới!");
+                JsonSaveService.CreateCleanSave();
+            }
+        }
         private void Update()
         {
             var kb = Keyboard.current;
@@ -123,9 +141,12 @@ namespace SurvivalGame.UI
 
         private void HandleContinueClicked()
         {
-            // Khung chờ sẵn cho Bước 12.2 (JSON Save/Load)
             AudioEvents.RaiseSfx(SfxType.UiClick);
-            Debug.Log("[MainMenu] Tính năng Tiếp tục từ file lưu JSON sẽ nối hoàn chỉnh ở Bước 12.2.");
+            if (!SceneFlowManager.ContinueSavedGame())
+            {
+                Debug.LogWarning("[MainMenu] Không tìm thấy file lưu ván chơi hợp lệ!");
+                RefreshLobbyView();
+            }
         }
 
         private void HandleQuitClicked()
@@ -133,7 +154,18 @@ namespace SurvivalGame.UI
             AudioEvents.RaiseSfx(SfxType.UiClick);
             SceneFlowManager.QuitGame();
         }
+        private void SaveLobbyMetaToJson()
+        {
+            SaveLoadStatus status = JsonSaveService.TryLoad(out GameSaveData existing);
+            GameSaveData data = ((status == SaveLoadStatus.LoadedPrimary || status == SaveLoadStatus.RestoredFromBackup) && existing != null)
+                ? existing
+                : new GameSaveData { hasActiveMatch = false };
 
+            data.globalSP = GlobalWalletStore.CurrentSP;
+            data.unlockedPetIds = PetLoadoutSession.GetUnlockedPetIds();
+            data.selectedPetId = PetLoadoutSession.SelectedPetId;
+            JsonSaveService.Save(data, alsoWriteDawnBackup: false);
+        }
         // ==================== CÀI ĐẶT ÂM LƯỢNG ====================
 
         private void HandleOpenSettings()
@@ -217,6 +249,7 @@ namespace SurvivalGame.UI
             PetLoadoutSession.ClearSelectedPet();
             RefreshPetShopView();
             RefreshLobbyView();
+            SaveLobbyMetaToJson();
         }
 
         private void HandlePetRowClicked(int index)
@@ -266,6 +299,7 @@ namespace SurvivalGame.UI
 
             RefreshPetShopView();
             RefreshLobbyView();
+            SaveLobbyMetaToJson();
         }
 
         private void HandleGlobalSpChanged(int _)
@@ -294,7 +328,8 @@ namespace SurvivalGame.UI
             PetDataSO selectedPet = GetSelectedPetData();
             string selectedName = selectedPet != null ? selectedPet.displayName : string.Empty;
             Sprite selectedSprite = selectedPet != null ? selectedPet.icon : null;
-            _menuView.RenderLobbySummary(GlobalWalletStore.CurrentSP, selectedName, selectedSprite, canContinueSave: false);
+            bool hasSave = JsonSaveService.HasActiveMatchSave();
+            _menuView.RenderLobbySummary(GlobalWalletStore.CurrentSP, selectedName, selectedSprite, canContinueSave: hasSave);
         }
         private PetDataSO GetSelectedPetData()
         {

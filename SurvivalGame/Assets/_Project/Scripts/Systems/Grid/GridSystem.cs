@@ -290,5 +290,9 @@ namespace SurvivalGame.Systems.Grid
                 Gizmos.DrawCube(center, new Vector3(_cellSize * 0.95f, _cellSize * 0.95f, 0.1f));
             }
         }
+        public void ClearAllOccupiedCells()
+        {
+            _occupiedCells.Clear();
+        }
     }
 }

@@ -138,7 +138,12 @@ namespace SurvivalGame.Gameplay.Survival
             _debugTemp = Model.CurrentTemperature;
             _debugHygiene = Model.CurrentHygiene;
         }
-
+        public void RestoreSurvivalStats(float hp, float hunger, float thirst, float temperature, float hygiene)
+        {
+            if (Model == null) return;
+            Model.RestoreState(hp, hunger, thirst, temperature, hygiene);
+            SyncDebugFields();
+        }
         [ContextMenu("Test: Nhận 20 Sát thương")]
         private void TestTakeDamage()
         {

@@ -13,6 +13,16 @@ namespace SurvivalGame.Systems.Weather
         [SerializeField] private int _daysUntilNextRain = 4;
         [SerializeField] private float _rainTimer;
         public WeatherState CurrentWeather => _currentWeather;
+        public int DaysUntilNextRain => _daysUntilNextRain;
+        public float RemainingRainTime => _rainTimer;
+
+        public void RestoreState(WeatherState weather, int daysUntilNextRain, float remainingRainSeconds)
+        {
+            _currentWeather = weather;
+            _daysUntilNextRain = Mathf.Max(1, daysUntilNextRain);
+            _rainTimer = weather == WeatherState.Rain ? Mathf.Max(0.5f, remainingRainSeconds) : 0f;
+            GameEvents.RaiseWeatherChanged(_currentWeather);
+        }
         private void Awake()
         {
             ResetRainCountdown();

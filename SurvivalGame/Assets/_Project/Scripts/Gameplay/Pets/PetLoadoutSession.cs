@@ -75,5 +75,29 @@ namespace SurvivalGame.Gameplay.Pets
                 }
             }
         }
+        public static List<string> GetUnlockedPetIds()
+        {
+            EnsureLoaded();
+            return new List<string>(_unlockedIds);
+        }
+
+        public static void RestoreFromSave(List<string> unlockedIds, string selectedPetId)
+        {
+            EnsureLoaded();
+            _unlockedIds.Clear();
+            if (unlockedIds != null)
+            {
+                for (int i = 0; i < unlockedIds.Count; i++)
+                {
+                    if (!string.IsNullOrEmpty(unlockedIds[i]))
+                        _unlockedIds.Add(unlockedIds[i]);
+                }
+            }
+
+            _selectedPetId = string.IsNullOrEmpty(selectedPetId) ? string.Empty : selectedPetId;
+            PlayerPrefs.SetString(PrefUnlockedPetsKey, string.Join("|", _unlockedIds));
+            PlayerPrefs.SetString(PrefSelectedPetKey, _selectedPetId);
+            PlayerPrefs.Save();
+        }
     }
 }

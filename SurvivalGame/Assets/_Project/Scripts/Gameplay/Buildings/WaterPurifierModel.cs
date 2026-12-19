@@ -112,5 +112,12 @@ namespace SurvivalGame.Gameplay.Buildings
             OnStateChanged?.Invoke();
             return true;
         }
+        public void RestoreState(int pendingInput, int completedOutput, float currentTimer)
+        {
+            PendingInputCount = Mathf.Max(0, pendingInput);
+            CompletedOutputCount = Mathf.Clamp(completedOutput, 0, MaxQueue);
+            CurrentTimer = Mathf.Clamp(currentTimer, 0f, PurifyDuration);
+            OnStateChanged?.Invoke();
+        }
     }
 }

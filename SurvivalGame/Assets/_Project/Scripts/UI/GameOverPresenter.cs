@@ -3,8 +3,10 @@ using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Survival;
+using SurvivalGame.Systems.Save;
 using SurvivalGame.Systems.SceneFlow;
 using SurvivalGame.Systems.Time;
+
 
 namespace SurvivalGame.UI
 {
@@ -92,7 +94,7 @@ namespace SurvivalGame.UI
 
             if (_pauseView != null && _pauseView.IsOpen)
                 _pauseView.Hide();
-
+            GameSaveManager.Instance?.ClearActiveMatchAndSaveMeta();
             UnityEngine.Time.timeScale = 0f;
 
             string summary =

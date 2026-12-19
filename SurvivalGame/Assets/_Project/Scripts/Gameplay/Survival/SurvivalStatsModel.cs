@@ -142,5 +142,15 @@ namespace SurvivalGame.Gameplay.Survival
             GameEvents.RaiseTemperatureChanged(CurrentTemperature, MaxStat);
             GameEvents.RaiseHygieneChanged(CurrentHygiene, MaxStat);
         }
+        public void RestoreState(float hp, float hunger, float thirst, float temperature, float hygiene)
+        {
+            CurrentHP = Mathf.Clamp(hp, 1f, MaxStat);
+            CurrentHunger = Mathf.Clamp(hunger, 0f, MaxStat);
+            CurrentThirst = Mathf.Clamp(thirst, 0f, MaxStat);
+            CurrentTemperature = Mathf.Clamp(temperature, 0f, MaxStat);
+            CurrentHygiene = Mathf.Clamp(hygiene, 0f, MaxStat);
+            _dotTimer = 0f;
+            BroadcastAll();
+        }
     }
 }

@@ -121,5 +121,14 @@ namespace SurvivalGame.Systems.Time
             BroadcastClock();
             UpdatePhase(forceBroadcast: true);
         }
+        public void RestoreState(int day, float timeInHours)
+        {
+            _currentDay = Mathf.Max(1, day);
+            _timeInHours = Mathf.Repeat(timeInHours, 24f);
+            SyncClockFields();
+            _lastBroadcastMinute = _currentMinute;
+            BroadcastClock();
+            UpdatePhase(forceBroadcast: true);
+        }
     }
 }

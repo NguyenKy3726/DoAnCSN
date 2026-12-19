@@ -236,6 +236,28 @@ namespace SurvivalGame.Gameplay.Inventory
             GameEvents.RaiseInventoryChanged();
             return true;
         }
+        public void ClearAll(bool broadcast = false)
+        {
+            for (int i = 0; i < _slots.Length; i++)
+                _slots[i].Clear();
 
+            if (broadcast) GameEvents.RaiseInventoryChanged();
+        }
+
+        public void SetSlotDirect(int index, ItemDataSO item, int quantity, int durability)
+        {
+            if (index < 0 || index >= _slots.Length || item == null || quantity <= 0) return;
+
+            _slots[index].item = item;
+            _slots[index].quantity = quantity;
+            _slots[index].currentDurability = (item is EquipmentDataSO) ? durability : 0;
+        }
+
+        public void RestoreSelectedHotbar(int index)
+        {
+            SelectedHotbarIndex = Mathf.Clamp(index, 0, HotbarSize - 1);
+            GameEvents.RaiseInventoryChanged();
+            GameEvents.RaiseHotbarSelectionChanged(SelectedHotbarIndex);
+        }
     }
 }

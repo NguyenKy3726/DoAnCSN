@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Systems.Audio;
 using SurvivalGame.Systems.SceneFlow;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.UI
 {
@@ -117,6 +118,7 @@ namespace SurvivalGame.UI
         private void HandleReturnToMainMenu()
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
+            GameSaveManager.Instance?.SaveMatch(alsoWriteDawnBackup: false);
             SceneFlowManager.LoadMainMenu();
         }
 
