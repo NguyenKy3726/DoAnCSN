@@ -10,7 +10,8 @@ using SurvivalGame.Gameplay.Inventory;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng Presenter điều phối bảng Ba lô 24 ô (index 8..31) & Chế tạo tay không Tier 0 (phím C / Tab / nút Ba lô).
+    /// Tầng Presenter điều phối bảng Ba lô 24 ô (8..31) + đồng bộ Kéo-thả 2 chiều với Hotbar (0..7)
+    /// & Chế tạo tay không Tier 0 (phím C / Tab / nút Ba lô).
     /// </summary>
     public class BackpackPresenter : MonoBehaviour
     {
@@ -23,7 +24,7 @@ namespace SurvivalGame.UI
         private readonly List<HandcraftIconData> _handcraftBuffer = new List<HandcraftIconData>();
 
         private int _selectedRecipeIndex;
-        private int _selectedInventorySlot = -1; // -1 = chưa chọn ô nào; 8..31 = ô trong Ba lô
+        private int _selectedInventorySlot = -1; // Dùng chung cho toàn bộ 32 ô (0..31) với nút 1/2 và Thùng rác
 
         private void OnEnable()
         {
@@ -34,6 +35,8 @@ namespace SurvivalGame.UI
                 _view.OnHandcraftSlotClicked += HandleHandcraftSlotClicked;
                 _view.OnCraftOkClicked += HandleCraftOkClicked;
                 _view.OnBagSlotClicked += HandleBagSlotClicked;
+                _view.OnSlotDragDropped += HandleSlotDragDropped;
+                _view.OnTrashSlotDropped += HandleTrashSlotDropped;
                 _view.OnTrashClicked += HandleTrashClicked;
                 _view.OnSplitHalfClicked += HandleSplitHalfClicked;
             }
@@ -48,6 +51,8 @@ namespace SurvivalGame.UI
                 _view.OnHandcraftSlotClicked -= HandleHandcraftSlotClicked;
                 _view.OnCraftOkClicked -= HandleCraftOkClicked;
                 _view.OnBagSlotClicked -= HandleBagSlotClicked;
+                _view.OnSlotDragDropped -= HandleSlotDragDropped;
+                _view.OnTrashSlotDropped -= HandleTrashSlotDropped;
                 _view.OnTrashClicked -= HandleTrashClicked;
                 _view.OnSplitHalfClicked -= HandleSplitHalfClicked;
             }
@@ -104,21 +109,16 @@ namespace SurvivalGame.UI
         }
 
         /// <summary>
-        /// Khi đang chọn 1 ô trong Ba lô, click vào ô Hotbar sẽ đổi/gộp vật phẩm lên Hotbar ngay.
+        /// Ghi nhận ô đang chọn (cả Hotbar 0..7 lẫn Ba lô 8..31) để bật nút 1/2 và Thùng rác khi Ba lô đang mở.
         /// </summary>
-        public bool TrySwapWithHotbarSlot(int hotbarIndex)
+        public void SelectSlotForTools(int globalSlotIndex)
         {
-            if (_view == null || !_view.IsOpen || _selectedInventorySlot < 0)
-                return false;
+            if (_view == null || !_view.IsOpen) return;
+            if (_playerInventory == null || _playerInventory.Model == null) return;
 
-            if (_playerInventory == null || _playerInventory.Model == null)
-                return false;
-
-            _playerInventory.Model.SwapOrMergeSlots(_selectedInventorySlot, hotbarIndex);
-            _selectedInventorySlot = -1;
-            AudioEvents.RaiseSfx(SfxType.UiClick, 0.7f);
-            RefreshAll();
-            return true;
+            InventorySlot slot = _playerInventory.Model.GetSlot(globalSlotIndex);
+            _selectedInventorySlot = (slot != null && !slot.IsEmpty) ? globalSlotIndex : -1;
+            RefreshBagSlots();
         }
 
         private void HandleInventoryChanged()
@@ -149,30 +149,35 @@ namespace SurvivalGame.UI
 
         private void HandleBagSlotClicked(int bagIndex)
         {
+            int realSlotIndex = InventoryModel.HotbarSize + bagIndex;
+            SelectSlotForTools(realSlotIndex);
+            AudioEvents.RaiseSfx(SfxType.UiClick, 0.6f);
+        }
+
+        private void HandleSlotDragDropped(int fromGlobalIndex, int toGlobalIndex)
+        {
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
-            int realSlotIndex = InventoryModel.HotbarSize + bagIndex;
-            if (_selectedInventorySlot < 0)
+            if (_playerInventory.Model.SwapOrMergeSlots(fromGlobalIndex, toGlobalIndex))
             {
-                InventorySlot clicked = _playerInventory.Model.GetSlot(realSlotIndex);
-                if (clicked != null && !clicked.IsEmpty)
-                {
-                    _selectedInventorySlot = realSlotIndex;
-                    AudioEvents.RaiseSfx(SfxType.UiClick, 0.6f);
-                }
-            }
-            else if (_selectedInventorySlot == realSlotIndex)
-            {
-                _selectedInventorySlot = -1;
-            }
-            else
-            {
-                _playerInventory.Model.SwapOrMergeSlots(_selectedInventorySlot, realSlotIndex);
-                _selectedInventorySlot = -1;
+                _selectedInventorySlot = toGlobalIndex;
                 AudioEvents.RaiseSfx(SfxType.UiClick, 0.7f);
+                RefreshAll();
             }
+        }
 
-            RefreshBagSlots();
+        private void HandleTrashSlotDropped(int globalSlotIndex)
+        {
+            if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            if (_playerInventory.Model.DeleteSlot(globalSlotIndex))
+            {
+                if (_selectedInventorySlot == globalSlotIndex)
+                    _selectedInventorySlot = -1;
+
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.8f);
+                RefreshAll();
+            }
         }
 
         private void HandleTrashClicked()

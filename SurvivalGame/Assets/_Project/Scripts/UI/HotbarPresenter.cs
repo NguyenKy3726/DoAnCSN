@@ -20,6 +20,7 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnSlotClicked += HandleViewSlotClicked;
+                _view.OnSlotDragDropped += HandleSlotDragDropped;
                 _view.OnBackpackClicked += HandleBackpackClicked;
             }
         }
@@ -32,6 +33,7 @@ namespace SurvivalGame.UI
             if (_view != null)
             {
                 _view.OnSlotClicked -= HandleViewSlotClicked;
+                _view.OnSlotDragDropped -= HandleSlotDragDropped;
                 _view.OnBackpackClicked -= HandleBackpackClicked;
             }
         }
@@ -91,11 +93,21 @@ namespace SurvivalGame.UI
         {
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
-            // Nếu đang mở Ba lô và đã chọn 1 ô bên trong -> click vào ô Hotbar sẽ đổi/chuyển đồ thẳng lên Hotbar
-            if (_backpackPresenter != null && _backpackPresenter.TrySwapWithHotbarSlot(index))
-                return;
-
             _playerInventory.Model.SelectHotbarSlot(index);
+
+            // Nếu Ba lô đang mở -> đồng bộ chọn luôn ô Hotbar này để dùng nút 1/2 hoặc Thùng rác
+            _backpackPresenter?.SelectSlotForTools(index);
+        }
+
+        private void HandleSlotDragDropped(int fromGlobalIndex, int toGlobalIndex)
+        {
+            if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            if (_playerInventory.Model.SwapOrMergeSlots(fromGlobalIndex, toGlobalIndex))
+            {
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.7f);
+                _backpackPresenter?.SelectSlotForTools(toGlobalIndex);
+            }
         }
 
         private void HandleBackpackClicked()

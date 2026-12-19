@@ -19,6 +19,7 @@ namespace SurvivalGame.UI
         public int SlotCount => _slots != null ? _slots.Length : 0;
 
         public event Action<int> OnSlotClicked;
+        public event Action<int, int> OnSlotDragDropped; // (fromGlobalIndex, toGlobalIndex)
         public event Action OnBackpackClicked;
 
         private void Awake()
@@ -31,8 +32,9 @@ namespace SurvivalGame.UI
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (_slots[i] == null) continue;
-                _slots[i].SetupIndex(i);
+                _slots[i].SetupInventorySlot(localIndex: i, globalSlotIndex: i, allowDrag: true);
                 _slots[i].OnClicked += HandleSlotClicked;
+                _slots[i].OnDroppedFromSlot += HandleSlotDropped;
             }
         }
 
@@ -43,7 +45,10 @@ namespace SurvivalGame.UI
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (_slots[i] != null)
+                {
                     _slots[i].OnClicked -= HandleSlotClicked;
+                    _slots[i].OnDroppedFromSlot -= HandleSlotDropped;
+                }
             }
         }
 
@@ -73,6 +78,7 @@ namespace SurvivalGame.UI
         }
 
         private void HandleSlotClicked(int index) => OnSlotClicked?.Invoke(index);
+        private void HandleSlotDropped(int fromGlobal, int toGlobal) => OnSlotDragDropped?.Invoke(fromGlobal, toGlobal);
 
         private bool IsValidIndex(int index) => _slots != null && index >= 0 && index < _slots.Length && _slots[index] != null;
     }

@@ -14,14 +14,10 @@ namespace SurvivalGame.UI
         public bool IsSelected;
     }
 
-    /// <summary>
-    /// Tầng View của bảng Ba lô + Chế tạo tay không Tier 0 phong cách Giấy da (Ảnh 2):
-    /// - Trên trái: 2 ô Trang bị (Giáp & Giày)
-    /// - Trên phải: Danh sách icon công thức Tier 0 + mô tả nguyên liệu + nút OK
-    /// - Dưới: Lưới 24 ô Ba lô (3 hàng x 8 cột) + cột nút Thùng rác (Xóa) & 1/2 (Chia đôi).
-    /// </summary>
     public class BackpackPanelView : MonoBehaviour
     {
+        private const int BagSlotStartIndex = 8;
+
         [Header("Khung tổng")]
         [SerializeField] private GameObject _panelRoot;
 
@@ -45,6 +41,8 @@ namespace SurvivalGame.UI
         public event Action<int> OnHandcraftSlotClicked;
         public event Action OnCraftOkClicked;
         public event Action<int> OnBagSlotClicked;
+        public event Action<int, int> OnSlotDragDropped;   // (fromGlobalIndex, toGlobalIndex)
+        public event Action<int> OnTrashSlotDropped;       // globalSlotIndex kéo thẳng vào Thùng rác
         public event Action OnTrashClicked;
         public event Action OnSplitHalfClicked;
 
@@ -55,7 +53,7 @@ namespace SurvivalGame.UI
                 for (int i = 0; i < _handcraftSlots.Length; i++)
                 {
                     if (_handcraftSlots[i] == null) continue;
-                    _handcraftSlots[i].SetupIndex(i);
+                    _handcraftSlots[i].SetupInventorySlot(localIndex: i, globalSlotIndex: -1, allowDrag: false);
                     _handcraftSlots[i].OnClicked += idx => OnHandcraftSlotClicked?.Invoke(idx);
                 }
             }
@@ -65,13 +63,22 @@ namespace SurvivalGame.UI
                 for (int i = 0; i < _bagSlots.Length; i++)
                 {
                     if (_bagSlots[i] == null) continue;
-                    _bagSlots[i].SetupIndex(i);
+                    _bagSlots[i].SetupInventorySlot(localIndex: i, globalSlotIndex: BagSlotStartIndex + i, allowDrag: true);
                     _bagSlots[i].OnClicked += idx => OnBagSlotClicked?.Invoke(idx);
+                    _bagSlots[i].OnDroppedFromSlot += (fromIdx, toIdx) => OnSlotDragDropped?.Invoke(fromIdx, toIdx);
                 }
             }
 
             if (_craftOkButton != null) _craftOkButton.onClick.AddListener(() => OnCraftOkClicked?.Invoke());
-            if (_trashButton != null) _trashButton.onClick.AddListener(() => OnTrashClicked?.Invoke());
+            if (_trashButton != null)
+            {
+                _trashButton.onClick.AddListener(() => OnTrashClicked?.Invoke());
+
+                // Tự gắn vùng nhận thả trực tiếp lên nút Thùng rác (không cần sửa Inspector)
+                InventoryTrashDropZone trashDrop = _trashButton.GetComponent<InventoryTrashDropZone>()
+                                                ?? _trashButton.gameObject.AddComponent<InventoryTrashDropZone>();
+                trashDrop.OnSlotDropped += idx => OnTrashSlotDropped?.Invoke(idx);
+            }
             if (_splitHalfButton != null) _splitHalfButton.onClick.AddListener(() => OnSplitHalfClicked?.Invoke());
 
             Hide();

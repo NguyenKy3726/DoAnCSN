@@ -13,8 +13,7 @@ namespace SurvivalGame.Systems.Grid
 {
     /// <summary>
     /// Điều khiển đặt công trình bám lưới 1x1 với bóng mờ xanh/đỏ.
-    /// Tự động kích hoạt khi chọn ô Hotbar chứa BuildingKit và tiêu hao 1 kit sau khi đặt.
-    /// Đọc 100% thông số từ WorldConfigSO & BuildingDataSO (Zero-Hardcode).
+    /// Tự động bật ngay khi ô Hotbar đang chọn nhận được BuildingKit mới (kể cả vừa tháo dỡ hút vào ô trống).
     /// </summary>
     public class BuildingPlacementController : MonoBehaviour
     {
@@ -29,8 +28,8 @@ namespace SurvivalGame.Systems.Grid
 
         [Header("Bóng mờ hiển thị (Ghost Preview)")]
         [SerializeField] private SpriteRenderer _ghostRenderer;
-        [SerializeField] private Color _validColor = new Color(0.2f, 1f, 0.2f, 0.5f);   // Xanh: đặt được
-        [SerializeField] private Color _invalidColor = new Color(1f, 0.2f, 0.2f, 0.5f); // Đỏ: bị chặn
+        [SerializeField] private Color _validColor = new Color(0.2f, 1f, 0.2f, 0.5f);
+        [SerializeField] private Color _invalidColor = new Color(1f, 0.2f, 0.2f, 0.5f);
 
         [Header("Công trình đang chọn để xây (Tự đồng bộ từ Hotbar hoặc kéo test tay)")]
         [SerializeField] private BuildingDataSO _selectedData;
@@ -39,11 +38,14 @@ namespace SurvivalGame.Systems.Grid
         private bool _usingInventoryKit;
         private int _activeKitSlotIndex = -1;
         private ItemDataSO _activeKitItem;
+        private ItemDataSO _lastObservedSelectedItem;
+        private bool _manuallyCancelledCurrentKit;
         private Vector2Int _currentCell;
         private bool _canPlaceCurrentCell;
 
         public bool IsBuildModeActive => _isBuildMode;
         public int LastBuildModeChangedFrame { get; private set; } = -1;
+        public int LastBuildPlacedFrame { get; private set; } = -1;
 
         private void Awake()
         {
@@ -81,6 +83,8 @@ namespace SurvivalGame.Systems.Grid
 
         private void Update()
         {
+            if (UnityEngine.Time.timeScale <= 0f) return;
+
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             if (keyboard == null || mouse == null) return;
@@ -90,10 +94,12 @@ namespace SurvivalGame.Systems.Grid
             {
                 if (_isBuildMode)
                 {
+                    _manuallyCancelledCurrentKit = true;
                     SetBuildMode(false);
                 }
                 else
                 {
+                    _manuallyCancelledCurrentKit = false;
                     SyncFromSelectedHotbarSlot();
                     if (!_isBuildMode && _selectedData != null)
                         SetBuildMode(true);
@@ -103,16 +109,17 @@ namespace SurvivalGame.Systems.Grid
 
             if (!_isBuildMode) return;
 
-            // Nhấn ESC hoặc Chuột phải để thoát chế độ xây
+            // Nhấn ESC hoặc Chuột phải để tạm ẩn chế độ xây
             if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
             {
+                _manuallyCancelledCurrentKit = true;
                 SetBuildMode(false);
                 return;
             }
 
             UpdateGhostPreview(mouse);
 
-            // Chặn đặt nhầm khi chuột đang bấm trên nút UI
+            // Chặn đặt nhầm khi chuột đang thao tác trên UI (Hotbar, Ba lô...)
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
@@ -122,14 +129,12 @@ namespace SurvivalGame.Systems.Grid
             }
         }
 
-        /// <summary>
-        /// Cho phép chọn công trình cần xây trực tiếp bằng BuildingDataSO (giữ tương thích cũ).
-        /// </summary>
         public void SelectBuildingToPlace(BuildingDataSO data)
         {
             _usingInventoryKit = false;
             _activeKitSlotIndex = -1;
             _activeKitItem = null;
+            _manuallyCancelledCurrentKit = false;
             _selectedData = data;
             SetBuildMode(data != null);
         }
@@ -160,12 +165,27 @@ namespace SurvivalGame.Systems.Grid
 
         private void HandleHotbarSelectionChanged(int _)
         {
+            _manuallyCancelledCurrentKit = false;
             SyncFromSelectedHotbarSlot();
         }
 
         private void HandleInventoryChanged()
         {
-            if (_usingInventoryKit || _isBuildMode)
+            if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            InventorySlot slot = _playerInventory.Model.SelectedSlot;
+            ItemDataSO currentItem = (slot != null && !slot.IsEmpty) ? slot.item : null;
+
+            // Nếu vật phẩm trong ô đang chọn vừa đổi (VD: từ Trống -> Campfire vừa thu hồi, hoặc kéo thả sang ô khác)
+            if (currentItem != _lastObservedSelectedItem)
+            {
+                _manuallyCancelledCurrentKit = false;
+                SyncFromSelectedHotbarSlot();
+                return;
+            }
+
+            // Nếu vẫn là cùng BuildingKit và người chơi chưa chủ động hủy -> giữ đồng bộ
+            if (!_manuallyCancelledCurrentKit && (_usingInventoryKit || _isBuildMode))
             {
                 SyncFromSelectedHotbarSlot();
             }
@@ -177,16 +197,20 @@ namespace SurvivalGame.Systems.Grid
 
             InventoryModel inv = _playerInventory.Model;
             InventorySlot slot = inv.SelectedSlot;
+            ItemDataSO currentItem = (slot != null && !slot.IsEmpty) ? slot.item : null;
+            _lastObservedSelectedItem = currentItem;
 
-            if (slot != null && !slot.IsEmpty &&
-                slot.item.category == ItemCategory.BuildingKit &&
-                slot.item.buildingToPlace != null)
+            if (currentItem != null &&
+                currentItem.category == ItemCategory.BuildingKit &&
+                currentItem.buildingToPlace != null)
             {
                 _usingInventoryKit = true;
                 _activeKitSlotIndex = inv.SelectedHotbarIndex;
-                _activeKitItem = slot.item;
-                _selectedData = slot.item.buildingToPlace;
-                SetBuildMode(true);
+                _activeKitItem = currentItem;
+                _selectedData = currentItem.buildingToPlace;
+
+                if (!_manuallyCancelledCurrentKit)
+                    SetBuildMode(true);
             }
             else if (_usingInventoryKit)
             {
@@ -210,20 +234,16 @@ namespace SurvivalGame.Systems.Grid
             Vector3 snappedCenter = _gridSystem.CellToWorldCenter(_currentCell);
             _ghostRenderer.transform.position = snappedCenter;
 
-            // 1. Kiểm tra tầm tay xây dựng từ WorldConfigSO
             float maxRange = _worldConfig != null ? _worldConfig.maxBuildRange : 1f;
             bool inRange = _playerTransform == null ||
                            Vector2.Distance(_playerTransform.position, snappedCenter) <= maxRange + 0.55f;
 
-            // 2. Kiểm tra đủ điểm trần phòng thủ
             bool hasCap = _selectedData.defenseCapCost <= 0 ||
                           DefenseCapManager.Instance == null ||
                           DefenseCapManager.Instance.Model.CanAffordNew(_selectedData.defenseCapCost);
 
-            // 3. Kiểm tra ô trống (bỏ qua bản thân Player để cho phép đặt ngay chỗ đứng)
             bool cellAvailable = _gridSystem.CanPlaceAt(_currentCell, checkPhysicsObstacles: true, ignorePlayer: true);
 
-            // 4. Nếu là công trình CỨNG và Player đang đứng trùng ô -> xác nhận có ô an toàn để đẩy Player ra
             bool pushSafe = true;
             bool playerCanPassThrough = _selectedData.zombiePassThrough || _selectedData.autoOpenForPlayer;
             if (cellAvailable && !playerCanPassThrough && _playerTransform != null)
@@ -239,12 +259,10 @@ namespace SurvivalGame.Systems.Grid
             _ghostRenderer.color = _canPlaceCurrentCell ? _validColor : _invalidColor;
         }
 
-
         private void TryPlaceSelectedBuilding()
         {
             if (_buildingFactory == null || _selectedData == null) return;
 
-            // Nếu đang xây bằng BuildingKit trong túi thì xác nhận còn hàng trước khi đặt
             if (_usingInventoryKit && _playerInventory != null && _playerInventory.Model != null)
             {
                 InventorySlot slot = _playerInventory.Model.GetSlot(_activeKitSlotIndex);
@@ -258,6 +276,8 @@ namespace SurvivalGame.Systems.Grid
             BaseBuilding placed = _buildingFactory.CreateBuilding(_selectedData, _currentCell, hpRatio: 1f);
             if (placed != null)
             {
+                // Ghi nhận đúng frame đặt thành công để CombatSwing chờ nhả chuột trái mới cho đánh
+                LastBuildPlacedFrame = UnityEngine.Time.frameCount;
                 AudioEvents.RaiseSfx(SfxType.BuildPlace);
 
                 if (_usingInventoryKit && _playerInventory != null && _playerInventory.Model != null)

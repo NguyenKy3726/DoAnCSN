@@ -12,7 +12,7 @@ namespace SurvivalGame.Gameplay.Player
 {
     /// <summary>
     /// Xử lý thao tác Chuột trái đơn mục tiêu (Đánh, Chặt/Đào, Sửa bằng Cờ lê, Tháo dỡ bằng Búa).
-    /// Tự động đồng bộ công cụ cầm tay theo ô Hotbar (1-8) từ PlayerInventoryController.
+    /// Chống tự động vung tay gõ nhầm sau khi đặt công trình hoặc đang kéo-thả vật phẩm UI.
     /// </summary>
     public class CombatSwing : MonoBehaviour
     {
@@ -22,12 +22,14 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private PlayerInventoryController _playerInventory;
         [SerializeField] private PlayerController _playerController;
         [SerializeField] private BuildingPlacementController _placementController;
-        [SerializeField] private EquipmentDataSO _equippedTool; // Tự đồng bộ theo Hotbar (Trống = Tay không)
+        [SerializeField] private EquipmentDataSO _equippedTool;
         [SerializeField] private Transform _rightHand;
 
         private float _cooldownTimer;
         private Vector3 _rightHandRestPos;
         private Coroutine _swingAnimRoutine;
+        private bool _waitForLeftMouseRelease;
+        private bool _leftPressStartedOnUI;
 
         public EquipmentDataSO EquippedTool => _equippedTool;
 
@@ -71,19 +73,49 @@ namespace SurvivalGame.Gameplay.Player
             if (_cooldownTimer > 0f)
                 _cooldownTimer -= Time.deltaTime;
 
-            // Không vung tay khi đang bị choáng hoặc đang bị khóa (VD: đang ở trong Nhà vệ sinh)
+            if (Time.timeScale <= 0f) return;
+
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+
+            // Theo dõi xem cú nhấn chuột trái có bắt đầu từ UI (VD: đang kéo-thả ô đồ) hay không
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                _leftPressStartedOnUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            }
+            if (!mouse.leftButton.isPressed)
+            {
+                _leftPressStartedOnUI = false;
+            }
+
+            // Chặn tuyệt đối khi đang Build Mode hoặc vừa đặt công trình / vừa thoát Build Mode trong cùng frame
+            if (_placementController != null &&
+                (_placementController.IsBuildModeActive ||
+                 _placementController.LastBuildModeChangedFrame == Time.frameCount ||
+                 _placementController.LastBuildPlacedFrame == Time.frameCount))
+            {
+                if (mouse.leftButton.isPressed)
+                    _waitForLeftMouseRelease = true;
+                return;
+            }
+
+            // Chờ người chơi nhả hẳn chuột trái sau khi đặt nhà mới cho phép vung tay ở cú click tiếp theo
+            if (_waitForLeftMouseRelease)
+            {
+                if (!mouse.leftButton.isPressed)
+                    _waitForLeftMouseRelease = false;
+                return;
+            }
+
+            if (_leftPressStartedOnUI)
+                return;
+
             if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
                 return;
 
-            // Không vung tay khi đang ở chế độ đặt công trình (BuildingKit)
-            if (_placementController != null && _placementController.IsBuildModeActive)
+            if (!mouse.leftButton.isPressed || _cooldownTimer > 0f)
                 return;
 
-            var mouse = Mouse.current;
-            if (mouse == null || !mouse.leftButton.isPressed || _cooldownTimer > 0f)
-                return;
-
-            // Không vung tay khi đang bấm chuột trên UI (UpgradePanel, Hotbar...)
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
@@ -158,7 +190,6 @@ namespace SurvivalGame.Gameplay.Player
                 var info = new DamageInfo(baseStr + toolBonus, toolType, gameObject, true, hitPoint);
                 target.TakeDamage(info);
 
-                // Trừ 1 độ bền nếu đang cầm công cụ/vũ khí
                 if (_equippedTool != null && _playerInventory != null && _playerInventory.Model != null)
                 {
                     _playerInventory.Model.DamageSelectedTool(1);
@@ -190,7 +221,6 @@ namespace SurvivalGame.Gameplay.Player
             }
             else
             {
-                // Tháo dỡ bằng tay/Rìu/Cuốc không hao độ bền theo luật D-14
                 float pointsPerHit = _worldConfig != null ? _worldConfig.dismantlePointsPerHit : 40f;
                 dismantlable.ApplyDismantleHit(pointsPerHit, isHammer: false);
             }
