@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 986b351bcecb2074d85d7b930e822273, type: 3}
+  m_Name: Resource_MagicRed
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ResourceNodeDataSO
+  nodeId: node_magic_red
+  displayName: "\u0110\xE1 Ma Ph\xE1p \u0110\u1ECF"
+  resourceType: 7
+  maxHP: 1020
+  preferredTool: 2
+  isWaterPool: 0
+  respawnAfterRain: 1
+  primaryDropItem: {fileID: 11400000, guid: e5f3526fb78ea2442a509cc04b8007ab, type: 2}
+  primaryDropAmount: 2
+  bonusDropItem: {fileID: 0}
+  bonusDropChance: 0

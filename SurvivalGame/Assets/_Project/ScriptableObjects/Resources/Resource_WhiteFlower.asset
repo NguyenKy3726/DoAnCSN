@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 986b351bcecb2074d85d7b930e822273, type: 3}
+  m_Name: Resource_WhiteFlower
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ResourceNodeDataSO
+  nodeId: node_flower
+  displayName: "Hoa tr\u1EAFng"
+  resourceType: 9
+  maxHP: 20
+  preferredTool: 0
+  isWaterPool: 0
+  respawnAfterRain: 1
+  primaryDropItem: {fileID: 11400000, guid: 6315c5282e7e158428053036726a039c, type: 2}
+  primaryDropAmount: 1
+  bonusDropItem: {fileID: 0}
+  bonusDropChance: 0

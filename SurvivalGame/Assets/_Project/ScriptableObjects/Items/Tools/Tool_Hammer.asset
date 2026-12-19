@@ -29,7 +29,7 @@ MonoBehaviour:
   tier: 1
   powerOrDefense: 0
   moveSpeedBonus: 0
-  maxDurability: 100
+  maxDurability: 120
   cooldown: 0.5
   canRepairAtAnvil: 0
   equippedVisualSprite: {fileID: 0}

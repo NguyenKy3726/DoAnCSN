@@ -26,10 +26,10 @@ MonoBehaviour:
   buildingToPlace: {fileID: 0}
   slotType: 0
   toolType: 2
-  tier: 2
+  tier: 3
   powerOrDefense: 40
   moveSpeedBonus: 0
-  maxDurability: 140
-  cooldown: 0.45
+  maxDurability: 150
+  cooldown: 0.5
   canRepairAtAnvil: 1
   equippedVisualSprite: {fileID: 0}

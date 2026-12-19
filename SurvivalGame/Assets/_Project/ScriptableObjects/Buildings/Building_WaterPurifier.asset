@@ -16,11 +16,11 @@ MonoBehaviour:
   displayName: "M\xE1y l\u1ECDc n\u01B0\u1EDBc"
   category: 0
   tier: 1
-  icon: {fileID: 21300000, guid: 0fdd996eaa1cf1f40bb768efd0c6701e, type: 3}
+  icon: {fileID: 21300000, guid: 03ec1e73513fd3941bf0461075452dfd, type: 3}
   prefab: {fileID: 9004540133634123473, guid: 21702e608beffff4bbbcde1f3233ea61, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1
-  maxHP: 220
+  maxHP: 150
   defenseCapCost: 0
   defenseCapBonus: 0
   countsAsBoundary: 1

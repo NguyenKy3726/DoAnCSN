@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 986b351bcecb2074d85d7b930e822273, type: 3}
+  m_Name: Resource_MagicYellow
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ResourceNodeDataSO
+  nodeId: node_magic_yellow
+  displayName: "\u0110\xE1 Ma Ph\xE1p V\xE0ng"
+  resourceType: 7
+  maxHP: 1020
+  preferredTool: 2
+  isWaterPool: 0
+  respawnAfterRain: 1
+  primaryDropItem: {fileID: 11400000, guid: f4603aa9750b0b24ea23e0ae8b9fe9d8, type: 2}
+  primaryDropAmount: 2
+  bonusDropItem: {fileID: 0}
+  bonusDropChance: 0

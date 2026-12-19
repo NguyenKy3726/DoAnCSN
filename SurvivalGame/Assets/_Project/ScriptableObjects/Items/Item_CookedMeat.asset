@@ -19,8 +19,8 @@ MonoBehaviour:
   maxStack: 99
   description: "Th\u1EE9c \u0103n ch\xEDn an to\xE0n, h\u1ED3i nhi\u1EC1u \u0110\xF3i
     v\xE0 HP."
-  hpRestore: 15
-  hungerRestore: 45
+  hpRestore: 10
+  hungerRestore: 30
   thirstRestore: 0
   hygieneChange: 7.5
   causesRawFoodPenalty: 0

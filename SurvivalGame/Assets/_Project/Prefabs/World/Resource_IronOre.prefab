@@ -81,7 +81,7 @@ SpriteRenderer:
   m_SortingLayerID: -1252248263
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: eea2905ebee49834585f6455452572e9, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5e523e917747c484083d3d2964ea8c08, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -127,7 +127,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.42
+  m_Radius: 0.44
 --- !u!114 &4627264092096492687
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -140,7 +140,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d551a7c5eb4232a4598bffa7674b9d9b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Resources.ResourceNode
-  _nodeData: {fileID: 11400000, guid: 069a3341e6c2625459b89e0ae50cb7c8, type: 2}
+  _nodeData: {fileID: 11400000, guid: 560a3904b1e6ee742bbe41ad7ec9abe5, type: 2}
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _itemDropPrefab: {fileID: 7834258231409627523, guid: 5893510ad8493e74285c1e1dc01fca5a, type: 3}
   _visualTransform: {fileID: 2871986438945667830}

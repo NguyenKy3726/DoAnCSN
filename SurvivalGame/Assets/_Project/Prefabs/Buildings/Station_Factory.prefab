@@ -81,7 +81,7 @@ SpriteRenderer:
   m_SortingLayerID: -1252248263
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: fdf89ae487cd24c409dfd33b8dfa29e1, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f7fcbfe8945971c44bce29a8bb42e626, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -136,7 +136,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.9, y: 0.9}
+  m_Size: {x: 0.92, y: 0.92}
   m_EdgeRadius: 0
 --- !u!114 &7346886211665740374
 MonoBehaviour:
@@ -150,7 +150,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2df150d636fdd564294fdc71c94039af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Buildings.CraftingStationBuilding
-  _data: {fileID: 11400000, guid: 65ed53a302816734cb9a03c3db114ea8, type: 2}
+  _data: {fileID: 11400000, guid: f249abf83a7459d438d258c09e32fe5b, type: 2}
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0
   _maxHp: 0

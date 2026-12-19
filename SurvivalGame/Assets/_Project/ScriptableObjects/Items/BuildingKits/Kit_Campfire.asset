@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_campfire
   displayName: "L\u1EEDa tr\u1EA1i"
   category: 6
-  icon: {fileID: 21300000, guid: 0e88a4c9b09c1da47ae6637ce2d087f6, type: 3}
+  icon: {fileID: 21300000, guid: c0b7e1daf44b1f849b9c83c092b1bcea, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
     L\u1EEDa tr\u1EA1i."

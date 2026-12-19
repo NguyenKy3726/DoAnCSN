@@ -47,8 +47,8 @@ MonoBehaviour:
   m_ComponentVersion: 2
   m_LightType: 3
   m_BlendStyleIndex: 0
-  m_FalloffIntensity: 0.6
-  m_Color: {r: 1, g: 0.62, b: 0.22, a: 1}
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 0.64, b: 0.22, a: 1}
   m_Intensity: 1.25
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
@@ -72,8 +72,8 @@ MonoBehaviour:
     m_Extent: {x: 0, y: 0, z: 0}
   m_PointLightInnerAngle: 360
   m_PointLightOuterAngle: 360
-  m_PointLightInnerRadius: 1.225
-  m_PointLightOuterRadius: 3.5
+  m_PointLightInnerRadius: 1.75
+  m_PointLightOuterRadius: 5
   m_ShapeLightParametricSides: 5
   m_ShapeLightParametricAngleOffset: 0
   m_ShapeLightParametricRadius: 1
@@ -166,7 +166,7 @@ SpriteRenderer:
   m_SortingLayerID: -1252248263
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 0e88a4c9b09c1da47ae6637ce2d087f6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c0b7e1daf44b1f849b9c83c092b1bcea, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -221,7 +221,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.8, y: 0.8}
+  m_Size: {x: 0.92, y: 0.92}
   m_EdgeRadius: 0
 --- !u!114 &2403107164767555628
 MonoBehaviour:

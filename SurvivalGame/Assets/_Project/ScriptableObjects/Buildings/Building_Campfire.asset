@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "L\u1EEDa tr\u1EA1i"
   category: 0
   tier: 1
-  icon: {fileID: 21300000, guid: 0e88a4c9b09c1da47ae6637ce2d087f6, type: 3}
+  icon: {fileID: 21300000, guid: c0b7e1daf44b1f849b9c83c092b1bcea, type: 3}
   prefab: {fileID: 6609916059965434509, guid: 1d98d69ff175650428bfb7bd38ffc254, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 0
@@ -27,7 +27,7 @@ MonoBehaviour:
   zombiePassThrough: 1
   autoOpenForPlayer: 0
   doorOpenRadius: 1.6
-  hammerHitsRequired: 2
+  hammerHitsRequired: 4
   attackDamage: 0
   attackRange: 0
   aoeRadius: 0
@@ -38,7 +38,7 @@ MonoBehaviour:
   auraEffectValue: 0
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
-  heatRadius: 3.5
+  heatRadius: 5
   hygieneRestoreAmount: 150
   utilityCooldownSeconds: 3
   purifierInputItem: {fileID: 0}

@@ -27,9 +27,9 @@ MonoBehaviour:
   slotType: 0
   toolType: 4
   tier: 1
-  powerOrDefense: 25
+  powerOrDefense: 20
   moveSpeedBonus: 0
-  maxDurability: 90
+  maxDurability: 80
   cooldown: 0.5
   canRepairAtAnvil: 1
   equippedVisualSprite: {fileID: 0}

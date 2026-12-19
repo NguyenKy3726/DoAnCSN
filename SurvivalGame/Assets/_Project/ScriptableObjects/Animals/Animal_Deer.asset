@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e568ac1a0e7ad49b910476c8397fb6, type: 3}
+  m_Name: Animal_Deer
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.AnimalDataSO
+  animalId: animal_deer
+  displayName: "H\u01B0\u01A1u"
+  temperament: 1
+  icon: {fileID: 21300000, guid: 7809b903ab2068246bc0739872141efd, type: 3}
+  maxHP: 100
+  walkSpeed: 1.8
+  runSpeed: 3.8
+  attackDamage: 10
+  attackRange: 1.1
+  attackCooldown: 1.2
+  wanderRadius: 4
+  wanderInterval: 3.5
+  detectRange: 5.5
+  maxChaseRange: 10
+  fleeDuration: 4
+  meatDropItem: {fileID: 11400000, guid: 2f80b2a65381a6546a516a450354d044, type: 2}
+  meatDropAmount: 2
+  leatherDropItem: {fileID: 11400000, guid: 1199f913c5d106f47a1d66e18326398d, type: 2}
+  leatherDropAmount: 1
+  boneDropItem: {fileID: 11400000, guid: ecb09e135065b7d48b4b19110e39af51, type: 2}
+  boneDropAmount: 2

@@ -27,7 +27,7 @@ MonoBehaviour:
   slotType: 0
   toolType: 2
   tier: 1
-  powerOrDefense: 20
+  powerOrDefense: 15
   moveSpeedBonus: 0
   maxDurability: 80
   cooldown: 0.5

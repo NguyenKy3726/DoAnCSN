@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c91bb84d2e9b75e409c71c293d6560b3, type: 3}
   m_Name: Kit_WoodTrap
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
-  itemId: kit_wood_trap
-  displayName: "B\u1ED9 x\xE2y B\u1EABy"
+  itemId: kit_trap_wood
+  displayName: "B\u1EABy G\u1ED7"
   category: 6
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 046c2abd4886ced4c8c4bc68aec61e46, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
-    Wood Trap."
+    B\u1EABy G\u1ED7."
   hpRestore: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
-  buildingToPlace: {fileID: 11400000, guid: a7af875ee92477d46a759965250a24e3, type: 2}
+  buildingToPlace: {fileID: 11400000, guid: e7a52c6f8b33d8842a146672e1be84ac, type: 2}

@@ -22,7 +22,8 @@ namespace SurvivalGame.Core
         Diamond,
         MagicStone,
         Water,
-        Plant
+        Plant,
+        Coal
     }
 
     public enum TimePhase

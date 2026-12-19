@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: Kit_TeslaTower_T1
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
   itemId: kit_tesla_t1
-  displayName: "B\u1ED9 x\xE2y Th\xE1p \u0110i\u1EC7n (T1)"
+  displayName: "Th\xE1p \u0110i\u1EC7n (T1)"
   category: 6
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 13d6c2185e211074a8b168a41c518e2d, type: 3}
   maxStack: 1
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
-    Wood Tesla Tower."
+    Th\xE1p \u0110i\u1EC7n (T1)."
   hpRestore: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
-  buildingToPlace: {fileID: 11400000, guid: ded149e8d40572743942e4b9637d56e9, type: 2}
+  buildingToPlace: {fileID: 11400000, guid: 157c3ec80fdaffd40a9ff4c46f03a814, type: 2}
