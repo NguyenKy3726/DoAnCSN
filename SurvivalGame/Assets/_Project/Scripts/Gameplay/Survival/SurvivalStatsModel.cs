@@ -8,8 +8,10 @@ namespace SurvivalGame.Gameplay.Survival
     {
         private readonly WorldConfigSO _config;
         private float _dotTimer;
+        private float _bonusMaxHP;
 
         public float MaxStat => _config != null ? _config.maxSurvivalStat : 150f;
+        public float MaxHP => MaxStat + _bonusMaxHP;
 
         public float CurrentHP { get; private set; }
         public float CurrentHunger { get; private set; }
@@ -26,13 +28,40 @@ namespace SurvivalGame.Gameplay.Survival
 
         public void ResetToFull()
         {
-            CurrentHP = MaxStat;
+            _bonusMaxHP = 0f;
+            CurrentHP = MaxHP;
             CurrentHunger = MaxStat;
             CurrentThirst = MaxStat;
             CurrentTemperature = MaxStat;
             CurrentHygiene = 0f; // Khởi tạo 0/150 theo thiết kế (FS-07)
             _dotTimer = 0f;
             BroadcastAll();
+        }
+
+        /// <summary>
+        /// Cập nhật thưởng Max HP từ Áo giáp đang mặc (FS-07 / FS-29).
+        /// Khi mặc giáp mới tăng trần Max HP (giữ nguyên HP hoặc cộng thêm phần chênh tùy cấu hình), tháo giáp clamp về Max HP mới.
+        /// </summary>
+        public void SetBonusMaxHP(float bonusMaxHP)
+        {
+            float clampedBonus = Mathf.Max(0f, bonusMaxHP);
+            if (Mathf.Approximately(_bonusMaxHP, clampedBonus)) return;
+
+            float prevMax = MaxHP;
+            _bonusMaxHP = clampedBonus;
+            float newMax = MaxHP;
+
+            // Khi mặc giáp mới -> cộng thêm phần Max HP tăng lên để người chơi thấy hiệu quả ngay, tháo giáp thì clamp lại
+            if (newMax > prevMax && !IsDead)
+            {
+                CurrentHP = Mathf.Min(newMax, CurrentHP + (newMax - prevMax));
+            }
+            else
+            {
+                CurrentHP = Mathf.Clamp(CurrentHP, 0f, newMax);
+            }
+
+            GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
         }
 
         public void Tick(
@@ -48,9 +77,8 @@ namespace SurvivalGame.Gameplay.Survival
 
             ModifyHunger(-hungerDrainPerSec * deltaTime);
             ModifyThirst(-thirstDrainPerSec * deltaTime);
-            ModifyHygiene(hygieneIncreasePerSec * deltaTime); // Tăng dần từ 0 -> 150
+            ModifyHygiene(hygieneIncreasePerSec * deltaTime);
 
-            // Ràng buộc loại trừ Hồi nhiệt vs Tụt nhiệt (D-17)
             if (isNearHeatSource)
             {
                 ModifyTemperature(tempChangePerSec * deltaTime);
@@ -60,7 +88,6 @@ namespace SurvivalGame.Gameplay.Survival
                 ModifyTemperature(-tempChangePerSec * deltaTime);
             }
 
-            // Đếm số thanh chạm ngưỡng nguy hiểm để cộng dồn DoT (5% MaxHP / 2s mỗi thanh)
             int criticalCount = 0;
             if (CurrentHunger <= 0f) criticalCount++;
             if (CurrentThirst <= 0f) criticalCount++;
@@ -74,7 +101,7 @@ namespace SurvivalGame.Gameplay.Survival
                 {
                     _dotTimer -= 2f;
                     float dotPercent = _config != null ? _config.starvationDotPercentPerSec : 0.05f;
-                    TakeDamage(MaxStat * dotPercent * criticalCount);
+                    TakeDamage(MaxHP * dotPercent * criticalCount);
                 }
             }
             else
@@ -87,8 +114,8 @@ namespace SurvivalGame.Gameplay.Survival
         {
             if (IsDead || amount <= 0f) return;
 
-            CurrentHP = Mathf.Clamp(CurrentHP - amount, 0f, MaxStat);
-            GameEvents.RaiseHealthChanged(CurrentHP, MaxStat);
+            CurrentHP = Mathf.Clamp(CurrentHP - amount, 0f, MaxHP);
+            GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
 
             if (IsDead)
             {
@@ -100,8 +127,8 @@ namespace SurvivalGame.Gameplay.Survival
         {
             if (IsDead || amount <= 0f) return;
 
-            CurrentHP = Mathf.Clamp(CurrentHP + amount, 0f, MaxStat);
-            GameEvents.RaiseHealthChanged(CurrentHP, MaxStat);
+            CurrentHP = Mathf.Clamp(CurrentHP + amount, 0f, MaxHP);
+            GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
         }
 
         public void ModifyHunger(float delta)
@@ -136,15 +163,16 @@ namespace SurvivalGame.Gameplay.Survival
 
         public void BroadcastAll()
         {
-            GameEvents.RaiseHealthChanged(CurrentHP, MaxStat);
+            GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
             GameEvents.RaiseHungerChanged(CurrentHunger, MaxStat);
             GameEvents.RaiseThirstChanged(CurrentThirst, MaxStat);
             GameEvents.RaiseTemperatureChanged(CurrentTemperature, MaxStat);
             GameEvents.RaiseHygieneChanged(CurrentHygiene, MaxStat);
         }
+
         public void RestoreState(float hp, float hunger, float thirst, float temperature, float hygiene)
         {
-            CurrentHP = Mathf.Clamp(hp, 1f, MaxStat);
+            CurrentHP = Mathf.Clamp(hp, 1f, MaxHP);
             CurrentHunger = Mathf.Clamp(hunger, 0f, MaxStat);
             CurrentThirst = Mathf.Clamp(thirst, 0f, MaxStat);
             CurrentTemperature = Mathf.Clamp(temperature, 0f, MaxStat);

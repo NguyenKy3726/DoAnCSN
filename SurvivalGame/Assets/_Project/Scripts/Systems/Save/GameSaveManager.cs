@@ -19,7 +19,7 @@ namespace SurvivalGame.Systems.Save
     /// Điều phối Save / Load JSON trong Scene 02_Gameplay:
     /// - Auto-save kèm bản backup mỗi mốc 05:00 (GameEvents.OnDawnReached).
     /// - Lưu tay từ Menu Pause & tự lưu khi còn sống thoát ứng dụng.
-    /// - Khôi phục toàn bộ Ngày/Giờ, Thời tiết, Player, Túi 32 ô, Ví SP, Pet và Công trình trên GridSystem.
+    /// - Khôi phục toàn bộ Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet và Công trình (kể cả Sapling).
     /// </summary>
     [DefaultExecutionOrder(50)]
     public class GameSaveManager : MonoBehaviour
@@ -80,7 +80,6 @@ namespace SurvivalGame.Systems.Save
 
         private void OnApplicationQuit()
         {
-            // Còn sống khi thoát game -> lưu tiến trình ván hiện tại (AC-073)
             if (!_isGameOver && _playerSurvival != null && _playerSurvival.CurrentHP > 0f)
             {
                 SaveMatch(alsoWriteDawnBackup: false);
@@ -98,8 +97,6 @@ namespace SurvivalGame.Systems.Save
         {
             _isGameOver = true;
         }
-
-        // ==================== LƯU TRẠNG THÁI VÁN ĐẤU ====================
 
         public bool SaveMatch(bool alsoWriteDawnBackup)
         {
@@ -122,9 +119,6 @@ namespace SurvivalGame.Systems.Save
             return ok;
         }
 
-        /// <summary>
-        /// Gọi khi Game Over: xóa tiến trình ván đã thua nhưng lưu vĩnh viễn số dư SP mới & Pet đã mở khóa.
-        /// </summary>
         public void ClearActiveMatchAndSaveMeta()
         {
             _isGameOver = true;
@@ -187,9 +181,30 @@ namespace SurvivalGame.Systems.Save
                         currentDurability = slot.currentDurability
                     });
                 }
+
+                if (!inv.ArmorSlot.IsEmpty && !string.IsNullOrEmpty(inv.ArmorSlot.item.itemId))
+                {
+                    m.equippedArmor = new SlotSaveData
+                    {
+                        slotIndex = InventoryModel.ArmorSlotIndex,
+                        itemId = inv.ArmorSlot.item.itemId,
+                        quantity = 1,
+                        currentDurability = inv.ArmorSlot.currentDurability
+                    };
+                }
+
+                if (!inv.ShoesSlot.IsEmpty && !string.IsNullOrEmpty(inv.ShoesSlot.item.itemId))
+                {
+                    m.equippedShoes = new SlotSaveData
+                    {
+                        slotIndex = InventoryModel.ShoesSlotIndex,
+                        itemId = inv.ShoesSlot.item.itemId,
+                        quantity = 1,
+                        currentDurability = inv.ShoesSlot.currentDurability
+                    };
+                }
             }
 
-            // Lưu toàn bộ công trình đang tồn tại trong Scene (cả công trình xây bằng Factory lẫn đặt sẵn)
             BaseBuilding[] allBuildings = FindObjectsByType<BaseBuilding>(FindObjectsSortMode.None);
             HashSet<Vector2Int> savedCells = new HashSet<Vector2Int>();
 
@@ -219,14 +234,16 @@ namespace SurvivalGame.Systems.Save
                     bd.purifierCompletedOutput = purifier.Model.CompletedOutputCount;
                     bd.purifierTimer = purifier.Model.CurrentTimer;
                 }
+                else if (b is SaplingBuilding sapling)
+                {
+                    bd.saplingDaysGrown = sapling.DaysGrown;
+                }
 
                 m.buildings.Add(bd);
             }
 
             return m;
         }
-
-        // ==================== KHÔI PHỤC TRẠNG THÁI VÁN ĐẤU ====================
 
         public bool LoadSavedMatchIntoScene()
         {
@@ -246,23 +263,7 @@ namespace SurvivalGame.Systems.Save
             _timeManager?.RestoreState(m.currentDay, m.timeInHours);
             _weatherManager?.RestoreState(m.weatherState, m.daysUntilNextRain, m.remainingRainSeconds);
 
-            // 2. Khôi phục vị trí & 5 chỉ số Player
-            if (_playerSurvival != null)
-            {
-                Vector3 pos = new Vector3(m.playerX, m.playerY, 0f);
-                _playerSurvival.transform.position = pos;
-                Rigidbody2D rb = _playerSurvival.GetComponent<Rigidbody2D>();
-                if (rb != null)
-                {
-                    rb.position = new Vector2(m.playerX, m.playerY);
-                    rb.linearVelocity = Vector2.zero;
-                }
-
-                _playerSurvival.RestoreSurvivalStats(
-                    m.currentHP, m.currentHunger, m.currentThirst, m.currentTemperature, m.currentHygiene);
-            }
-
-            // 3. Khôi phục Túi 32 ô & ô Hotbar đang chọn
+            // 2. Khôi phục Túi 32 ô + 2 ô Trang bị TRƯỚC để MaxHP (có Giáp) khớp khi nạp lại HP
             if (_playerInventory != null && _playerInventory.Model != null && _saveCatalog != null)
             {
                 InventoryModel inv = _playerInventory.Model;
@@ -278,7 +279,37 @@ namespace SurvivalGame.Systems.Save
                     }
                 }
 
+                if (m.equippedArmor != null && !string.IsNullOrEmpty(m.equippedArmor.itemId))
+                {
+                    ItemDataSO armorItem = _saveCatalog.FindItem(m.equippedArmor.itemId);
+                    if (armorItem != null)
+                        inv.SetSlotDirect(InventoryModel.ArmorSlotIndex, armorItem, 1, m.equippedArmor.currentDurability);
+                }
+
+                if (m.equippedShoes != null && !string.IsNullOrEmpty(m.equippedShoes.itemId))
+                {
+                    ItemDataSO shoesItem = _saveCatalog.FindItem(m.equippedShoes.itemId);
+                    if (shoesItem != null)
+                        inv.SetSlotDirect(InventoryModel.ShoesSlotIndex, shoesItem, 1, m.equippedShoes.currentDurability);
+                }
+
                 inv.RestoreSelectedHotbar(m.selectedHotbarIndex);
+            }
+
+            // 3. Khôi phục vị trí & 5 chỉ số Player (đã đồng bộ MaxHP từ Giáp)
+            if (_playerSurvival != null)
+            {
+                Vector3 pos = new Vector3(m.playerX, m.playerY, 0f);
+                _playerSurvival.transform.position = pos;
+                Rigidbody2D rb = _playerSurvival.GetComponent<Rigidbody2D>();
+                if (rb != null)
+                {
+                    rb.position = new Vector2(m.playerX, m.playerY);
+                    rb.linearVelocity = Vector2.zero;
+                }
+
+                _playerSurvival.RestoreSurvivalStats(
+                    m.currentHP, m.currentHunger, m.currentThirst, m.currentTemperature, m.currentHygiene);
             }
 
             // 4. Dọn sạch công trình mặc định trong Scene rồi dựng lại nguyên vẹn căn cứ đã lưu
@@ -292,7 +323,6 @@ namespace SurvivalGame.Systems.Save
         {
             if (_gridSystem == null || _buildingFactory == null || _saveCatalog == null) return;
 
-            // Tắt ngay lập tức & hủy toàn bộ công trình đang có trong Scene để tránh trùng va chạm trong cùng frame
             BaseBuilding[] existing = FindObjectsByType<BaseBuilding>(FindObjectsSortMode.None);
             for (int i = 0; i < existing.Length; i++)
             {
@@ -327,6 +357,10 @@ namespace SurvivalGame.Systems.Save
                 else if (spawned is WaterPurifierBuilding purifier && purifier.Model != null)
                 {
                     purifier.Model.RestoreState(bd.purifierPendingInput, bd.purifierCompletedOutput, bd.purifierTimer);
+                }
+                else if (spawned is SaplingBuilding sapling)
+                {
+                    sapling.RestoreSaplingState(bd.saplingDaysGrown);
                 }
             }
         }

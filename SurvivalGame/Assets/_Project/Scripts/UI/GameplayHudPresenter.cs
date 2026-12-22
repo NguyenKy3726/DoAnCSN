@@ -73,7 +73,7 @@ namespace SurvivalGame.UI
             if (_playerSurvival != null && _playerSurvival.Model != null)
             {
                 SurvivalStatsModel m = _playerSurvival.Model;
-                HandleHealthChanged(m.CurrentHP, m.MaxStat);
+                HandleHealthChanged(m.CurrentHP, m.MaxHP);
                 HandleHungerChanged(m.CurrentHunger, m.MaxStat);
                 HandleThirstChanged(m.CurrentThirst, m.MaxStat);
                 HandleTemperatureChanged(m.CurrentTemperature, m.MaxStat);

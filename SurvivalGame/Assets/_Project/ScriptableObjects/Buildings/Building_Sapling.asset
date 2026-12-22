@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Building_Sapling
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: sapling
+  displayName: "M\u1EA7m c\xE2y"
+  category: 0
+  tier: 1
+  icon: {fileID: 21300000, guid: 88217b48402fea94c8a3b4fbbabee57a, type: 3}
+  prefab: {fileID: 3711361836222464661, guid: a7c543442c8b7fb4fbb38f6d85a05cbe, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 0
+  maxHP: 40
+  defenseCapCost: 0
+  defenseCapBonus: 0
+  countsAsBoundary: 0
+  zombiePassThrough: 1
+  autoOpenForPlayer: 0
+  doorOpenRadius: 1.6
+  hammerHitsRequired: 1
+  attackDamage: 0
+  attackRange: 0
+  aoeRadius: 0
+  attackInterval: 1
+  maxChainTargets: 2
+  reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
+  nextUpgrade: {fileID: 0}
+  upgradeIngredients: []
+  heatRadius: 3.5
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  purifierInputItem: {fileID: 0}
+  purifierOutputItem: {fileID: 0}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45
+  toiletUseDurationSeconds: 1
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 11400000, guid: 0f3b70fbd2625154cab6d4c962b031ee, type: 2}
+  saplingGrownTreePrefab: {fileID: 8633489958176110255, guid: 24117d424a1a6af43bb524a3e7837daa, type: 3}
+  returnItemOnDismantle: {fileID: 11400000, guid: c5dd096333719464099155e0c6bd0f86, type: 2}

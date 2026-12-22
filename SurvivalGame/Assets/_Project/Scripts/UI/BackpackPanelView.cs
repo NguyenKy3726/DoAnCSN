@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using SurvivalGame.Gameplay.Inventory;
 
 namespace SurvivalGame.UI
 {
@@ -20,6 +21,12 @@ namespace SurvivalGame.UI
 
         [Header("Khung tổng")]
         [SerializeField] private GameObject _panelRoot;
+
+        [Header("Khung Trang bị Giáp & Giày (Index 32 & 33)")]
+        [SerializeField] private HotbarSlotView _armorSlot;
+        [SerializeField] private HotbarSlotView _shoesSlot;
+        [SerializeField] private Image _armorPlaceholderIcon;
+        [SerializeField] private Image _shoesPlaceholderIcon;
 
         [Header("Khung Chế tạo tay không Tier 0 (Trên phải)")]
         [SerializeField] private HotbarSlotView[] _handcraftSlots;
@@ -41,6 +48,7 @@ namespace SurvivalGame.UI
         public event Action<int> OnHandcraftSlotClicked;
         public event Action OnCraftOkClicked;
         public event Action<int> OnBagSlotClicked;
+        public event Action<int> OnEquipmentSlotClicked;   // ArmorSlotIndex (32) hoặc ShoesSlotIndex (33)
         public event Action<int, int> OnSlotDragDropped;   // (fromGlobalIndex, toGlobalIndex)
         public event Action<int> OnTrashSlotDropped;       // globalSlotIndex kéo thẳng vào Thùng rác
         public event Action OnTrashClicked;
@@ -48,6 +56,20 @@ namespace SurvivalGame.UI
 
         private void Awake()
         {
+            if (_armorSlot != null)
+            {
+                _armorSlot.SetupInventorySlot(localIndex: 0, globalSlotIndex: InventoryModel.ArmorSlotIndex, allowDrag: true);
+                _armorSlot.OnClicked += _ => OnEquipmentSlotClicked?.Invoke(InventoryModel.ArmorSlotIndex);
+                _armorSlot.OnDroppedFromSlot += (fromIdx, toIdx) => OnSlotDragDropped?.Invoke(fromIdx, toIdx);
+            }
+
+            if (_shoesSlot != null)
+            {
+                _shoesSlot.SetupInventorySlot(localIndex: 1, globalSlotIndex: InventoryModel.ShoesSlotIndex, allowDrag: true);
+                _shoesSlot.OnClicked += _ => OnEquipmentSlotClicked?.Invoke(InventoryModel.ShoesSlotIndex);
+                _shoesSlot.OnDroppedFromSlot += (fromIdx, toIdx) => OnSlotDragDropped?.Invoke(fromIdx, toIdx);
+            }
+
             if (_handcraftSlots != null)
             {
                 for (int i = 0; i < _handcraftSlots.Length; i++)
@@ -74,7 +96,6 @@ namespace SurvivalGame.UI
             {
                 _trashButton.onClick.AddListener(() => OnTrashClicked?.Invoke());
 
-                // Tự gắn vùng nhận thả trực tiếp lên nút Thùng rác (không cần sửa Inspector)
                 InventoryTrashDropZone trashDrop = _trashButton.GetComponent<InventoryTrashDropZone>()
                                                 ?? _trashButton.gameObject.AddComponent<InventoryTrashDropZone>();
                 trashDrop.OnSlotDropped += idx => OnTrashSlotDropped?.Invoke(idx);
@@ -96,6 +117,24 @@ namespace SurvivalGame.UI
 
         public int BagSlotCount => _bagSlots != null ? _bagSlots.Length : 0;
         public int HandcraftSlotCount => _handcraftSlots != null ? _handcraftSlots.Length : 0;
+
+        public void RenderEquipmentSlot(int equipGlobalIndex, Sprite icon, string displayName, string badge, bool hasItem, bool isSelected)
+        {
+            HotbarSlotView targetSlot = equipGlobalIndex == InventoryModel.ArmorSlotIndex ? _armorSlot : _shoesSlot;
+            Image placeholder = equipGlobalIndex == InventoryModel.ArmorSlotIndex ? _armorPlaceholderIcon : _shoesPlaceholderIcon;
+
+            if (targetSlot == null) return;
+
+            if (hasItem)
+                targetSlot.RenderItem(icon, displayName, badge);
+            else
+                targetSlot.RenderEmpty();
+
+            targetSlot.SetSelected(isSelected);
+
+            if (placeholder != null)
+                placeholder.enabled = !hasItem;
+        }
 
         public void RenderHandcraftGrid(IReadOnlyList<HandcraftIconData> items, string selectedInfo, bool canCraftSelected)
         {

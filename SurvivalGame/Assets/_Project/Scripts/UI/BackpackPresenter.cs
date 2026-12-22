@@ -10,8 +10,8 @@ using SurvivalGame.Gameplay.Inventory;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng Presenter điều phối bảng Ba lô 24 ô (8..31) + đồng bộ Kéo-thả 2 chiều với Hotbar (0..7)
-    /// & Chế tạo tay không Tier 0 (phím C / Tab / nút Ba lô).
+    /// Tầng Presenter điều phối bảng Ba lô 24 ô (8..31) + 2 ô Trang bị Giáp/Giày (32..33)
+    /// + đồng bộ Kéo-thả 2 chiều với Hotbar (0..7) & Chế tạo tay không Tier 0.
     /// </summary>
     public class BackpackPresenter : MonoBehaviour
     {
@@ -24,17 +24,19 @@ namespace SurvivalGame.UI
         private readonly List<HandcraftIconData> _handcraftBuffer = new List<HandcraftIconData>();
 
         private int _selectedRecipeIndex;
-        private int _selectedInventorySlot = -1; // Dùng chung cho toàn bộ 32 ô (0..31) với nút 1/2 và Thùng rác
+        private int _selectedInventorySlot = -1; // Hỗ trợ 0..31 và 32..33
 
         private void OnEnable()
         {
             GameEvents.OnInventoryChanged += HandleInventoryChanged;
+            GameEvents.OnEquipmentChanged += HandleInventoryChanged;
 
             if (_view != null)
             {
                 _view.OnHandcraftSlotClicked += HandleHandcraftSlotClicked;
                 _view.OnCraftOkClicked += HandleCraftOkClicked;
                 _view.OnBagSlotClicked += HandleBagSlotClicked;
+                _view.OnEquipmentSlotClicked += HandleEquipmentSlotClicked;
                 _view.OnSlotDragDropped += HandleSlotDragDropped;
                 _view.OnTrashSlotDropped += HandleTrashSlotDropped;
                 _view.OnTrashClicked += HandleTrashClicked;
@@ -45,12 +47,14 @@ namespace SurvivalGame.UI
         private void OnDisable()
         {
             GameEvents.OnInventoryChanged -= HandleInventoryChanged;
+            GameEvents.OnEquipmentChanged -= HandleInventoryChanged;
 
             if (_view != null)
             {
                 _view.OnHandcraftSlotClicked -= HandleHandcraftSlotClicked;
                 _view.OnCraftOkClicked -= HandleCraftOkClicked;
                 _view.OnBagSlotClicked -= HandleBagSlotClicked;
+                _view.OnEquipmentSlotClicked -= HandleEquipmentSlotClicked;
                 _view.OnSlotDragDropped -= HandleSlotDragDropped;
                 _view.OnTrashSlotDropped -= HandleTrashSlotDropped;
                 _view.OnTrashClicked -= HandleTrashClicked;
@@ -108,9 +112,6 @@ namespace SurvivalGame.UI
             _view?.Hide();
         }
 
-        /// <summary>
-        /// Ghi nhận ô đang chọn (cả Hotbar 0..7 lẫn Ba lô 8..31) để bật nút 1/2 và Thùng rác khi Ba lô đang mở.
-        /// </summary>
         public void SelectSlotForTools(int globalSlotIndex)
         {
             if (_view == null || !_view.IsOpen) return;
@@ -118,6 +119,7 @@ namespace SurvivalGame.UI
 
             InventorySlot slot = _playerInventory.Model.GetSlot(globalSlotIndex);
             _selectedInventorySlot = (slot != null && !slot.IsEmpty) ? globalSlotIndex : -1;
+            RefreshEquipmentSlots();
             RefreshBagSlots();
         }
 
@@ -150,8 +152,37 @@ namespace SurvivalGame.UI
         private void HandleBagSlotClicked(int bagIndex)
         {
             int realSlotIndex = InventoryModel.HotbarSize + bagIndex;
+
+            // Nếu bấm lại đúng ô Giáp/Giày đang chọn -> mặc nhanh vào ô Trang bị
+            if (_selectedInventorySlot == realSlotIndex &&
+                _playerInventory != null && _playerInventory.Model != null &&
+                _playerInventory.Model.TryEquipFromInventory(realSlotIndex))
+            {
+                _selectedInventorySlot = -1;
+                AudioEvents.RaiseSfx(SfxType.BuildPlace, 0.75f);
+                RefreshAll();
+                return;
+            }
+
             SelectSlotForTools(realSlotIndex);
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.6f);
+        }
+
+        private void HandleEquipmentSlotClicked(int equipSlotIndex)
+        {
+            if (_playerInventory == null || _playerInventory.Model == null) return;
+
+            // Bấm vào ô Giáp/Giày đang mặc -> tháo nhanh về ô trống trong túi
+            if (_playerInventory.Model.TryUnequipToInventory(equipSlotIndex))
+            {
+                _selectedInventorySlot = -1;
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.75f);
+                RefreshAll();
+            }
+            else
+            {
+                SelectSlotForTools(equipSlotIndex);
+            }
         }
 
         private void HandleSlotDragDropped(int fromGlobalIndex, int toGlobalIndex)
@@ -205,8 +236,35 @@ namespace SurvivalGame.UI
 
         private void RefreshAll()
         {
+            RefreshEquipmentSlots();
             RefreshHandcraft();
             RefreshBagSlots();
+        }
+
+        private void RefreshEquipmentSlots()
+        {
+            if (_view == null || _playerInventory == null || _playerInventory.Model == null) return;
+
+            InventoryModel inv = _playerInventory.Model;
+            RenderSingleEquipment(inv.ArmorSlot, InventoryModel.ArmorSlotIndex);
+            RenderSingleEquipment(inv.ShoesSlot, InventoryModel.ShoesSlotIndex);
+        }
+
+        private void RenderSingleEquipment(InventorySlot slot, int globalIndex)
+        {
+            bool hasItem = slot != null && !slot.IsEmpty;
+            bool selected = (_selectedInventorySlot == globalIndex);
+            string badge = (hasItem && slot.item is EquipmentDataSO eq && eq.maxDurability > 0)
+                ? slot.currentDurability.ToString()
+                : string.Empty;
+
+            _view.RenderEquipmentSlot(
+                globalIndex,
+                hasItem ? slot.item.icon : null,
+                hasItem ? slot.item.displayName : string.Empty,
+                badge,
+                hasItem,
+                selected);
         }
 
         private void RefreshHandcraft()
@@ -277,7 +335,10 @@ namespace SurvivalGame.UI
 
             InventorySlot active = _selectedInventorySlot >= 0 ? inv.GetSlot(_selectedInventorySlot) : null;
             bool canTrash = active != null && !active.IsEmpty;
-            bool canSplit = canTrash && active.quantity >= 2 && !(active.item is EquipmentDataSO);
+            bool canSplit = canTrash
+                         && !InventoryModel.IsEquipmentSlotIndex(_selectedInventorySlot)
+                         && active.quantity >= 2
+                         && !(active.item is EquipmentDataSO);
             _view.SetBagActionsInteractable(canTrash, canSplit);
         }
 

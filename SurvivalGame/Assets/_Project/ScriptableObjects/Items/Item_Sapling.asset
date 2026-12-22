@@ -14,13 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
   itemId: sapling
   displayName: "M\u1EA7m c\xE2y"
-  category: 7
-  icon: {fileID: 21300000, guid: ff7d80e9be71d8a4184dbf783f0bd605, type: 3}
+  category: 6
+  icon: {fileID: 21300000, guid: 88217b48402fea94c8a3b4fbbabee57a, type: 3}
   maxStack: 99
-  description: 
+  description: "Ch\u1ECDn tr\xEAn Hotbar \u0111\u1EC3 tr\u1ED3ng tr\xEAn \u0111\u1EA5t
+    tr\u1ED1ng. T\u1EF1 l\u1EDBn sau 2 ng\xE0y ho\u1EB7c b\xF3n 1 Ph\xE2n b\xF3n
+    l\u1EDBn ngay."
   hpRestore: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
-  buildingToPlace: {fileID: 0}
+  buildingToPlace: {fileID: 11400000, guid: f359d43d4dda37743bf9330108e2083a, type: 2}

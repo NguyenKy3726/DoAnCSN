@@ -39,9 +39,11 @@ namespace SurvivalGame.Systems.Save
         public float currentTemperature = 150f;
         public float currentHygiene;
 
-        // Túi đồ 32 ô + Hotbar
+        // Túi đồ 32 ô + Hotbar + 2 ô Trang bị (Giáp & Giày)
         public int selectedHotbarIndex;
         public List<SlotSaveData> inventorySlots = new List<SlotSaveData>();
+        public SlotSaveData equippedArmor;
+        public SlotSaveData equippedShoes;
 
         // Toàn bộ công trình đã xây trên lưới 1x1
         public List<BuildingSaveData> buildings = new List<BuildingSaveData>();
@@ -64,10 +66,11 @@ namespace SurvivalGame.Systems.Save
         public int cellY;
         public float hpRatio = 1f;
 
-        // Trạng thái riêng cho Campfire & WaterPurifier
+        // Trạng thái riêng cho Campfire, WaterPurifier & Sapling
         public bool isCampfireLit = true;
         public int purifierPendingInput;
         public int purifierCompletedOutput;
         public float purifierTimer;
+        public int saplingDaysGrown;
     }
 }

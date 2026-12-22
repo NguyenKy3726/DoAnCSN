@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c91bb84d2e9b75e409c71c293d6560b3, type: 3}
+  m_Name: Kit_TeslaTower_T3
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
+  itemId: kit_tesla_t3
+  displayName: "Th\xE1p \u0110i\u1EC7n (T3)"
+  category: 6
+  icon: {fileID: 21300000, guid: f9ea8c46989fc454093f56ca09c6acf5, type: 3}
+  maxStack: 1
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
+    Th\xE1p \u0110i\u1EC7n (T3)."
+  hpRestore: 0
+  hungerRestore: 0
+  thirstRestore: 0
+  hygieneChange: 0
+  causesRawFoodPenalty: 0
+  buildingToPlace: {fileID: 11400000, guid: f0da6fa8affd67e4bbd62630c86a33fa, type: 2}

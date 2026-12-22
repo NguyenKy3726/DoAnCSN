@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Building_Door_T3
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: door_t3
+  displayName: "C\u1EEDa S\u1EAFt (T3)"
+  category: 3
+  tier: 3
+  icon: {fileID: 21300000, guid: a1b78be89e907e642a69c1a42956b755, type: 3}
+  prefab: {fileID: 5377491638392447516, guid: dfa8813fe0668f342bb5454b15dbfbbf, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 900
+  defenseCapCost: 0
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 1
+  doorOpenRadius: 1.6
+  hammerHitsRequired: 4
+  attackDamage: 0
+  attackRange: 0
+  aoeRadius: 0
+  attackInterval: 1
+  maxChainTargets: 2
+  reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
+  nextUpgrade: {fileID: 0}
+  upgradeIngredients: []
+  heatRadius: 3.5
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  purifierInputItem: {fileID: 0}
+  purifierOutputItem: {fileID: 0}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45
+  toiletUseDurationSeconds: 1
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
+  returnItemOnDismantle: {fileID: 11400000, guid: bad13c8445f068b489944bc623bd4e43, type: 2}

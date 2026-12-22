@@ -36,8 +36,10 @@ MonoBehaviour:
   reflectDamage: 0
   auraType: 0
   auraEffectValue: 0
-  nextUpgrade: {fileID: 0}
-  upgradeIngredients: []
+  nextUpgrade: {fileID: 11400000, guid: 5bf1dd324acf5c44d8b27a9f517e2de1, type: 2}
+  upgradeIngredients:
+  - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
+    amount: 4
   heatRadius: 3.5
   hygieneRestoreAmount: 150
   utilityCooldownSeconds: 3
@@ -47,4 +49,8 @@ MonoBehaviour:
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
   toiletUseDurationSeconds: 1
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
   returnItemOnDismantle: {fileID: 11400000, guid: cbf326213e76b1e4eb4c69ec94ca38e4, type: 2}

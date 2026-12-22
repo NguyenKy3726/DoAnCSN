@@ -14,16 +14,17 @@ namespace SurvivalGame.Gameplay.Player
 
         [Header("Trạng thái Runtime (Chỉ đọc)")]
         [SerializeField] private float _stunTimer;
+        [SerializeField] private float _bonusMoveSpeed;
 
         private Rigidbody2D _rb;
         private Vector2 _moveInput;
         private bool _isMovementLocked;
 
-        // Hướng mặt hiện tại của nhân vật (được cập nhật theo vị trí chuột)
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
         public bool IsStunned => _stunTimer > 0f;
         public float RemainingStunTime => Mathf.Max(0f, _stunTimer);
         public bool IsMovementLocked => _isMovementLocked;
+        public float EffectiveMoveSpeed => (_stats != null ? _stats.moveSpeed : 4f) + _bonusMoveSpeed;
 
         private void Awake()
         {
@@ -56,14 +57,14 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // Bấm là chạy, nhả là dừng ngay (không đà trượt)
-            float speed = _stats != null ? _stats.moveSpeed : 4f;
-            _rb.linearVelocity = _moveInput.normalized * speed;
+            _rb.linearVelocity = _moveInput.normalized * EffectiveMoveSpeed;
         }
 
-        /// <summary>
-        /// Khóa/mở di chuyển và xoay chuột tạm thời (VD: khi đang vào Nhà vệ sinh 1s).
-        /// </summary>
+        public void SetBonusMoveSpeed(float bonusSpeed)
+        {
+            _bonusMoveSpeed = Mathf.Max(0f, bonusSpeed);
+        }
+
         public void SetMovementLocked(bool locked)
         {
             _isMovementLocked = locked;
@@ -74,9 +75,6 @@ namespace SurvivalGame.Gameplay.Player
             }
         }
 
-        /// <summary>
-        /// Gây choáng nhân vật trong số giây chỉ định (VD: ăn đồ sống / uống nước bẩn).
-        /// </summary>
         public void ApplyStun(float durationSeconds)
         {
             if (durationSeconds <= 0f) return;
@@ -114,11 +112,9 @@ namespace SurvivalGame.Gameplay.Player
             if (dir.sqrMagnitude > 0.001f)
             {
                 FacingDirection = dir.normalized;
-                // Trừ 90 độ vì 2 bàn tay đang hướng lên trục +Y
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
                 _visualRoot.rotation = Quaternion.Euler(0f, 0f, angle);
             }
         }
-
     }
 }
