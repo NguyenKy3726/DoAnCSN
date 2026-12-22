@@ -230,9 +230,10 @@ namespace SurvivalGame.Systems.Save
                 }
                 else if (b is WaterPurifierBuilding purifier && purifier.Model != null)
                 {
-                    bd.purifierPendingInput = purifier.Model.PendingInputCount;
-                    bd.purifierCompletedOutput = purifier.Model.CompletedOutputCount;
+                    bd.purifierPendingInput = purifier.Model.RawWaterUnits;
+                    bd.purifierCompletedOutput = purifier.Model.CleanWaterUnits;
                     bd.purifierTimer = purifier.Model.CurrentTimer;
+                    bd.purifierWaitingForDrain = purifier.Model.IsWaitingForDrain;
                 }
                 else if (b is SaplingBuilding sapling)
                 {
@@ -356,7 +357,11 @@ namespace SurvivalGame.Systems.Save
                 }
                 else if (spawned is WaterPurifierBuilding purifier && purifier.Model != null)
                 {
-                    purifier.Model.RestoreState(bd.purifierPendingInput, bd.purifierCompletedOutput, bd.purifierTimer);
+                    purifier.Model.RestoreState(
+                        bd.purifierPendingInput,
+                        bd.purifierCompletedOutput,
+                        bd.purifierTimer,
+                        bd.purifierWaitingForDrain);
                 }
                 else if (spawned is SaplingBuilding sapling)
                 {

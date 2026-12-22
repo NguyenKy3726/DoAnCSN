@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
+  m_Name: Rec_T1_02_Bandage
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
+  recipeId: rec_t1_02_bandage
+  requiredStationTier: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 45d104790477eab4587f61964335345f, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 6315c5282e7e158428053036726a039c, type: 2}
+    amount: 1
+  spCost: 0
+  outputItem: {fileID: 11400000, guid: 1d7e978a6c7c5b64799f62300e2719fd, type: 2}
+  outputAmount: 1
+  outputBuilding: {fileID: 0}

@@ -24,6 +24,9 @@ MonoBehaviour:
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
   buildingToPlace: {fileID: 0}
   slotType: 1
   toolType: 0
@@ -33,4 +36,9 @@ MonoBehaviour:
   maxDurability: 190
   cooldown: 0.5
   canRepairAtAnvil: 1
+  repairIngredients:
+  - item: {fileID: 11400000, guid: 332158f28d516a846b99b49cce171f98, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 1199f913c5d106f47a1d66e18326398d, type: 2}
+    amount: 1
   equippedVisualSprite: {fileID: 0}

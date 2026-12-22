@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
+  m_Name: Rec_T4_01_Wall_T2
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
+  recipeId: rec_t4_01_wall_t2
+  requiredStationTier: 4
+  ingredients:
+  - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
+    amount: 6
+  - item: {fileID: 11400000, guid: 24cf2c74cabd22d478b6dc1fc3911946, type: 2}
+    amount: 2
+  spCost: 0
+  outputItem: {fileID: 11400000, guid: 7a58d19747ade2b4f9970091fbf021d3, type: 2}
+  outputAmount: 1
+  outputBuilding: {fileID: 11400000, guid: 0378401dfd773ee47aa8bc6c0b872800, type: 2}

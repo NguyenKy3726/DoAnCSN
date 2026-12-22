@@ -127,11 +127,12 @@ namespace SurvivalGame.Gameplay.Player
             var mouse = Mouse.current;
             if (mouse == null || !mouse.rightButton.wasPressedThisFrame) return;
 
-            // Không tương tác thế giới nếu chuột đang click lên nút UI
+            if (InteractionUIEvents.IsAnyModalOpen || InteractionUIEvents.LastModalClosedFrame == Time.frameCount)
+                return;
+
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            // Chỉ gọi Interact nếu mục tiêu đang khóa có hỗ trợ tương tác Chuột phải
             if (CurrentInteractable != null)
             {
                 CurrentInteractable.Interact(gameObject);

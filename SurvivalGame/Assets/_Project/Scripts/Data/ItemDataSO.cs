@@ -32,7 +32,12 @@ namespace SurvivalGame.Data
         public float hygieneChange;
         public bool causesRawFoodPenalty; // -5% Max HP + choáng (đồ sống/nước bẩn)
 
+        [Header("Hệ Vật chứa nước (Chai / Xô — D-19 Zero-Hardcode)")]
+        public ItemDataSO returnContainerOnConsume; // Uống xong Chai/Xô nước trả về Chai/Xô rỗng
+        public ItemDataSO filledWaterItem;          // Chai/Xô rỗng múc hồ -> Chai/Xô nước bẩn
+        [Min(0)] public int waterUnits;             // Chai = 1 đv, Xô = 2 đv
+
         [Header("Công trình gắn kèm (Nếu Category là BuildingKit)")]
-        public BuildingDataSO buildingToPlace; // [MỚI 11.5] Nối tới BuildingDataSO để đặt từ Hotbar
+        public BuildingDataSO buildingToPlace;
     }
 }

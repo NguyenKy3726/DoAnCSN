@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
+  m_Name: Rec_T2_05_TeslaTower_T1
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
+  recipeId: rec_t2_05_teslatower_t1
+  requiredStationTier: 2
+  ingredients:
+  - item: {fileID: 11400000, guid: 24cf2c74cabd22d478b6dc1fc3911946, type: 2}
+    amount: 6
+  - item: {fileID: 11400000, guid: 332158f28d516a846b99b49cce171f98, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: aec3e2cda0a408e41a47035466b5f4ee, type: 2}
+    amount: 4
+  spCost: 0
+  outputItem: {fileID: 11400000, guid: 73add7d174134ca45b7c3b331bca9e49, type: 2}
+  outputAmount: 1
+  outputBuilding: {fileID: 11400000, guid: 157c3ec80fdaffd40a9ff4c46f03a814, type: 2}

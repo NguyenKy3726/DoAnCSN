@@ -5,57 +5,63 @@ using UnityEngine.UI;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng View của bảng phụ Máy lọc nước (thuần hiển thị & phát sự kiện nút bấm).
-    /// </summary>
     public class WaterPurifierPanelView : MonoBehaviour
     {
-        [Header("Thành phần UI Máy lọc nước")]
+        [Header("Khung tổng & Nút đóng")]
         [SerializeField] private GameObject _panelRoot;
-        [SerializeField] private TMP_Text _titleText;
-        [SerializeField] private TMP_Text _statusText;
-        [SerializeField] private Image _progressFill;
-        [SerializeField] private TMP_Text _inputInfoText;
-        [SerializeField] private TMP_Text _outputInfoText;
-
-        [Header("Nút chức năng")]
-        [SerializeField] private Button _enqueueButton;
-        [SerializeField] private TMP_Text _enqueueButtonLabel;
-        [SerializeField] private Button _collectButton;
-        [SerializeField] private TMP_Text _collectButtonLabel;
-        [SerializeField] private Button _drinkButton;
-        [SerializeField] private TMP_Text _drinkButtonLabel;
         [SerializeField] private Button _closeButton;
 
-        private RectTransform _panelRectTransform;
-        private Canvas _parentCanvas;
+        [Header("Cụm 2 Bình lọc nước (Trái: Drag Here | Phải: 0/10)")]
+        [SerializeField] private Button _dragHereBottleButton;
+        [SerializeField] private TMP_Text _rawWaterCountText;
+        [SerializeField] private Image _cleanWaterFillImage;
+        [SerializeField] private TMP_Text _cleanWaterCountText;
+
+        [Header("Cột phải: 2 ô Chọn Chai/Xô + Trạng thái + Nút OK")]
+        [SerializeField] private HotbarSlotView _bottleOptionSlot;
+        [SerializeField] private HotbarSlotView _bucketOptionSlot;
+        [SerializeField] private TMP_Text _hintStatusText;
+        [SerializeField] private Button _okButton;
+        [SerializeField] private Image _okButtonBg;
+
+        [Header("Màu nút OK")]
+        [SerializeField] private Color _okReadyColor = new Color(0.42f, 0.72f, 0.24f, 1f);
+        [SerializeField] private Color _okDisabledColor = new Color(0.48f, 0.48f, 0.50f, 1f);
 
         public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
 
-        public event Action OnEnqueueClicked;
-        public event Action OnCollectClicked;
-        public event Action OnDrinkClicked;
+        public event Action<int> OnDirtySlotDropped; // globalSlotIndex kéo thả vào bình Drag Here
+        public event Action OnDragHereClicked;       // Click trực tiếp bình Drag Here để đổ nhanh 1 vật chứa
+        public event Action<bool> OnOptionSelected;  // false = Chai (1 đv), true = Xô (2 đv)
+        public event Action OnOkClicked;
         public event Action OnCloseClicked;
 
         private void Awake()
         {
-            if (_panelRoot != null)
+            if (_closeButton != null) _closeButton.onClick.AddListener(() => OnCloseClicked?.Invoke());
+            if (_okButton != null) _okButton.onClick.AddListener(() => OnOkClicked?.Invoke());
+
+            if (_dragHereBottleButton != null)
             {
-                _panelRectTransform = _panelRoot.GetComponent<RectTransform>();
-                _parentCanvas = _panelRoot.GetComponentInParent<Canvas>();
+                _dragHereBottleButton.onClick.AddListener(() => OnDragHereClicked?.Invoke());
+
+                // Tái sử dụng InventoryTrashDropZone làm vùng nhận thả Drag & Drop từ 32 ô túi/Hotbar
+                if (!_dragHereBottleButton.TryGetComponent(out InventoryTrashDropZone dropZone))
+                    dropZone = _dragHereBottleButton.gameObject.AddComponent<InventoryTrashDropZone>();
+                dropZone.OnSlotDropped += idx => OnDirtySlotDropped?.Invoke(idx);
             }
 
-            if (_enqueueButton != null)
-                _enqueueButton.onClick.AddListener(() => OnEnqueueClicked?.Invoke());
+            if (_bottleOptionSlot != null)
+            {
+                _bottleOptionSlot.SetupInventorySlot(0, -1, false);
+                _bottleOptionSlot.OnClicked += _ => OnOptionSelected?.Invoke(false);
+            }
 
-            if (_collectButton != null)
-                _collectButton.onClick.AddListener(() => OnCollectClicked?.Invoke());
-
-            if (_drinkButton != null)
-                _drinkButton.onClick.AddListener(() => OnDrinkClicked?.Invoke());
-
-            if (_closeButton != null)
-                _closeButton.onClick.AddListener(() => OnCloseClicked?.Invoke());
+            if (_bucketOptionSlot != null)
+            {
+                _bucketOptionSlot.SetupInventorySlot(1, -1, false);
+                _bucketOptionSlot.OnClicked += _ => OnOptionSelected?.Invoke(true);
+            }
 
             Hide();
         }
@@ -71,49 +77,39 @@ namespace SurvivalGame.UI
         }
 
         public void RenderState(
-            string title,
-            string status,
-            float normalizedProgress,
-            string inputInfo,
-            string outputInfo,
-            bool canEnqueue,
-            string enqueueLabel,
-            bool canCollect,
-            string collectLabel,
-            bool canDrink,
-            string drinkLabel)
+            int rawUnits,
+            int cleanUnits,
+            int batchSize,
+            Sprite bottleIcon,
+            Sprite bucketIcon,
+            bool bucketSelected,
+            bool canTakeBottle,
+            bool canTakeBucket,
+            string hintText,
+            bool canExecuteOk)
         {
-            if (_titleText != null) _titleText.text = title;
-            if (_statusText != null) _statusText.text = status;
-            if (_progressFill != null) _progressFill.fillAmount = Mathf.Clamp01(normalizedProgress);
-            if (_inputInfoText != null) _inputInfoText.text = inputInfo;
-            if (_outputInfoText != null) _outputInfoText.text = outputInfo;
+            if (_rawWaterCountText != null) _rawWaterCountText.text = rawUnits.ToString();
+            if (_cleanWaterCountText != null) _cleanWaterCountText.text = $"{cleanUnits}/{batchSize}";
+            if (_cleanWaterFillImage != null)
+                _cleanWaterFillImage.fillAmount = batchSize > 0 ? Mathf.Clamp01(cleanUnits / (float)batchSize) : 0f;
 
-            if (_enqueueButton != null) _enqueueButton.interactable = canEnqueue;
-            if (_enqueueButtonLabel != null) _enqueueButtonLabel.text = enqueueLabel;
+            if (_bottleOptionSlot != null)
+            {
+                _bottleOptionSlot.RenderItem(bottleIcon, "Chai", "1");
+                _bottleOptionSlot.SetSlotStyle(true, !canTakeBottle);
+                _bottleOptionSlot.SetSelected(!bucketSelected);
+            }
 
-            if (_collectButton != null) _collectButton.interactable = canCollect;
-            if (_collectButtonLabel != null) _collectButtonLabel.text = collectLabel;
+            if (_bucketOptionSlot != null)
+            {
+                _bucketOptionSlot.RenderItem(bucketIcon, "Xô", "2");
+                _bucketOptionSlot.SetSlotStyle(true, !canTakeBucket);
+                _bucketOptionSlot.SetSelected(bucketSelected);
+            }
 
-            if (_drinkButton != null) _drinkButton.interactable = canDrink;
-            if (_drinkButtonLabel != null) _drinkButtonLabel.text = drinkLabel;
-        }
-
-        public void UpdateProgressOnly(float normalizedProgress, string status)
-        {
-            if (_progressFill != null) _progressFill.fillAmount = Mathf.Clamp01(normalizedProgress);
-            if (_statusText != null) _statusText.text = status;
-        }
-
-        public bool IsScreenPointInsidePanel(Vector2 screenPoint)
-        {
-            if (!IsOpen || _panelRectTransform == null) return false;
-
-            Camera uiCamera = (_parentCanvas != null && _parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
-                ? _parentCanvas.worldCamera
-                : null;
-
-            return RectTransformUtility.RectangleContainsScreenPoint(_panelRectTransform, screenPoint, uiCamera);
+            if (_hintStatusText != null) _hintStatusText.text = hintText;
+            if (_okButton != null) _okButton.interactable = canExecuteOk;
+            if (_okButtonBg != null) _okButtonBg.color = canExecuteOk ? _okReadyColor : _okDisabledColor;
         }
     }
 }

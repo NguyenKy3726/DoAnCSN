@@ -71,6 +71,7 @@ namespace SurvivalGame.Systems.Save
         public int purifierPendingInput;
         public int purifierCompletedOutput;
         public float purifierTimer;
+        public bool purifierWaitingForDrain;
         public int saplingDaysGrown;
     }
 }

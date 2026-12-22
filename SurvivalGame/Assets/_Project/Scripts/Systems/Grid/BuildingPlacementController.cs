@@ -273,7 +273,11 @@ namespace SurvivalGame.Systems.Grid
                 }
             }
 
-            BaseBuilding placed = _buildingFactory.CreateBuilding(_selectedData, _currentCell, hpRatio: 1f);
+            // Lưu tạm thông tin trước khi ConsumeFromSlot kích hoạt OnInventoryChanged làm _selectedData = null
+            BuildingDataSO placedData = _selectedData;
+            Vector2Int placedCell = _currentCell;
+
+            BaseBuilding placed = _buildingFactory.CreateBuilding(placedData, placedCell, hpRatio: 1f);
             if (placed != null)
             {
                 // Ghi nhận đúng frame đặt thành công để CombatSwing chờ nhả chuột trái mới cho đánh
@@ -285,7 +289,7 @@ namespace SurvivalGame.Systems.Grid
                     _playerInventory.Model.ConsumeFromSlot(_activeKitSlotIndex, 1);
                 }
 
-                Debug.Log($"[Placement] Đã xây {_selectedData.displayName} ({_selectedData.buildingId}) tại ô {_currentCell}");
+                Debug.Log($"[Placement] Đã xây {placedData.displayName} ({placedData.buildingId}) tại ô {placedCell}");
             }
         }
     }

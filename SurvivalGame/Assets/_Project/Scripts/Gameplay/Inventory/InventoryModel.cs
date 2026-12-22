@@ -172,9 +172,6 @@ namespace SurvivalGame.Gameplay.Inventory
             GameEvents.RaiseInventoryChanged();
         }
 
-        /// <summary>
-        /// Trừ độ bền Áo giáp đang mặc khi Player nhận sát thương chiến đấu.
-        /// </summary>
         public void DamageEquippedArmor(int amount = 1)
         {
             if (amount <= 0 || _armorSlot.IsEmpty || !(_armorSlot.item is EquipmentDataSO eq) || eq.maxDurability <= 0)
@@ -191,8 +188,57 @@ namespace SurvivalGame.Gameplay.Inventory
         }
 
         /// <summary>
-        /// Mặc nhanh Áo giáp hoặc Giày từ 1 ô trong túi 32 ô (hoán đổi với món đang mặc nếu có).
+        /// Kiểm tra ô chỉ định (0..31 hoặc 32..33) có phải trang bị đang hao mòn và đủ nguyên liệu sửa tại Anvil không.
         /// </summary>
+        public bool CanRepairSlot(int slotIndex)
+        {
+            InventorySlot slot = GetSlot(slotIndex);
+            if (slot == null || slot.IsEmpty) return false;
+            if (!(slot.item is EquipmentDataSO eq)) return false;
+            if (!eq.canRepairAtAnvil || eq.maxDurability <= 0 || slot.currentDurability >= eq.maxDurability)
+                return false;
+
+            if (eq.repairIngredients != null)
+            {
+                for (int i = 0; i < eq.repairIngredients.Count; i++)
+                {
+                    RecipeIngredient ing = eq.repairIngredients[i];
+                    if (ing.item != null && ing.amount > 0 && !HasEnough(ing.item, ing.amount))
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Trừ nguyên liệu sửa từ EquipmentDataSO.repairIngredients và phục hồi đầy 100% độ bền cho ô trang bị.
+        /// </summary>
+        public bool TryRepairSlot(int slotIndex)
+        {
+            if (!CanRepairSlot(slotIndex)) return false;
+
+            InventorySlot slot = GetSlot(slotIndex);
+            EquipmentDataSO eq = (EquipmentDataSO)slot.item;
+
+            if (eq.repairIngredients != null)
+            {
+                for (int i = 0; i < eq.repairIngredients.Count; i++)
+                {
+                    RecipeIngredient ing = eq.repairIngredients[i];
+                    if (ing.item != null && ing.amount > 0)
+                        RemoveItem(ing.item, ing.amount);
+                }
+            }
+
+            slot.currentDurability = eq.maxDurability;
+            GameEvents.RaiseInventoryChanged();
+            if (IsEquipmentSlotIndex(slotIndex))
+                GameEvents.RaiseEquipmentChanged();
+
+            return true;
+        }
+
         public bool TryEquipFromInventory(int inventoryIndex)
         {
             if (inventoryIndex < 0 || inventoryIndex >= _slots.Length) return false;
@@ -208,9 +254,6 @@ namespace SurvivalGame.Gameplay.Inventory
             return SwapOrMergeSlots(inventoryIndex, targetEquipIndex);
         }
 
-        /// <summary>
-        /// Tháo nhanh Áo giáp hoặc Giày về ô trống đầu tiên trong túi 32 ô.
-        /// </summary>
         public bool TryUnequipToInventory(int equipSlotIndex)
         {
             if (!IsEquipmentSlotIndex(equipSlotIndex)) return false;
@@ -229,9 +272,6 @@ namespace SurvivalGame.Gameplay.Inventory
             return false;
         }
 
-        /// <summary>
-        /// Đổi chỗ hoặc cộng dồn 2 ô bất kỳ (hỗ trợ đầy đủ cả 32 ô túi 0..31 và 2 ô Trang bị 32..33).
-        /// </summary>
         public bool SwapOrMergeSlots(int indexA, int indexB)
         {
             if (indexA == indexB) return false;
@@ -243,14 +283,12 @@ namespace SurvivalGame.Gameplay.Inventory
 
             bool involvesEquipment = IsEquipmentSlotIndex(indexA) || IsEquipmentSlotIndex(indexB);
 
-            // Kiểm tra ràng buộc loại trang bị nếu 1 trong 2 đầu là ô Giáp (32) hoặc ô Giày (33)
             if (involvesEquipment)
             {
                 if (!CanSlotAcceptItem(indexA, b.item) || !CanSlotAcceptItem(indexB, a.item))
                     return false;
             }
 
-            // Gộp stack nếu cùng loại trong túi thường (không áp dụng cho trang bị)
             if (!involvesEquipment && !a.IsEmpty && !b.IsEmpty && a.item == b.item && !(a.item is EquipmentDataSO) && a.item.maxStack > 1)
             {
                 int space = b.item.maxStack - b.quantity;
@@ -265,7 +303,6 @@ namespace SurvivalGame.Gameplay.Inventory
                 }
             }
 
-            // Hoán đổi dữ liệu 2 ô
             ItemDataSO tmpItem = a.item;
             int tmpQty = a.quantity;
             int tmpDur = a.currentDurability;
@@ -367,7 +404,7 @@ namespace SurvivalGame.Gameplay.Inventory
 
         private static bool CanSlotAcceptItem(int slotIndex, ItemDataSO item)
         {
-            if (item == null) return true; // Ô trống luôn hợp lệ
+            if (item == null) return true;
 
             if (slotIndex == ArmorSlotIndex)
                 return item is EquipmentDataSO armor && armor.slotType == EquipmentSlotType.Armor;

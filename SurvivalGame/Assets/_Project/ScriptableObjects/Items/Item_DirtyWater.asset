@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Item_DirtyWater
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
   itemId: dirty_water
-  displayName: "N\u01B0\u1EDBc b\u1EA9n"
+  displayName: "Chai n\u01B0\u1EDBc b\u1EA9n"
   category: 1
-  icon: {fileID: 21300000, guid: 49f1dd7b775024d4784adcd1d0f3180f, type: 3}
+  icon: {fileID: 21300000, guid: 6047bd3d6d73d164890f33b7006887e6, type: 3}
   maxStack: 99
   description: "N\u01B0\u1EDBc m\xFAc t\u1EEB h\u1ED3. U\u1ED1ng s\u1ED1ng b\u1ECB
     ph\u1EA1t -5% MaxHP & Cho\xE1ng 5s."
@@ -24,4 +24,7 @@ MonoBehaviour:
   thirstRestore: 15
   hygieneChange: 7.5
   causesRawFoodPenalty: 1
+  returnContainerOnConsume: {fileID: 11400000, guid: 513210795051a234c9608b37c8a5016c, type: 2}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 1
   buildingToPlace: {fileID: 0}

@@ -1,53 +1,46 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
-using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Player;
-using SurvivalGame.Gameplay.Survival;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter của bảng phụ Máy lọc nước.
-    /// Lắng nghe InteractionUIEvents ("WaterPurifier"), cập nhật thanh tiến trình và xử lý nạp/nhận/uống nước.
-    /// </summary>
     public class WaterPurifierPresenter : MonoBehaviour
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private WaterPurifierPanelView _view;
+        [SerializeField] private BackpackPresenter _backpackPresenter;
         [SerializeField] private PlayerTargetSelector _targetSelector;
         [SerializeField] private PlayerInventoryController _playerInventory;
-        [SerializeField] private PlayerSurvivalController _playerSurvival;
-
-        [Header("Vật phẩm test nhanh (Tự nối bởi Editor Tool)")]
-        [SerializeField] private ItemDataSO _debugDirtyWaterItem;
 
         private WaterPurifierBuilding _selectedPurifier;
         private Collider2D _selectedCollider;
+        private bool _bucketOptionSelected;
         private int _openedFrame = -1;
-        private int _closedFrame = -1;
+        private bool _countedAsModal;
 
         private void Awake()
         {
+            if (_backpackPresenter == null) _backpackPresenter = GetComponent<BackpackPresenter>();
             if (_playerInventory == null && _targetSelector != null)
                 _playerInventory = _targetSelector.GetComponent<PlayerInventoryController>();
-
-            if (_playerSurvival == null && _targetSelector != null)
-                _playerSurvival = _targetSelector.GetComponent<PlayerSurvivalController>();
         }
 
         private void OnEnable()
         {
             InteractionUIEvents.OnStationPanelRequested += HandleStationRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
             GameEvents.OnInventoryChanged += HandleInventoryChanged;
 
             if (_view != null)
             {
-                _view.OnEnqueueClicked += HandleEnqueue;
-                _view.OnCollectClicked += HandleCollect;
-                _view.OnDrinkClicked += HandleDrink;
+                _view.OnDirtySlotDropped += HandleDirtySlotDropped;
+                _view.OnDragHereClicked += HandleDragHereClicked;
+                _view.OnOptionSelected += HandleOptionSelected;
+                _view.OnOkClicked += HandleOkClicked;
                 _view.OnCloseClicked += ClosePanel;
             }
         }
@@ -55,13 +48,15 @@ namespace SurvivalGame.UI
         private void OnDisable()
         {
             InteractionUIEvents.OnStationPanelRequested -= HandleStationRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
             GameEvents.OnInventoryChanged -= HandleInventoryChanged;
 
             if (_view != null)
             {
-                _view.OnEnqueueClicked -= HandleEnqueue;
-                _view.OnCollectClicked -= HandleCollect;
-                _view.OnDrinkClicked -= HandleDrink;
+                _view.OnDirtySlotDropped -= HandleDirtySlotDropped;
+                _view.OnDragHereClicked -= HandleDragHereClicked;
+                _view.OnOptionSelected -= HandleOptionSelected;
+                _view.OnOkClicked -= HandleOkClicked;
                 _view.OnCloseClicked -= ClosePanel;
             }
 
@@ -70,25 +65,12 @@ namespace SurvivalGame.UI
 
         private void Update()
         {
-            if (_view == null || !_view.IsOpen) return;
+            if (_view == null || !_view.IsOpen || UnityEngine.Time.timeScale <= 0f) return;
 
-            if (_selectedPurifier == null || _selectedPurifier.Model == null)
+            if (_selectedPurifier == null || _selectedPurifier.Model == null || IsPlayerOutOfRange())
             {
                 ClosePanel();
                 return;
-            }
-
-            if (IsPlayerOutOfRange())
-            {
-                ClosePanel();
-                return;
-            }
-
-            // Cập nhật mượt thanh tiến trình khi máy đang lọc
-            WaterPurifierModel m = _selectedPurifier.Model;
-            if (m.IsProcessing)
-            {
-                _view.UpdateProgressOnly(m.NormalizedProgress, BuildStatusText(m));
             }
 
             if (Time.frameCount == _openedFrame) return;
@@ -100,17 +82,9 @@ namespace SurvivalGame.UI
             }
 
             var mouse = Mouse.current;
-            if (mouse == null) return;
-
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
-                ClosePanel();
-                return;
-            }
-
-            if (mouse.leftButton.wasPressedThisFrame)
-            {
-                if (!_view.IsScreenPointInsidePanel(mouse.position.ReadValue()))
+                if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
                     ClosePanel();
             }
         }
@@ -119,68 +93,83 @@ namespace SurvivalGame.UI
         {
             if (stationKey != WaterPurifierBuilding.StationKey) return;
             if (!(stationData is WaterPurifierBuilding purifier) || _view == null) return;
-            if (Time.frameCount == _closedFrame) return;
 
-            if (_view.IsOpen)
+            if (_view.IsOpen && _selectedPurifier == purifier)
             {
                 ClosePanel();
                 return;
             }
 
+            InteractionUIEvents.RaiseCloseOtherPanels(this);
+
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
 
-            if (_playerSurvival == null && interactor != null)
-                _playerSurvival = interactor.GetComponent<PlayerSurvivalController>();
-
             UnsubscribeCurrentPurifier();
-
             _selectedPurifier = purifier;
             _selectedCollider = purifier.GetComponent<Collider2D>();
             if (_selectedPurifier.Model != null)
                 _selectedPurifier.Model.OnStateChanged += RefreshView;
 
             _openedFrame = Time.frameCount;
+            if (!_countedAsModal)
+            {
+                _countedAsModal = true;
+                InteractionUIEvents.NotifyModalOpened();
+            }
+
             _view.Show();
+            _backpackPresenter?.ShowSharedBagForStation("Purifier");
             RefreshView();
+        }
+
+        private void HandleCloseOtherPanels(object requester)
+        {
+            if (requester == (object)this) return;
+            if (_view != null && _view.IsOpen) ClosePanel();
         }
 
         private void HandleInventoryChanged()
         {
-            if (_view != null && _view.IsOpen)
-                RefreshView();
+            if (_view != null && _view.IsOpen) RefreshView();
         }
 
-        private void HandleEnqueue()
+        private void HandleDirtySlotDropped(int globalSlotIndex)
         {
-            if (_selectedPurifier == null || _selectedPurifier.Model == null) return;
-            InventoryModel inv = _playerInventory != null ? _playerInventory.Model : null;
+            if (_selectedPurifier == null || _selectedPurifier.Model == null || _playerInventory == null) return;
 
-            if (_selectedPurifier.Model.TryEnqueue(inv))
-                RefreshView();
-        }
-
-        private void HandleCollect()
-        {
-            if (_selectedPurifier == null || _selectedPurifier.Model == null) return;
-            InventoryModel inv = _playerInventory != null ? _playerInventory.Model : null;
-
-            int collected = _selectedPurifier.Model.TryCollectAll(inv);
-            if (collected > 0)
+            if (_selectedPurifier.Model.TryPourFromSlot(_playerInventory.Model, globalSlotIndex))
             {
-                Debug.Log($"[WaterPurifier] Đã lấy {collected} Nước sạch vào túi đồ.");
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.9f);
                 RefreshView();
             }
         }
 
-        private void HandleDrink()
+        private void HandleDragHereClicked()
         {
-            if (_selectedPurifier == null || _selectedPurifier.Model == null) return;
-            SurvivalStatsModel stats = _playerSurvival != null ? _playerSurvival.Model : null;
+            if (_selectedPurifier == null || _selectedPurifier.Model == null || _playerInventory == null) return;
 
-            if (_selectedPurifier.Model.TryDrinkDirect(stats))
+            if (_selectedPurifier.Model.TryPourFirstDirtyFromInventory(_playerInventory.Model))
             {
-                Debug.Log($"[WaterPurifier] Đã uống trực tiếp 1 bình Nước sạch (+{_selectedPurifier.Model.DirectThirstRestore:F0} Khát).");
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.9f);
+                RefreshView();
+            }
+        }
+
+        private void HandleOptionSelected(bool useBucket)
+        {
+            _bucketOptionSelected = useBucket;
+            AudioEvents.RaiseSfx(SfxType.UiClick, 0.65f);
+            RefreshView();
+        }
+
+        private void HandleOkClicked()
+        {
+            if (_selectedPurifier == null || _selectedPurifier.Model == null || _playerInventory == null) return;
+
+            if (_selectedPurifier.Model.TryTakeWater(_playerInventory.Model, _bucketOptionSelected))
+            {
+                AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.85f);
                 RefreshView();
             }
         }
@@ -192,67 +181,61 @@ namespace SurvivalGame.UI
             WaterPurifierModel m = _selectedPurifier.Model;
             InventoryModel inv = _playerInventory != null ? _playerInventory.Model : null;
 
-            string title = _selectedPurifier.Data != null ? _selectedPurifier.Data.displayName : "Máy lọc nước";
-            string inputName = m.InputItem != null ? m.InputItem.displayName : "Nước thô";
-            string outputName = m.OutputItem != null ? m.OutputItem.displayName : "Nước sạch";
-            int ownedInput = (inv != null && m.InputItem != null) ? inv.GetItemCount(m.InputItem) : 0;
+            bool canBottle = m.CanTakeWater(inv, useBucket: false);
+            bool canBucket = m.CanTakeWater(inv, useBucket: true);
+            bool canOk = _bucketOptionSelected ? canBucket : canBottle;
 
-            string inputColor = (m.InputItem == null || ownedInput > 0) ? "#6BFF8B" : "#FF6B6B";
-            string inputInfo = m.InputItem != null
-                ? $"Đầu vào: <color={inputColor}>{inputName} trong túi: {ownedInput}</color> | Đang chờ lọc: {m.PendingInputCount}"
-                : $"Đang chờ lọc: {m.PendingInputCount}/{m.MaxQueue}";
-
-            string outputInfo = $"Thành phẩm sẵn sàng: <color=#6BD4FF>{outputName} x{m.CompletedOutputCount}</color> (Sức chứa: {m.TotalUsedSlots}/{m.MaxQueue})";
-
-            bool canEnqueue = m.CanEnqueue(inv);
-            string enqueueLabel = m.TotalUsedSlots >= m.MaxQueue ? "Máy đã đầy"
-                                : !canEnqueue ? $"Thiếu {inputName}"
-                                : $"Nạp 1 {inputName}";
-
-            bool canCollect = m.CanCollect();
-            bool canDrink = m.CanDrinkDirect();
+            string hint = BuildHintText(m, inv, _bucketOptionSelected);
+            Sprite bottleIcon = m.BottleCleanItem != null ? m.BottleCleanItem.icon : (m.BottleEmptyItem != null ? m.BottleEmptyItem.icon : null);
+            Sprite bucketIcon = m.BucketCleanItem != null ? m.BucketCleanItem.icon : (m.BucketEmptyItem != null ? m.BucketEmptyItem.icon : null);
 
             _view.RenderState(
-                title: title,
-                status: BuildStatusText(m),
-                normalizedProgress: m.NormalizedProgress,
-                inputInfo: inputInfo,
-                outputInfo: outputInfo,
-                canEnqueue: canEnqueue,
-                enqueueLabel: enqueueLabel,
-                canCollect: canCollect,
-                collectLabel: canCollect ? $"Lấy tất cả ({m.CompletedOutputCount})" : "Chưa có nước",
-                canDrink: canDrink,
-                drinkLabel: $"Uống ngay (+{m.DirectThirstRestore:F0} Khát)");
+                m.RawWaterUnits,
+                m.CleanWaterUnits,
+                m.BatchSize,
+                bottleIcon,
+                bucketIcon,
+                _bucketOptionSelected,
+                canBottle,
+                canBucket,
+                hint,
+                canOk);
         }
 
-        private static string BuildStatusText(WaterPurifierModel m)
+        private static string BuildHintText(WaterPurifierModel m, InventoryModel inv, bool bucketSelected)
         {
-            if (m.IsProcessing)
-                return $"Đang lọc... {Mathf.RoundToInt(m.NormalizedProgress * 100f)}%";
+            if (m.IsWaitingForDrain && m.CleanWaterUnits > 0)
+                return $"Mẻ {m.BatchSize}/{m.BatchSize} đầy — rút về 0 để lọc tiếp";
 
-            if (m.CompletedOutputCount >= m.MaxQueue)
-                return "Kho nước sạch đã đầy — hãy lấy ra!";
+            if (m.IsFiltering)
+                return $"Đang lọc ({m.UnitsPerSecond:0.#} đv/s)...";
 
-            if (m.CompletedOutputCount > 0)
-                return "Đã lọc xong — có thể uống hoặc lấy vào túi.";
+            if (m.CleanWaterUnits <= 0)
+                return "Kéo Chai/Xô nước bẩn thả vào bình trái";
 
-            return "Đang rảnh — nạp Nước bẩn để bắt đầu lọc.";
+            int needUnits = bucketSelected ? m.BucketUnitCost : m.BottleUnitCost;
+            string containerName = bucketSelected ? "Xô rỗng" : "Chai rỗng";
+            int ownedEmpty = inv != null
+                ? inv.GetItemCount(bucketSelected ? m.BucketEmptyItem : m.BottleEmptyItem)
+                : 0;
+
+            if (m.CleanWaterUnits < needUnits)
+                return $"Cần {needUnits} đv nước sạch";
+
+            return ownedEmpty > 0
+                ? $"Sẵn sàng lấy ({containerName}: {ownedEmpty})"
+                : $"Thiếu {containerName} trong túi";
         }
 
         private bool IsPlayerOutOfRange()
         {
-            if (_targetSelector == null || _selectedPurifier == null || _selectedPurifier.WorldConfig == null)
-                return false;
-
+            if (_targetSelector == null || _selectedPurifier == null || _selectedPurifier.WorldConfig == null) return false;
             float maxRange = _selectedPurifier.WorldConfig.interactionRange;
             Vector2 playerPos = _targetSelector.transform.position;
-
             float dist = _selectedCollider != null
                 ? Vector2.Distance(playerPos, _selectedCollider.ClosestPoint(playerPos))
                 : Vector2.Distance(playerPos, _selectedPurifier.transform.position);
-
-            return dist > maxRange;
+            return dist > maxRange + 0.15f;
         }
 
         private void UnsubscribeCurrentPurifier()
@@ -266,27 +249,15 @@ namespace SurvivalGame.UI
             UnsubscribeCurrentPurifier();
             _selectedPurifier = null;
             _selectedCollider = null;
-            _closedFrame = Time.frameCount;
 
             if (_view != null) _view.Hide();
-        }
+            _backpackPresenter?.HideSharedBagIfAttached();
 
-#if UNITY_EDITOR
-        [ContextMenu("Test: Thêm +3 Nước bẩn vào Túi")]
-        private void DebugAddDirtyWater()
-        {
-            if (_playerInventory == null)
-                _playerInventory = FindFirstObjectByType<PlayerInventoryController>();
-
-            if (_playerInventory == null || _playerInventory.Model == null || _debugDirtyWaterItem == null)
+            if (_countedAsModal)
             {
-                Debug.LogWarning("[WaterPurifierPresenter] Chưa gán PlayerInventory hoặc Item_DirtyWater!");
-                return;
+                _countedAsModal = false;
+                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
             }
-
-            _playerInventory.Model.AddItem(_debugDirtyWaterItem, 3);
-            Debug.Log("[Test] Đã thêm +3 Nước bẩn vào túi đồ!");
         }
-#endif
     }
 }

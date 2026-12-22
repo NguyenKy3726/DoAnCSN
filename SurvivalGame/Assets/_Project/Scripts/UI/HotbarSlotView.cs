@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng View đại diện cho 1 ô vật phẩm (Hotbar 0..7, Ba lô 8..31, hoặc icon công thức không kéo được).
-    /// Hỗ trợ Kéo-thả (Drag & Drop) mượt mà kèm bóng mờ bay theo con trỏ chuột trên Canvas.
+    /// Tầng View đại diện cho 1 ô vật phẩm (Hotbar 0..7, Ba lô 8..31, Trang bị 32..33, hoặc ô công thức 2x6).
+    /// Hỗ trợ Kéo-thả 2 chiều kèm bóng mờ bay theo con trỏ chuột trên Canvas.
     /// </summary>
     public class HotbarSlotView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
     {
@@ -25,7 +25,6 @@ namespace SurvivalGame.UI
         [SerializeField] private Color _normalBgColor = new Color(0.12f, 0.14f, 0.18f, 0.85f);
         [SerializeField] private Color _selectedBgColor = new Color(0.25f, 0.35f, 0.48f, 0.95f);
 
-        // Bóng mờ icon kéo-thả dùng chung 1 instance duy nhất trên Canvas (tái sử dụng, không Instantiate lặp)
         private static Image _sharedDragGhostImage;
         private static RectTransform _sharedDragGhostRect;
         private static Canvas _sharedDragCanvas;
@@ -36,12 +35,14 @@ namespace SurvivalGame.UI
         private bool _hasItem;
         private bool _isDragging;
         private int _lastDragEndFrame = -1;
+        private Color _activeNormalBgColor;
+        private bool _useOverrideBg;
 
         public int GlobalSlotIndex => _globalSlotIndex;
         public bool IsDraggableItem => _allowDrag && _hasItem && _globalSlotIndex >= 0;
 
         public event Action<int> OnClicked;
-        public event Action<int, int> OnDroppedFromSlot; // (fromGlobalIndex, toGlobalIndex)
+        public event Action<int, int> OnDroppedFromSlot;
 
         public void SetupIndex(int index)
         {
@@ -53,6 +54,7 @@ namespace SurvivalGame.UI
             _slotIndex = localIndex;
             _globalSlotIndex = globalSlotIndex;
             _allowDrag = allowDrag;
+            _useOverrideBg = false;
 
             if (_keyNumberText != null)
                 _keyNumberText.text = (localIndex + 1).ToString();
@@ -67,6 +69,7 @@ namespace SurvivalGame.UI
         public void RenderEmpty()
         {
             _hasItem = false;
+            _useOverrideBg = false;
 
             if (_iconImage != null)
             {
@@ -88,6 +91,7 @@ namespace SurvivalGame.UI
         public void RenderItem(Sprite icon, string displayName, string countOrDurabilityLabel)
         {
             _hasItem = true;
+            _useOverrideBg = false;
             bool hasIcon = icon != null;
 
             if (_iconImage != null)
@@ -108,16 +112,41 @@ namespace SurvivalGame.UI
                 _quantityText.text = countOrDurabilityLabel;
         }
 
+        /// <summary>
+        /// Tùy chỉnh trạng thái hiển thị cho ô công thức / lựa chọn (sẫm màu khi thiếu nguyên liệu, khóa bấm khi là ô trống).
+        /// </summary>
+        public void SetSlotStyle(bool interactable, bool dimmed, Color? overrideBgColor = null)
+        {
+            if (_slotButton != null)
+                _slotButton.interactable = interactable;
+
+            if (_iconImage != null && _iconImage.enabled)
+                _iconImage.color = dimmed ? new Color(0.75f, 0.72f, 0.68f, 0.82f) : Color.white;
+
+            if (overrideBgColor.HasValue)
+            {
+                _useOverrideBg = true;
+                _activeNormalBgColor = overrideBgColor.Value;
+                if (_backgroundImage != null)
+                    _backgroundImage.color = _activeNormalBgColor;
+            }
+            else
+            {
+                _useOverrideBg = false;
+            }
+        }
+
         public void SetSelected(bool isSelected)
         {
             if (_selectionBorder != null)
                 _selectionBorder.enabled = isSelected;
 
             if (_backgroundImage != null)
-                _backgroundImage.color = isSelected ? _selectedBgColor : _normalBgColor;
+            {
+                Color baseCol = _useOverrideBg ? _activeNormalBgColor : _normalBgColor;
+                _backgroundImage.color = isSelected && !_useOverrideBg ? _selectedBgColor : baseCol;
+            }
         }
-
-        // ==================== XỬ LÝ KÉO-THẢ CHUỘT (DRAG & DROP) ====================
 
         public void OnBeginDrag(PointerEventData eventData)
         {
@@ -178,7 +207,6 @@ namespace SurvivalGame.UI
 
         private void HandleButtonClick()
         {
-            // Tránh phát nhầm click ngay ở frame vừa thả chuột kéo-thả
             if (_isDragging || Time.frameCount == _lastDragEndFrame)
                 return;
 

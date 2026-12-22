@@ -2,121 +2,218 @@ using System;
 using UnityEngine;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
-using SurvivalGame.Gameplay.Survival;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Pure C# Model quản lý hàng đợi lọc Nước bẩn -> Nước sạch (chuẩn kiến trúc MVP).
+    /// Pure C# Model quản lý Máy lọc nước chuẩn D-19 (Strict MVP):
+    /// - Kho nước thô đầu vào VÔ HẠN; đổ Chai/Xô nước bẩn trả ngay vỏ rỗng về túi.
+    /// - Lọc tốc độ 2 đv/s thành mẻ tối đa 10 đv nước sạch rồi tạm dừng;
+    ///   CHỈ lọc tiếp mẻ kế tiếp khi ngăn nước sạch rút cạn về 0.
+    /// - Lấy nước sạch có 2 tùy chọn: Chai (1 đv) hoặc Xô (2 đv), đổi vỏ rỗng -> đầy nước sạch.
     /// </summary>
     public class WaterPurifierModel
     {
-        public ItemDataSO InputItem { get; }
-        public ItemDataSO OutputItem { get; }
-        public int MaxQueue { get; }
-        public float PurifyDuration { get; }
-        public float DirectThirstRestore { get; }
+        public ItemDataSO BottleEmptyItem { get; }
+        public ItemDataSO BottleDirtyItem { get; }
+        public ItemDataSO BottleCleanItem { get; }
+        public ItemDataSO BucketEmptyItem { get; }
+        public ItemDataSO BucketDirtyItem { get; }
+        public ItemDataSO BucketCleanItem { get; }
 
-        public int PendingInputCount { get; private set; }
-        public int CompletedOutputCount { get; private set; }
+        public int BatchSize { get; }
+        public float UnitsPerSecond { get; }
+
+        public int RawWaterUnits { get; private set; }
+        public int CleanWaterUnits { get; private set; }
         public float CurrentTimer { get; private set; }
+        public bool IsWaitingForDrain { get; private set; }
 
-        public int TotalUsedSlots => PendingInputCount + CompletedOutputCount;
-        public bool IsProcessing => PendingInputCount > 0 && CompletedOutputCount < MaxQueue;
-        public float NormalizedProgress => IsProcessing && PurifyDuration > 0f
-            ? Mathf.Clamp01(CurrentTimer / PurifyDuration)
-            : 0f;
+        public int BottleUnitCost => BottleDirtyItem != null && BottleDirtyItem.waterUnits > 0 ? BottleDirtyItem.waterUnits : 1;
+        public int BucketUnitCost => BucketDirtyItem != null && BucketDirtyItem.waterUnits > 0 ? BucketDirtyItem.waterUnits : 2;
+
+        public bool IsFiltering => !IsWaitingForDrain && RawWaterUnits > 0 && CleanWaterUnits < BatchSize;
+        public float CleanFillRatio => BatchSize > 0 ? Mathf.Clamp01(CleanWaterUnits / (float)BatchSize) : 0f;
+        public float CurrentUnitProgress => IsFiltering ? Mathf.Clamp01(CurrentTimer) : 0f;
 
         public event Action OnStateChanged;
 
         public WaterPurifierModel(
-            ItemDataSO inputItem,
-            ItemDataSO outputItem,
-            int maxQueue,
-            float purifyDuration,
-            float directThirstRestore)
+            ItemDataSO bottleEmpty,
+            ItemDataSO bottleDirty,
+            ItemDataSO bottleClean,
+            ItemDataSO bucketEmpty,
+            ItemDataSO bucketDirty,
+            ItemDataSO bucketClean,
+            int batchSize,
+            float unitsPerSecond)
         {
-            InputItem = inputItem;
-            OutputItem = outputItem;
-            MaxQueue = Mathf.Max(1, maxQueue);
-            PurifyDuration = Mathf.Max(0.2f, purifyDuration);
-            DirectThirstRestore = Mathf.Max(0f, directThirstRestore);
+            BottleEmptyItem = bottleEmpty;
+            BottleDirtyItem = bottleDirty;
+            BottleCleanItem = bottleClean;
+            BucketEmptyItem = bucketEmpty;
+            BucketDirtyItem = bucketDirty;
+            BucketCleanItem = bucketClean;
+            BatchSize = Mathf.Max(1, batchSize);
+            UnitsPerSecond = Mathf.Max(0.1f, unitsPerSecond);
         }
 
         public void Tick(float deltaTime)
         {
-            if (!IsProcessing)
+            if (IsWaitingForDrain)
             {
                 CurrentTimer = 0f;
                 return;
             }
 
-            CurrentTimer += deltaTime;
-            if (CurrentTimer >= PurifyDuration)
+            if (CleanWaterUnits >= BatchSize)
             {
-                CurrentTimer -= PurifyDuration;
-                PendingInputCount--;
-                CompletedOutputCount++;
-
-                if (!IsProcessing)
-                    CurrentTimer = 0f;
-
+                IsWaitingForDrain = true;
+                CurrentTimer = 0f;
                 OnStateChanged?.Invoke();
+                return;
             }
-        }
 
-        public bool CanEnqueue(InventoryModel inventory)
-        {
-            if (TotalUsedSlots >= MaxQueue) return false;
-            if (InputItem == null) return true;
-            return inventory != null && inventory.HasEnough(InputItem, 1);
-        }
+            if (RawWaterUnits <= 0)
+            {
+                CurrentTimer = 0f;
+                return;
+            }
 
-        public bool TryEnqueue(InventoryModel inventory)
-        {
-            if (!CanEnqueue(inventory)) return false;
+            CurrentTimer += deltaTime * UnitsPerSecond;
+            bool changed = false;
 
-            if (InputItem != null && !inventory.RemoveItem(InputItem, 1))
-                return false;
+            while (CurrentTimer >= 1f && RawWaterUnits > 0 && CleanWaterUnits < BatchSize)
+            {
+                CurrentTimer -= 1f;
+                RawWaterUnits--;
+                CleanWaterUnits++;
+                changed = true;
 
-            PendingInputCount++;
-            OnStateChanged?.Invoke();
-            return true;
-        }
+                if (CleanWaterUnits >= BatchSize)
+                {
+                    IsWaitingForDrain = true;
+                    CurrentTimer = 0f;
+                    break;
+                }
+            }
 
-        public bool CanCollect() => CompletedOutputCount > 0 && OutputItem != null;
-
-        public int TryCollectAll(InventoryModel inventory)
-        {
-            if (!CanCollect() || inventory == null) return 0;
-
-            int before = CompletedOutputCount;
-            int remaining = inventory.AddItem(OutputItem, CompletedOutputCount);
-            CompletedOutputCount = remaining;
-
-            int collected = before - remaining;
-            if (collected > 0)
+            if (changed)
                 OnStateChanged?.Invoke();
-
-            return collected;
         }
 
-        public bool CanDrinkDirect() => CompletedOutputCount > 0;
-
-        public bool TryDrinkDirect(SurvivalStatsModel survival)
+        /// <summary>
+        /// Đổ 1 Chai nước bẩn (+1 đv) hoặc 1 Xô nước bẩn (+2 đv) từ ô chỉ định vào kho thô VÔ HẠN,
+        /// và lập tức trả lại vỏ rỗng tương ứng về túi đồ.
+        /// </summary>
+        public bool TryPourFromSlot(InventoryModel inv, int slotIndex)
         {
-            if (!CanDrinkDirect() || survival == null) return false;
+            if (inv == null) return false;
 
-            CompletedOutputCount--;
-            survival.ModifyThirst(DirectThirstRestore);
+            InventorySlot slot = inv.GetSlot(slotIndex);
+            if (slot == null || slot.IsEmpty) return false;
+
+            int addUnits;
+            ItemDataSO returnEmpty;
+
+            if (BottleDirtyItem != null && slot.item == BottleDirtyItem)
+            {
+                addUnits = BottleUnitCost;
+                returnEmpty = BottleEmptyItem;
+            }
+            else if (BucketDirtyItem != null && slot.item == BucketDirtyItem)
+            {
+                addUnits = BucketUnitCost;
+                returnEmpty = BucketEmptyItem;
+            }
+            else
+            {
+                return false;
+            }
+
+            if (!inv.ConsumeFromSlot(slotIndex, 1)) return false;
+
+            RawWaterUnits += addUnits;
+            if (returnEmpty != null)
+                inv.AddItem(returnEmpty, 1);
+
             OnStateChanged?.Invoke();
             return true;
         }
-        public void RestoreState(int pendingInput, int completedOutput, float currentTimer)
+
+        /// <summary>
+        /// Hỗ trợ click trực tiếp vào bình "Drag Here" để đổ nhanh 1 Chai hoặc Xô nước bẩn đầu tiên trong túi.
+        /// </summary>
+        public bool TryPourFirstDirtyFromInventory(InventoryModel inv)
         {
-            PendingInputCount = Mathf.Max(0, pendingInput);
-            CompletedOutputCount = Mathf.Clamp(completedOutput, 0, MaxQueue);
-            CurrentTimer = Mathf.Clamp(currentTimer, 0f, PurifyDuration);
+            if (inv == null) return false;
+
+            for (int i = 0; i < inv.Capacity; i++)
+            {
+                InventorySlot s = inv.GetSlot(i);
+                if (s == null || s.IsEmpty) continue;
+
+                if ((BottleDirtyItem != null && s.item == BottleDirtyItem) ||
+                    (BucketDirtyItem != null && s.item == BucketDirtyItem))
+                {
+                    return TryPourFromSlot(inv, i);
+                }
+            }
+
+            return false;
+        }
+
+        public bool CanTakeWater(InventoryModel inv, bool useBucket)
+        {
+            if (inv == null) return false;
+
+            int cost = useBucket ? BucketUnitCost : BottleUnitCost;
+            ItemDataSO emptyItem = useBucket ? BucketEmptyItem : BottleEmptyItem;
+            ItemDataSO cleanItem = useBucket ? BucketCleanItem : BottleCleanItem;
+
+            return emptyItem != null && cleanItem != null
+                && CleanWaterUnits >= cost
+                && inv.HasEnough(emptyItem, 1);
+        }
+
+        /// <summary>
+        /// Lấy nước sạch bằng Chai (1 đv) hoặc Xô (2 đv): đổi 1 vỏ rỗng -> 1 vật chứa đầy nước sạch.
+        /// Nếu rút sạch về 0/10, mở khóa lọc tự động mẻ tiếp theo ngay lập tức.
+        /// </summary>
+        public bool TryTakeWater(InventoryModel inv, bool useBucket)
+        {
+            if (!CanTakeWater(inv, useBucket)) return false;
+
+            int cost = useBucket ? BucketUnitCost : BottleUnitCost;
+            ItemDataSO emptyItem = useBucket ? BucketEmptyItem : BottleEmptyItem;
+            ItemDataSO cleanItem = useBucket ? BucketCleanItem : BottleCleanItem;
+
+            if (!inv.RemoveItem(emptyItem, 1)) return false;
+
+            int leftover = inv.AddItem(cleanItem, 1);
+            if (leftover > 0)
+            {
+                // Túi đầy không thể chứa nước sạch -> hoàn lại vỏ rỗng
+                inv.AddItem(emptyItem, 1);
+                return false;
+            }
+
+            CleanWaterUnits = Mathf.Max(0, CleanWaterUnits - cost);
+            if (CleanWaterUnits == 0)
+            {
+                IsWaitingForDrain = false;
+            }
+
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        public void RestoreState(int rawWaterUnits, int cleanWaterUnits, float currentTimer, bool waitingForDrain)
+        {
+            RawWaterUnits = Mathf.Max(0, rawWaterUnits);
+            CleanWaterUnits = Mathf.Clamp(cleanWaterUnits, 0, BatchSize);
+            CurrentTimer = Mathf.Clamp01(currentTimer);
+            IsWaitingForDrain = waitingForDrain || (CleanWaterUnits >= BatchSize);
             OnStateChanged?.Invoke();
         }
     }

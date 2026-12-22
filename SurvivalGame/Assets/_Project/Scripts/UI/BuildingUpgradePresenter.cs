@@ -10,23 +10,19 @@ using SurvivalGame.Systems.Defense;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter của bảng phụ Nâng cấp:
-    /// Kiểm tra điều kiện (cấp độ, trần phòng thủ, nguyên liệu thật từ InventoryModel) và đẩy dữ liệu sang UpgradePanelView.
-    /// Đóng bảng khi nhấn Chuột phải lần nữa, Chuột trái ngoài Panel, nút Đóng, công trình bị phá hoặc đi bộ xa quá tầm.
-    /// </summary>
     public class BuildingUpgradePresenter : MonoBehaviour
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private UpgradePanelView _view;
         [SerializeField] private PlayerTargetSelector _targetSelector;
-        [SerializeField] private PlayerInventoryController _playerInventory; // Tự động lấy từ Player nếu để trống
+        [SerializeField] private PlayerInventoryController _playerInventory;
 
         private BaseBuilding _selectedBuilding;
         private Collider2D _selectedBuildingCollider;
 
         private int _openedFrame = -1;
         private int _closedFrame = -1;
+        private bool _countedAsModal;
 
         private void Awake()
         {
@@ -37,6 +33,7 @@ namespace SurvivalGame.UI
         private void OnEnable()
         {
             InteractionUIEvents.OnUpgradePanelRequested += HandleOpenRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -48,6 +45,7 @@ namespace SurvivalGame.UI
         private void OnDisable()
         {
             InteractionUIEvents.OnUpgradePanelRequested -= HandleOpenRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -60,13 +58,7 @@ namespace SurvivalGame.UI
         {
             if (_view == null || !_view.IsOpen) return;
 
-            if (_selectedBuilding == null)
-            {
-                ClosePanel();
-                return;
-            }
-
-            if (IsPlayerOutOfPhysicalRange())
+            if (_selectedBuilding == null || IsPlayerOutOfPhysicalRange())
             {
                 ClosePanel();
                 return;
@@ -85,11 +77,8 @@ namespace SurvivalGame.UI
 
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                Vector2 mouseScreenPos = mouse.position.ReadValue();
-                if (!_view.IsScreenPointInsidePanel(mouseScreenPos))
-                {
+                if (!_view.IsScreenPointInsidePanel(mouse.position.ReadValue()))
                     ClosePanel();
-                }
             }
         }
 
@@ -104,14 +93,28 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            // Đảm bảo lấy được Inventory từ nhân vật đang tương tác nếu chưa gán sẵn
+            InteractionUIEvents.RaiseCloseOtherPanels(this);
+
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
 
             _selectedBuilding = building;
             _selectedBuildingCollider = building.GetComponent<Collider2D>();
             _openedFrame = Time.frameCount;
+
+            if (!_countedAsModal)
+            {
+                _countedAsModal = true;
+                InteractionUIEvents.NotifyModalOpened();
+            }
+
             RefreshView();
+        }
+
+        private void HandleCloseOtherPanels(object requester)
+        {
+            if (requester == (object)this) return;
+            if (_view != null && _view.IsOpen) ClosePanel();
         }
 
         private bool IsPlayerOutOfPhysicalRange()
@@ -121,11 +124,9 @@ namespace SurvivalGame.UI
 
             float maxRange = _selectedBuilding.WorldConfig.interactionRange;
             Vector2 playerPos = _targetSelector.transform.position;
-
             float dist = _selectedBuildingCollider != null
                 ? Vector2.Distance(playerPos, _selectedBuildingCollider.ClosestPoint(playerPos))
                 : Vector2.Distance(playerPos, _selectedBuilding.transform.position);
-
             return dist > maxRange;
         }
 
@@ -151,14 +152,13 @@ namespace SurvivalGame.UI
             }
 
             BuildingDataSO next = cur.nextUpgrade;
-
             bool hasEnoughCap = CheckDefenseCap(cur, next, out int capDelta);
             bool hasEnoughMaterials = CheckUpgradeMaterials(cur, out string materialReport);
 
             string stats = $"HP: {cur.maxHP:F0} -> {next.maxHP:F0}";
             if (capDelta > 0)
             {
-                string capStatus = hasEnoughCap ? "<color=#6BFF8B>Đủ</color>" : "<color=#FF6B6B>THIẾU</color>";
+                string capStatus = hasEnoughCap ? "<color=#1B6B2F>Đủ</color>" : "<color=#A62626>THIẾU</color>";
                 stats += $"\nĐiểm trần cần thêm: +{capDelta} ({capStatus})";
             }
 
@@ -198,9 +198,7 @@ namespace SurvivalGame.UI
         private bool CheckDefenseCap(BuildingDataSO currentData, BuildingDataSO nextData, out int capDelta)
         {
             capDelta = nextData.defenseCapCost - currentData.defenseCapCost;
-            if (capDelta <= 0 || DefenseCapManager.Instance == null)
-                return true;
-
+            if (capDelta <= 0 || DefenseCapManager.Instance == null) return true;
             return DefenseCapManager.Instance.Model.CanAffordUpgrade(currentData.defenseCapCost, nextData.defenseCapCost);
         }
 
@@ -226,7 +224,7 @@ namespace SurvivalGame.UI
                 bool enough = owned >= ing.amount;
                 if (!enough) allEnough = false;
 
-                string colorHex = enough ? "#6BFF8B" : "#FF6B6B";
+                string colorHex = enough ? "#1B6B2F" : "#A62626";
                 string status = enough ? "" : " (Thiếu)";
                 if (sb.Length > 0) sb.AppendLine();
                 sb.Append($"<color={colorHex}>• {ing.item.displayName}: {owned}/{ing.amount}{status}</color>");
@@ -245,10 +243,7 @@ namespace SurvivalGame.UI
             for (int i = 0; i < ingredients.Count; i++)
             {
                 RecipeIngredient ing = ingredients[i];
-                if (ing.item != null && ing.amount > 0)
-                {
-                    inv.RemoveItem(ing.item, ing.amount);
-                }
+                if (ing.item != null && ing.amount > 0) inv.RemoveItem(ing.item, ing.amount);
             }
         }
 
@@ -259,6 +254,12 @@ namespace SurvivalGame.UI
             _closedFrame = Time.frameCount;
 
             if (_view != null) _view.Hide();
+
+            if (_countedAsModal)
+            {
+                _countedAsModal = false;
+                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
+            }
         }
     }
 }

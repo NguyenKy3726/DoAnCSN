@@ -5,17 +5,14 @@ using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
-    /// <summary>
-    /// Công trình Máy lọc nước: sở hữu WaterPurifierModel và mở bảng phụ qua InteractionUIEvents.
-    /// </summary>
     public class WaterPurifierBuilding : BaseBuilding
     {
         public const string StationKey = "WaterPurifier";
 
         [Header("Theo dõi Runtime (Chỉ đọc)")]
-        [SerializeField] private int _debugPending;
-        [SerializeField] private int _debugCompleted;
-        [SerializeField] private float _debugProgress;
+        [SerializeField] private int _debugRawUnits;
+        [SerializeField] private int _debugCleanUnits;
+        [SerializeField] private bool _debugWaitingDrain;
 
         public WaterPurifierModel Model { get; private set; }
 
@@ -43,16 +40,17 @@ namespace SurvivalGame.Gameplay.Buildings
             if (Model == null) return;
 
             Model.Tick(Time.deltaTime);
-            _debugPending = Model.PendingInputCount;
-            _debugCompleted = Model.CompletedOutputCount;
-            _debugProgress = Model.NormalizedProgress;
+            _debugRawUnits = Model.RawWaterUnits;
+            _debugCleanUnits = Model.CleanWaterUnits;
+            _debugWaitingDrain = Model.IsWaitingForDrain;
         }
 
         public override string GetPromptText()
         {
             string display = _data != null ? _data.displayName : "Máy lọc nước";
-            int ready = Model != null ? Model.CompletedOutputCount : 0;
-            return $"Chuột phải: Mở {display} (Nước sạch sẵn: {ready})";
+            int clean = Model != null ? Model.CleanWaterUnits : 0;
+            int batch = Model != null ? Model.BatchSize : 10;
+            return $"Chuột phải: Mở {display} ({clean}/{batch})";
         }
 
         public override void Interact(GameObject interactor)
@@ -67,12 +65,18 @@ namespace SurvivalGame.Gameplay.Buildings
         {
             if (_data == null) return;
 
+            ItemDataSO bottleDirty = _data.purifierBottleDirtyItem != null ? _data.purifierBottleDirtyItem : _data.purifierInputItem;
+            ItemDataSO bottleClean = _data.purifierBottleCleanItem != null ? _data.purifierBottleCleanItem : _data.purifierOutputItem;
+
             Model = new WaterPurifierModel(
-                _data.purifierInputItem,
-                _data.purifierOutputItem,
-                _data.purifierMaxQueue,
-                _data.purifierDurationSeconds,
-                _data.purifierDirectThirstRestore);
+                _data.purifierBottleEmptyItem,
+                bottleDirty,
+                bottleClean,
+                _data.purifierBucketEmptyItem,
+                _data.purifierBucketDirtyItem,
+                _data.purifierBucketCleanItem,
+                _data.purifierBatchSize,
+                _data.purifierUnitsPerSecond);
         }
     }
 }

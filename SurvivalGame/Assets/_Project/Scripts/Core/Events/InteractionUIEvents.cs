@@ -5,16 +5,31 @@ using SurvivalGame.Gameplay.Buildings;
 namespace SurvivalGame.Core
 {
     /// <summary>
-    /// Kênh sự kiện trung gian (Observer Pattern) giúp công trình phát yêu cầu mở bảng phụ
-    /// mà không cần tham chiếu trực tiếp tới bất kỳ thành phần UI nào.
+    /// Kênh sự kiện Observer tách biệt hoàn toàn Gameplay/Systems khỏi UI.
+    /// Đồng bộ trạng thái mở/đóng bảng phụ để Chuột phải khoảng trống không xung đột.
     /// </summary>
     public static class InteractionUIEvents
     {
-        // Mở bảng phụ nâng cấp công trình (Tường, Tháp, Bẫy...)
         public static event Action<BaseBuilding, GameObject> OnUpgradePanelRequested;
-
-        // Mở bảng phụ của các trạm đặc biệt (WaterPurifier, Worktable, Factory, Laboratory, Anvil...)
         public static event Action<string, object, GameObject> OnStationPanelRequested;
+        public static event Action<object> OnCloseOtherPanelsRequested;
+
+        private static int _openModalCount;
+        public static bool IsAnyModalOpen => _openModalCount > 0;
+        public static int LastModalClosedFrame { get; private set; } = -1;
+
+        public static void NotifyModalOpened() => _openModalCount++;
+
+        public static void NotifyModalClosed(int frameCount)
+        {
+            _openModalCount = Mathf.Max(0, _openModalCount - 1);
+            LastModalClosedFrame = frameCount;
+        }
+
+        public static void RaiseCloseOtherPanels(object requester)
+        {
+            OnCloseOtherPanelsRequested?.Invoke(requester);
+        }
 
         public static void RaiseUpgradePanelRequested(BaseBuilding building, GameObject interactor)
         {
@@ -26,13 +41,13 @@ namespace SurvivalGame.Core
             OnStationPanelRequested?.Invoke(stationKey, stationData, interactor);
         }
 
-        /// <summary>
-        /// Dọn sạch listener khi chuyển Scene để tránh rò rỉ bộ nhớ / NullReferenceException.
-        /// </summary>
         public static void ClearAll()
         {
             OnUpgradePanelRequested = null;
             OnStationPanelRequested = null;
+            OnCloseOtherPanelsRequested = null;
+            _openModalCount = 0;
+            LastModalClosedFrame = -1;
         }
     }
 }

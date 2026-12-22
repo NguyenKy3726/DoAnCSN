@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
+  m_Name: Rec_T1_30_GoldPickaxe
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
+  recipeId: rec_t1_30_goldpickaxe
+  requiredStationTier: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 332158f28d516a846b99b49cce171f98, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
+    amount: 4
+  spCost: 0
+  outputItem: {fileID: 11400000, guid: 4b134e78d1e76d84c80415d805ccc4fa, type: 2}
+  outputAmount: 1
+  outputBuilding: {fileID: 0}

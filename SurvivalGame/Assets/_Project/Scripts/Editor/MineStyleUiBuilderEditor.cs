@@ -335,31 +335,25 @@ namespace SurvivalGame.EditorTools
             // 3. Hotbar 8 ô + Nút Ba lô giữa cạnh dưới (Ảnh 2 & 4)
             HotbarView hotbarView = BuildBottomHotbar(canvas.transform, spr, font);
 
-            // 4. Bảng Ba lô 24 ô + Chế tạo Tay không Tier 0 phong cách Giấy da (Ảnh 2)
-            BackpackPanelView backpackView = BuildParchmentBackpackPanel(canvas, spr, font);
-
-            // 5. Bảng Chế tạo Trạm T1-T4 phong cách Giấy da
-            CraftingPanelView craftingView = BuildParchmentStationCraftingPanel(canvas, spr, font);
-
-            // 6. Bảng Nâng cấp Công trình phong cách Giấy da
+            // 4. Bảng Nâng cấp Công trình phong cách Giấy da
             UpgradePanelView upgradeView = BuildParchmentUpgradePanel(canvas, spr, font);
 
-            // 7. Bảng Máy lọc nước phong cách Giấy da
-            WaterPurifierPanelView purifierView = BuildParchmentWaterPurifierPanel(canvas, spr, font);
-
-            // 8. Menu Pause lệch trái phong cách Giấy da (Ảnh 3)
+            // 5. Menu Pause lệch trái phong cách Giấy da (Ảnh 3)
             PausePanelView pauseView = BuildParchmentPausePanel(canvas, spr, font);
 
-            // 9. Bảng Game Over phong cách Giấy da
+            // 6. Bảng Game Over phong cách Giấy da
             GameOverPanelView gameOverView = BuildParchmentGameOverPanel(canvas, spr, font);
 
-            // 10. Nối dây đủ 7 Presenter trên Canvas
+            // 7. Nối dây các Presenter nền (riêng 3 bảng 2 tầng do UnifiedStationUiUpgradeEditor dựng & nối)
             WireAllGameplayPresenters(
                 canvas, survivalView, worldView, capView, hotbarView,
-                backpackView, craftingView, upgradeView, purifierView, pauseView, gameOverView);
+                null, null, upgradeView, null, pauseView, gameOverView);
 
             EditorUtility.SetDirty(canvas.gameObject);
             EditorSceneManager.SaveScene(scene, GameplayPath);
+
+            // 8. Tự động dựng & nối 3 bảng 2 tầng mới (BackpackPanel + CraftingPanel 2x6 + WaterPurifierPanel 2 bình)
+            UnifiedStationUiUpgradeEditor.RebuildUnifiedStationPanels();
         }
 
         // --- HUD Góc Trên Trái (Pause ||) & Góc Trên Phải (Viên thuốc Cap | DAY | Clock | Thời tiết + SP) ---
@@ -536,215 +530,6 @@ namespace SurvivalGame.EditorTools
             return view;
         }
 
-        // --- Bảng Ba lô 24 ô + Chế tạo Tay không Tier 0 phong cách Giấy da (Ảnh 2) ---
-        private static BackpackPanelView BuildParchmentBackpackPanel(Canvas canvas, UiSprites spr, TMP_FontAsset font)
-        {
-            GameObject root = CreateUIObject("BackpackPanel", canvas.transform);
-            SetAnchorCenter(root.GetComponent<RectTransform>(), new Vector2(736f, 444f), new Vector2(0f, -12f));
-
-            // 1. Khung trên trái: 2 ô Trang bị (Giáp & Giày) (188 x 148)
-            GameObject equipBox = CreateParchmentBox("EquipBox", root.transform, spr.ParchmentPanel, new Vector2(188f, 148f));
-            SetAnchorTopLeft(equipBox.GetComponent<RectTransform>(), new Vector2(188f, 148f), Vector2.zero);
-
-            TMP_Text eqLbl = CreateTMP("Title", equipBox.transform, font, "TRANG BỊ", 14f, DarkInk, TextAlignmentOptions.Center, FontStyles.Bold);
-            SetTopStretch(eqLbl.rectTransform, 8f, 8f, -10f, 22f);
-
-            Image armorSlot = CreateImage("ArmorSlot", equipBox.transform, spr.RoundedBox, ParchmentSlot);
-            SetAnchorCenter(armorSlot.rectTransform, new Vector2(68f, 68f), new Vector2(-40f, -14f));
-            Image armorIcon = CreateImage("Icon", armorSlot.transform, spr.IconArmor, new Color(0.55f, 0.44f, 0.30f, 0.7f));
-            SetAnchorCenter(armorIcon.rectTransform, new Vector2(44f, 44f), Vector2.zero);
-
-            Image shoesSlot = CreateImage("ShoesSlot", equipBox.transform, spr.RoundedBox, ParchmentSlot);
-            SetAnchorCenter(shoesSlot.rectTransform, new Vector2(68f, 68f), new Vector2(40f, -14f));
-            Image shoesIcon = CreateImage("Icon", shoesSlot.transform, spr.IconShoes, new Color(0.55f, 0.44f, 0.30f, 0.7f));
-            SetAnchorCenter(shoesIcon.rectTransform, new Vector2(44f, 44f), Vector2.zero);
-
-            // 2. Khung trên phải: Chế tạo tay không Tier 0 + Nút OK (536 x 148)
-            GameObject craftBox = CreateParchmentBox("HandcraftBox", root.transform, spr.ParchmentPanel, new Vector2(536f, 148f));
-            SetAnchorTopRight(craftBox.GetComponent<RectTransform>(), new Vector2(536f, 148f), Vector2.zero);
-
-            GameObject craftRow = CreateUIObject("RecipeIconsRow", craftBox.transform);
-            SetAnchorTopLeft(craftRow.GetComponent<RectTransform>(), new Vector2(504f, 68f), new Vector2(16f, -14f));
-            HorizontalLayoutGroup crLayout = craftRow.AddComponent<HorizontalLayoutGroup>();
-            crLayout.spacing = 10f;
-            crLayout.childControlWidth = false;
-            crLayout.childControlHeight = false;
-
-            HotbarSlotView[] craftSlots = new HotbarSlotView[6];
-            for (int i = 0; i < 6; i++)
-                craftSlots[i] = CreateMineSlot(craftRow.transform, $"Tier0_{i + 1}", i, spr, font, ParchmentSlot, showKeyNumber: false, size: 64f);
-
-            TMP_Text recipeInfo = CreateTMP("RecipeInfoText", craftBox.transform, font, "Chọn vật phẩm để chế tạo", 15f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            SetAnchorBottomLeft(recipeInfo.rectTransform, new Vector2(380f, 44f), new Vector2(16f, 14f));
-
-            Button okBtn = CreateStyledButton("CraftOkButton", craftBox.transform, spr.RoundedBox, GreenBtn, font, "OK", 22f, Color.white, out _);
-            SetAnchorBottomRight(okBtn.GetComponent<RectTransform>(), new Vector2(116f, 46f), new Vector2(-16f, 14f));
-
-            // 3. Khung dưới: Lưới 24 ô Ba lô (3 hàng x 8 cột) + Cột nút Thùng rác & 1/2 (736 x 284)
-            GameObject bagBox = CreateParchmentBox("BagGridBox", root.transform, spr.ParchmentPanel, new Vector2(736f, 284f));
-            SetAnchorBottomCenter(bagBox.GetComponent<RectTransform>(), new Vector2(736f, 284f), Vector2.zero);
-
-            GameObject gridObj = CreateUIObject("SlotsGrid", bagBox.transform);
-            SetAnchorLeftMiddle(gridObj.GetComponent<RectTransform>(), new Vector2(616f, 236f), new Vector2(18f, 0f));
-            GridLayoutGroup grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(68f, 68f);
-            grid.spacing = new Vector2(10f, 12f);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 8;
-
-            HotbarSlotView[] bagSlots = new HotbarSlotView[24];
-            for (int i = 0; i < 24; i++)
-                bagSlots[i] = CreateMineSlot(gridObj.transform, $"BagSlot_{i + 1}", i, spr, font, ParchmentSlot, showKeyNumber: false, size: 68f);
-
-            // Cột phải trong Ba lô: Thùng rác & 1/2
-            Button trashBtn = CreateIconSquareButton("TrashButton", bagBox.transform, spr.RoundedBox, RedBtn, spr.IconTrash, new Vector2(68f, 68f));
-            SetAnchorRightMiddle(trashBtn.GetComponent<RectTransform>(), new Vector2(68f, 68f), new Vector2(-18f, 40f));
-
-            Button splitBtn = CreateStyledButton("SplitHalfButton", bagBox.transform, spr.RoundedBox, GoldBtn, font, "1/2", 24f, Color.white, out _);
-            SetAnchorRightMiddle(splitBtn.GetComponent<RectTransform>(), new Vector2(68f, 68f), new Vector2(-18f, -44f));
-
-            root.SetActive(false);
-
-            BackpackPanelView view = canvas.GetComponent<BackpackPanelView>() ?? canvas.gameObject.AddComponent<BackpackPanelView>();
-            SerializedObject vSO = new SerializedObject(view);
-            vSO.FindProperty("_panelRoot").objectReferenceValue = root;
-            SerializedProperty cArr = vSO.FindProperty("_handcraftSlots");
-            cArr.arraySize = craftSlots.Length;
-            for (int i = 0; i < craftSlots.Length; i++) cArr.GetArrayElementAtIndex(i).objectReferenceValue = craftSlots[i];
-            vSO.FindProperty("_selectedRecipeInfoText").objectReferenceValue = recipeInfo;
-            vSO.FindProperty("_craftOkButton").objectReferenceValue = okBtn;
-            vSO.FindProperty("_craftOkButtonBg").objectReferenceValue = okBtn.GetComponent<Image>();
-
-            SerializedProperty bArr = vSO.FindProperty("_bagSlots");
-            bArr.arraySize = bagSlots.Length;
-            for (int i = 0; i < bagSlots.Length; i++) bArr.GetArrayElementAtIndex(i).objectReferenceValue = bagSlots[i];
-            vSO.FindProperty("_trashButton").objectReferenceValue = trashBtn;
-            vSO.FindProperty("_splitHalfButton").objectReferenceValue = splitBtn;
-            vSO.ApplyModifiedPropertiesWithoutUndo();
-
-            return view;
-        }
-
-        // --- Bảng Chế tạo Trạm T1-T4 phong cách Giấy da ---
-        private static CraftingPanelView BuildParchmentStationCraftingPanel(Canvas canvas, UiSprites spr, TMP_FontAsset font)
-        {
-            GameObject panel = CreateParchmentBox("CraftingPanel", canvas.transform, spr.ParchmentPanel, new Vector2(620f, 420f));
-            SetAnchorCenter(panel.GetComponent<RectTransform>(), new Vector2(620f, 420f), Vector2.zero);
-
-            GameObject header = CreateUIObject("HeaderRow", panel.transform);
-            SetTopStretch(header.GetComponent<RectTransform>(), 16f, 16f, -12f, 40f);
-
-            TMP_Text title = CreateTMP("HeaderTitleText", header.transform, font, "BÀN CHẾ TẠO", 20f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            SetStretchOffsets(title.rectTransform, 4f, 200f, 0f, 0f);
-
-            TMP_Text spText = CreateTMP("SPBalanceText", header.transform, font, "SP: 0", 18f, new Color(0.68f, 0.42f, 0.04f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
-            SetAnchorRightMiddle(spText.rectTransform, new Vector2(104f, 32f), new Vector2(-84f, 0f));
-
-            Button closeBtn = CreateStyledButton("CloseButton", header.transform, spr.RoundedBox, RedBtn, font, "X", 18f, Color.white, out _);
-            SetAnchorRightMiddle(closeBtn.GetComponent<RectTransform>(), new Vector2(72f, 34f), Vector2.zero);
-
-            GameObject scrollObj = CreateUIObject("RecipeScrollView", panel.transform);
-            SetStretchOffsets(scrollObj.GetComponent<RectTransform>(), 16f, 16f, 60f, 16f);
-            Image scrollBg = scrollObj.AddComponent<Image>();
-            scrollBg.sprite = spr.RoundedBox;
-            scrollBg.type = Image.Type.Sliced;
-            scrollBg.color = ParchmentRecess;
-            scrollObj.AddComponent<RectMask2D>();
-
-            ScrollRect sr = scrollObj.AddComponent<ScrollRect>();
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.scrollSensitivity = 28f;
-
-            GameObject container = CreateUIObject("RecipeListContainer", scrollObj.transform);
-            RectTransform cRt = container.GetComponent<RectTransform>();
-            cRt.anchorMin = new Vector2(0f, 1f);
-            cRt.anchorMax = new Vector2(1f, 1f);
-            cRt.pivot = new Vector2(0.5f, 1f);
-            cRt.sizeDelta = Vector2.zero;
-
-            VerticalLayoutGroup vLayout = container.AddComponent<VerticalLayoutGroup>();
-            vLayout.padding = new RectOffset(10, 10, 10, 10);
-            vLayout.spacing = 8f;
-            vLayout.childControlWidth = true;
-            vLayout.childControlHeight = false;
-            vLayout.childForceExpandWidth = true;
-            vLayout.childForceExpandHeight = false;
-            container.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            sr.content = cRt;
-            sr.viewport = scrollObj.GetComponent<RectTransform>();
-
-            TMP_Text emptyText = CreateTMP("EmptyStateText", scrollObj.transform, font, "Chưa có công thức tại trạm này.", 16f, DarkInk, TextAlignmentOptions.Center, FontStyles.Italic);
-            SetStretchOffsets(emptyText.rectTransform, 12f, 12f, 12f, 12f);
-
-            CraftingRecipeRowView rowTpl = CreateParchmentRecipeRow(panel.transform, spr, font);
-            rowTpl.gameObject.SetActive(false);
-
-            panel.SetActive(false);
-
-            CraftingPanelView view = canvas.GetComponent<CraftingPanelView>() ?? canvas.gameObject.AddComponent<CraftingPanelView>();
-            SerializedObject vSO = new SerializedObject(view);
-            vSO.FindProperty("_panelRoot").objectReferenceValue = panel;
-            vSO.FindProperty("_headerTitleText").objectReferenceValue = title;
-            vSO.FindProperty("_spBalanceText").objectReferenceValue = spText;
-            vSO.FindProperty("_closeButton").objectReferenceValue = closeBtn;
-            vSO.FindProperty("_recipeListContainer").objectReferenceValue = container.transform;
-            vSO.FindProperty("_recipeRowTemplate").objectReferenceValue = rowTpl;
-            vSO.FindProperty("_emptyStateText").objectReferenceValue = emptyText;
-            vSO.FindProperty("_tierTabButtons").arraySize = 0;
-            vSO.FindProperty("_tierTabBackgrounds").arraySize = 0;
-            vSO.ApplyModifiedPropertiesWithoutUndo();
-            return view;
-        }
-
-        private static CraftingRecipeRowView CreateParchmentRecipeRow(Transform parent, UiSprites spr, TMP_FontAsset font)
-        {
-            GameObject row = CreateUIObject("RecipeRow_Template", parent);
-            row.GetComponent<RectTransform>().sizeDelta = new Vector2(560f, 70f);
-            LayoutElement le = row.AddComponent<LayoutElement>();
-            le.minHeight = 70f;
-            le.preferredHeight = 70f;
-
-            Image bg = row.AddComponent<Image>();
-            bg.sprite = spr.RoundedBox;
-            bg.type = Image.Type.Sliced;
-            bg.color = ParchmentBg;
-            bg.raycastTarget = false;
-
-            Image icon = CreateImage("Icon", row.transform, null, Color.white);
-            SetAnchorLeftMiddle(icon.rectTransform, new Vector2(48f, 48f), new Vector2(12f, 0f));
-            icon.preserveAspect = true;
-
-            TMP_Text title = CreateTMP("TitleText", row.transform, font, "Vật phẩm", 16f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            title.rectTransform.anchorMax = new Vector2(1f, 0.96f);
-            title.rectTransform.offsetMin = new Vector2(72f, 0f);
-            title.rectTransform.offsetMax = new Vector2(-148f, 0f);
-
-            TMP_Text ing = CreateTMP("IngredientsText", row.transform, font, "Gỗ: 0/4", 13f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            ing.rectTransform.anchorMin = new Vector2(0f, 0.06f);
-            ing.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-            ing.rectTransform.offsetMin = new Vector2(72f, 0f);
-            ing.rectTransform.offsetMax = new Vector2(-148f, 0f);
-
-            TMP_Text spCost = CreateTMP("SPCostText", row.transform, font, "SP: 0", 13f, new Color(0.62f, 0.36f, 0.04f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
-            SetAnchorTopRight(spCost.rectTransform, new Vector2(128f, 22f), new Vector2(-12f, -4f));
-
-            Button craftBtn = CreateStyledButton("CraftButton", row.transform, spr.RoundedBox, GreenBtn, font, "Chế tạo", 14f, Color.white, out TMP_Text craftLbl);
-            SetAnchorBottomRight(craftBtn.GetComponent<RectTransform>(), new Vector2(128f, 36f), new Vector2(-12f, 6f));
-
-            CraftingRecipeRowView rv = row.AddComponent<CraftingRecipeRowView>();
-            SerializedObject rSO = new SerializedObject(rv);
-            rSO.FindProperty("_iconImage").objectReferenceValue = icon;
-            rSO.FindProperty("_titleText").objectReferenceValue = title;
-            rSO.FindProperty("_ingredientsText").objectReferenceValue = ing;
-            rSO.FindProperty("_spCostText").objectReferenceValue = spCost;
-            rSO.FindProperty("_craftButton").objectReferenceValue = craftBtn;
-            rSO.FindProperty("_craftButtonLabel").objectReferenceValue = craftLbl;
-            rSO.ApplyModifiedPropertiesWithoutUndo();
-            return rv;
-        }
 
         // --- Bảng Nâng cấp Công trình phong cách Giấy da ---
         private static UpgradePanelView BuildParchmentUpgradePanel(Canvas canvas, UiSprites spr, TMP_FontAsset font)
@@ -789,83 +574,6 @@ namespace SurvivalGame.EditorTools
             vSO.FindProperty("_materialsText").objectReferenceValue = matText;
             vSO.FindProperty("_upgradeButton").objectReferenceValue = upgBtn;
             vSO.FindProperty("_upgradeButtonLabel").objectReferenceValue = upgLbl;
-            vSO.FindProperty("_closeButton").objectReferenceValue = closeBtn;
-            vSO.ApplyModifiedPropertiesWithoutUndo();
-            return view;
-        }
-
-        // --- Bảng Máy lọc nước phong cách Giấy da ---
-        private static WaterPurifierPanelView BuildParchmentWaterPurifierPanel(Canvas canvas, UiSprites spr, TMP_FontAsset font)
-        {
-            GameObject panel = CreateParchmentBox("WaterPurifierPanel", canvas.transform, spr.ParchmentPanel, new Vector2(500f, 320f));
-            SetAnchorCenter(panel.GetComponent<RectTransform>(), new Vector2(500f, 320f), Vector2.zero);
-
-            TMP_Text title = CreateTMP("TitleText", panel.transform, font, "MÁY LỌC NƯỚC", 20f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            SetAnchorTopLeft(title.rectTransform, new Vector2(360f, 32f), new Vector2(18f, -14f));
-
-            Button closeBtn = CreateStyledButton("CloseButton", panel.transform, spr.RoundedBox, RedBtn, font, "X", 16f, Color.white, out _);
-            SetAnchorTopRight(closeBtn.GetComponent<RectTransform>(), new Vector2(52f, 32f), new Vector2(-16f, -14f));
-
-            TMP_Text status = CreateTMP("StatusText", panel.transform, font, "Đang rảnh...", 15f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            SetTopStretch(status.rectTransform, 18f, 18f, -54f, 26f);
-
-            GameObject barBg = CreateUIObject("ProgressBg", panel.transform);
-            SetTopStretch(barBg.GetComponent<RectTransform>(), 18f, 18f, -84f, 22f);
-            Image bgImg = barBg.AddComponent<Image>();
-            bgImg.sprite = spr.RoundedBox;
-            bgImg.type = Image.Type.Sliced;
-            bgImg.color = ParchmentRecess;
-
-            Image progressFill = CreateImage("ProgressFill", barBg.transform, spr.RoundedBox, BlueBtn);
-            SetStretchOffsets(progressFill.rectTransform, 2f, 2f, 2f, 2f);
-            progressFill.type = Image.Type.Filled;
-            progressFill.fillMethod = Image.FillMethod.Horizontal;
-            progressFill.fillAmount = 0f;
-
-            GameObject infoBox = CreateUIObject("InfoBox", panel.transform);
-            SetStretchOffsets(infoBox.GetComponent<RectTransform>(), 18f, 18f, 116f, 122f);
-            Image iBg = infoBox.AddComponent<Image>();
-            iBg.sprite = spr.RoundedBox;
-            iBg.type = Image.Type.Sliced;
-            iBg.color = ParchmentRecess;
-
-            TMP_Text inputInfo = CreateTMP("InputInfoText", infoBox.transform, font, "Đầu vào: Nước bẩn", 14f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            SetTopStretch(inputInfo.rectTransform, 12f, 12f, -8f, 28f);
-
-            TMP_Text outputInfo = CreateTMP("OutputInfoText", infoBox.transform, font, "Thành phẩm: Nước sạch x0", 14f, DarkInk, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            SetTopStretch(outputInfo.rectTransform, 12f, 12f, -40f, 28f);
-
-            Button enqBtn = CreateStyledButton("EnqueueButton", panel.transform, spr.RoundedBox, BlueBtn, font, "Nạp 1 Nước bẩn", 16f, Color.white, out TMP_Text enqLbl);
-            SetAnchorBottomCenter(enqBtn.GetComponent<RectTransform>(), new Vector2(464f, 40f), new Vector2(0f, 66f));
-
-            GameObject actRow = CreateUIObject("BottomRow", panel.transform);
-            SetAnchorBottomCenter(actRow.GetComponent<RectTransform>(), new Vector2(464f, 42f), new Vector2(0f, 16f));
-            HorizontalLayoutGroup hl = actRow.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 12f;
-            hl.childControlWidth = true;
-            hl.childControlHeight = true;
-            hl.childForceExpandWidth = true;
-            hl.childForceExpandHeight = true;
-
-            Button colBtn = CreateStyledButton("CollectButton", actRow.transform, spr.RoundedBox, GreenBtn, font, "Lấy tất cả", 15f, Color.white, out TMP_Text colLbl);
-            Button drkBtn = CreateStyledButton("DrinkButton", actRow.transform, spr.RoundedBox, GoldBtn, font, "Uống ngay", 15f, Color.white, out TMP_Text drkLbl);
-
-            panel.SetActive(false);
-
-            WaterPurifierPanelView view = canvas.GetComponent<WaterPurifierPanelView>() ?? canvas.gameObject.AddComponent<WaterPurifierPanelView>();
-            SerializedObject vSO = new SerializedObject(view);
-            vSO.FindProperty("_panelRoot").objectReferenceValue = panel;
-            vSO.FindProperty("_titleText").objectReferenceValue = title;
-            vSO.FindProperty("_statusText").objectReferenceValue = status;
-            vSO.FindProperty("_progressFill").objectReferenceValue = progressFill;
-            vSO.FindProperty("_inputInfoText").objectReferenceValue = inputInfo;
-            vSO.FindProperty("_outputInfoText").objectReferenceValue = outputInfo;
-            vSO.FindProperty("_enqueueButton").objectReferenceValue = enqBtn;
-            vSO.FindProperty("_enqueueButtonLabel").objectReferenceValue = enqLbl;
-            vSO.FindProperty("_collectButton").objectReferenceValue = colBtn;
-            vSO.FindProperty("_collectButtonLabel").objectReferenceValue = colLbl;
-            vSO.FindProperty("_drinkButton").objectReferenceValue = drkBtn;
-            vSO.FindProperty("_drinkButtonLabel").objectReferenceValue = drkLbl;
             vSO.FindProperty("_closeButton").objectReferenceValue = closeBtn;
             vSO.ApplyModifiedPropertiesWithoutUndo();
             return view;
@@ -1142,13 +850,12 @@ namespace SurvivalGame.EditorTools
             upgSO.FindProperty("_playerInventory").objectReferenceValue = playerInv;
             upgSO.ApplyModifiedPropertiesWithoutUndo();
 
-            // 7. WaterPurifierPresenter
+            // 7. WaterPurifierPresenter (tham chiếu _view & _backpackPresenter sẽ được UnifiedStationUiUpgradeEditor nối tiếp ngay sau)
             WaterPurifierPresenter purPres = canvas.GetComponent<WaterPurifierPresenter>() ?? canvas.gameObject.AddComponent<WaterPurifierPresenter>();
             SerializedObject purSO = new SerializedObject(purPres);
             purSO.FindProperty("_view").objectReferenceValue = purifierView;
             purSO.FindProperty("_targetSelector").objectReferenceValue = selector;
             purSO.FindProperty("_playerInventory").objectReferenceValue = playerInv;
-            purSO.FindProperty("_playerSurvival").objectReferenceValue = playerSurvival;
             purSO.ApplyModifiedPropertiesWithoutUndo();
 
             // 8. GameOverPresenter

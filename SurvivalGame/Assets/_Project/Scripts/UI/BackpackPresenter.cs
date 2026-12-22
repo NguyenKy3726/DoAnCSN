@@ -1,17 +1,20 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng Presenter điều phối bảng Ba lô 24 ô (8..31) + 2 ô Trang bị Giáp/Giày (32..33)
-    /// + đồng bộ Kéo-thả 2 chiều với Hotbar (0..7) & Chế tạo tay không Tier 0.
+    /// Tầng Presenter điều phối Ba lô 24 ô (dùng chung cho Ba lô cá nhân, 4 Trạm T1-T4 và Máy lọc nước),
+    /// 2 ô Trang bị Giáp/Giày và Chế tạo tay không Tier 0.
+    /// Hỗ trợ mở/đóng bằng phím C / Tab / nút Ba lô / Chuột phải khoảng trống.
     /// </summary>
     public class BackpackPresenter : MonoBehaviour
     {
@@ -24,12 +27,22 @@ namespace SurvivalGame.UI
         private readonly List<HandcraftIconData> _handcraftBuffer = new List<HandcraftIconData>();
 
         private int _selectedRecipeIndex;
-        private int _selectedInventorySlot = -1; // Hỗ trợ 0..31 và 32..33
+        private int _selectedInventorySlot = -1;
+        private int _openedFrame = -1;
+        private bool _countedAsModal;
+        private bool _isAttachedToStation;
+
+        public bool IsScreenPointInsideBag(Vector2 screenPoint)
+        {
+            return _view != null && _view.IsScreenPointInsideAnyPart(screenPoint);
+        }
 
         private void OnEnable()
         {
             GameEvents.OnInventoryChanged += HandleInventoryChanged;
             GameEvents.OnEquipmentChanged += HandleInventoryChanged;
+            InteractionUIEvents.OnStationPanelRequested += HandleStationRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -48,6 +61,8 @@ namespace SurvivalGame.UI
         {
             GameEvents.OnInventoryChanged -= HandleInventoryChanged;
             GameEvents.OnEquipmentChanged -= HandleInventoryChanged;
+            InteractionUIEvents.OnStationPanelRequested -= HandleStationRequested;
+            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -76,40 +91,90 @@ namespace SurvivalGame.UI
             if (_view == null || UnityEngine.Time.timeScale <= 0f) return;
 
             var kb = Keyboard.current;
-            if (kb == null) return;
-
-            if (kb.cKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            if (kb != null)
             {
-                TogglePanel();
-                return;
+                if (kb.cKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+                {
+                    TogglePanel();
+                    return;
+                }
+
+                if (_view.IsPersonalModeOpen && kb.escapeKey.wasPressedThisFrame)
+                {
+                    ClosePanel();
+                    return;
+                }
             }
 
-            if (_view.IsOpen && kb.escapeKey.wasPressedThisFrame)
+            // Đóng Ba lô cá nhân khi nhấn Chuột phải ra khoảng trống ngoài UI
+            if (_view.IsPersonalModeOpen && Time.frameCount != _openedFrame)
             {
-                ClosePanel();
+                var mouse = Mouse.current;
+                if (mouse != null && mouse.rightButton.wasPressedThisFrame)
+                {
+                    if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
+                    {
+                        ClosePanel();
+                    }
+                }
             }
         }
 
         public void TogglePanel()
         {
             if (_view == null) return;
-            if (_view.IsOpen) ClosePanel();
+            if (_view.IsPersonalModeOpen) ClosePanel();
             else OpenPanel();
         }
 
         public void OpenPanel()
         {
             if (_view == null) return;
+
+            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            _isAttachedToStation = false;
             _selectedInventorySlot = -1;
-            _view.Show();
+            _openedFrame = Time.frameCount;
+
+            if (!_countedAsModal)
+            {
+                _countedAsModal = true;
+                InteractionUIEvents.NotifyModalOpened();
+            }
+
+            _view.ShowPersonalMode();
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.8f);
             RefreshAll();
         }
 
-        public void ClosePanel()
+        /// <summary>
+        /// Gọi bởi CraftingPresenter / WaterPurifierPresenter để bật tầng Ba lô 24 ô ngay bên dưới bảng Trạm.
+        /// </summary>
+        public void ShowSharedBagForStation(string headerTitle)
         {
+            if (_view == null) return;
+
+            ReleaseModalCountIfHeld();
+            _isAttachedToStation = true;
+            _selectedInventorySlot = -1;
+            _view.ShowSharedBagOnly(headerTitle);
+            RefreshBagSlots();
+        }
+
+        public void HideSharedBagIfAttached()
+        {
+            if (!_isAttachedToStation) return;
+            _isAttachedToStation = false;
             _selectedInventorySlot = -1;
             _view?.Hide();
+        }
+
+        public void ClosePanel()
+        {
+            _isAttachedToStation = false;
+            _selectedInventorySlot = -1;
+            _view?.Hide();
+            ReleaseModalCountIfHeld();
         }
 
         public void SelectSlotForTools(int globalSlotIndex)
@@ -119,8 +184,28 @@ namespace SurvivalGame.UI
 
             InventorySlot slot = _playerInventory.Model.GetSlot(globalSlotIndex);
             _selectedInventorySlot = (slot != null && !slot.IsEmpty) ? globalSlotIndex : -1;
-            RefreshEquipmentSlots();
+            if (_view.IsPersonalModeOpen) RefreshEquipmentSlots();
             RefreshBagSlots();
+        }
+
+        private void HandleStationRequested(string stationKey, object stationData, GameObject interactor)
+        {
+            if (stationKey != PlayerHotbarActionController.BackpackStationKey) return;
+            TogglePanel();
+        }
+
+        private void HandleCloseOtherPanels(object requester)
+        {
+            if (requester == (object)this) return;
+            if (_view != null && _view.IsPersonalModeOpen)
+                ClosePanel();
+        }
+
+        private void ReleaseModalCountIfHeld()
+        {
+            if (!_countedAsModal) return;
+            _countedAsModal = false;
+            InteractionUIEvents.NotifyModalClosed(Time.frameCount);
         }
 
         private void HandleInventoryChanged()
@@ -142,19 +227,16 @@ namespace SurvivalGame.UI
             if (_playerCrafting == null || _selectedRecipeIndex < 0 || _selectedRecipeIndex >= _tier0Recipes.Count)
                 return;
 
-            RecipeDataSO recipe = _tier0Recipes[_selectedRecipeIndex];
-            if (_playerCrafting.Craft(recipe, stationTier: 0))
-            {
+            if (_playerCrafting.Craft(_tier0Recipes[_selectedRecipeIndex], stationTier: 0))
                 RefreshAll();
-            }
         }
 
         private void HandleBagSlotClicked(int bagIndex)
         {
             int realSlotIndex = InventoryModel.HotbarSize + bagIndex;
 
-            // Nếu bấm lại đúng ô Giáp/Giày đang chọn -> mặc nhanh vào ô Trang bị
-            if (_selectedInventorySlot == realSlotIndex &&
+            if (_view.IsPersonalModeOpen &&
+                _selectedInventorySlot == realSlotIndex &&
                 _playerInventory != null && _playerInventory.Model != null &&
                 _playerInventory.Model.TryEquipFromInventory(realSlotIndex))
             {
@@ -172,7 +254,6 @@ namespace SurvivalGame.UI
         {
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
-            // Bấm vào ô Giáp/Giày đang mặc -> tháo nhanh về ô trống trong túi
             if (_playerInventory.Model.TryUnequipToInventory(equipSlotIndex))
             {
                 _selectedInventorySlot = -1;
@@ -203,9 +284,7 @@ namespace SurvivalGame.UI
 
             if (_playerInventory.Model.DeleteSlot(globalSlotIndex))
             {
-                if (_selectedInventorySlot == globalSlotIndex)
-                    _selectedInventorySlot = -1;
-
+                if (_selectedInventorySlot == globalSlotIndex) _selectedInventorySlot = -1;
                 AudioEvents.RaiseSfx(SfxType.UiClick, 0.8f);
                 RefreshAll();
             }
@@ -236,15 +315,18 @@ namespace SurvivalGame.UI
 
         private void RefreshAll()
         {
-            RefreshEquipmentSlots();
-            RefreshHandcraft();
+            if (_view == null) return;
+            if (_view.IsPersonalModeOpen)
+            {
+                RefreshEquipmentSlots();
+                RefreshHandcraft();
+            }
             RefreshBagSlots();
         }
 
         private void RefreshEquipmentSlots()
         {
             if (_view == null || _playerInventory == null || _playerInventory.Model == null) return;
-
             InventoryModel inv = _playerInventory.Model;
             RenderSingleEquipment(inv.ArmorSlot, InventoryModel.ArmorSlotIndex);
             RenderSingleEquipment(inv.ShoesSlot, InventoryModel.ShoesSlotIndex);
