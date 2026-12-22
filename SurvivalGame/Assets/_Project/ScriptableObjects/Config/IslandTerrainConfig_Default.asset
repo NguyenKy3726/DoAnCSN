@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1130dc9fdc14bf441a60a7247ca334d6, type: 3}
+  m_Name: IslandTerrainConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.IslandTerrainConfigSO
+  grassTile: {fileID: 11400000, guid: bfc92b4bff37c094497e1966b7c7deb5, type: 2}
+  grassAltTile: {fileID: 0}
+  sandBeachTile: {fileID: 11400000, guid: 45cd8446367441e4ab8d7f4618eb8634, type: 2}
+  darkRockTile: {fileID: 11400000, guid: bf2cb7df6e213784eab57f2abe0a0f0f, type: 2}
+  dirtPathTile: {fileID: 11400000, guid: 4bc56c146ff82754d9f4d4610cd90e16, type: 2}
+  hillTile: {fileID: 11400000, guid: 0aee97c19840fed4c9da4165a0602eaa, type: 2}
+  oceanTile: {fileID: 11400000, guid: 714ec972a579d8d4f8d0dae6a7d149f1, type: 2}
+  islandRadiusX: 28
+  islandRadiusY: 22
+  oceanPadding: 16
+  spawnSafeRadius: 7
+  cameraOceanBackground: {r: 0.08, g: 0.3, b: 0.56, a: 1}
+  paintSampleHills: 1

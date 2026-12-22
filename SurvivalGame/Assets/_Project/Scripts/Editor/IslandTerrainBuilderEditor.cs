@@ -1,57 +1,281 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
+using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.EditorTools
 {
     /// <summary>
-    /// Công cụ Editor 1-click thiết lập Địa hình Đảo hoang trên 02_Gameplay:
-    /// 1) Sinh bộ Tile mẫu (HillTile, OceanTile, SandBeachTile, DarkRockTile, DirtPathTile)
-    ///    tại Assets/_Project/Art/Tiles/, tạo HillTilemap + OceanTilemap có Collider chuẩn và nối dây GridSystem.
-    /// 2) (Tùy chọn) Vẽ nhanh khung Đảo hoang mẫu: Biển bao kín 4 phía + Bãi cát ven bờ + 3 cụm Đồi tự nhiên,
-    ///    bảo toàn nguyên vẹn Hồ nước ngọt (WaterTilemap) và vùng Spawn Player.
+    /// Công cụ Editor 1-click chuẩn hóa Địa hình Đảo hoang ngay trong thư mục gốc Assets/_Project/Art/Tilemaps:
+    /// 1) Sinh các cặp Sprite + Tile còn thiếu (Hill, Ocean, Sand, DarkRock, DirtPath) cạnh GrassTile & WaterTile,
+    ///    tự nạp vào WorldPalette.prefab, cập nhật IslandTerrainConfig_Default.asset và nối dây GridSystem.
+    /// 2) Phủ nền Đảo hoang trên 02_Gameplay bằng chính bộ Tile trong IslandTerrainConfig_Default.asset.
     /// </summary>
     public static class IslandTerrainBuilderEditor
     {
-        private const string TileArtFolder = "Assets/_Project/Art/Tiles";
+        private const string TilemapsFolder = "Assets/_Project/Art/Tilemaps";
+        private const string WorldPalettePath = TilemapsFolder + "/WorldPalette.prefab";
+        private const string ConfigFolder = "Assets/_Project/ScriptableObjects/Config";
+        private const string ConfigPath = ConfigFolder + "/IslandTerrainConfig_Default.asset";
         private const string GameplayScenePath = "Assets/_Project/Scenes/02_Gameplay.unity";
 
-        private const string HillTilePath = TileArtFolder + "/HillTile.asset";
-        private const string OceanTilePath = TileArtFolder + "/OceanTile.asset";
-        private const string SandTilePath = TileArtFolder + "/SandBeachTile.asset";
-        private const string DarkRockTilePath = TileArtFolder + "/DarkRockGroundTile.asset";
-        private const string DirtPathTilePath = TileArtFolder + "/DirtPathTile.asset";
+        private const string HillTilePath = TilemapsFolder + "/HillTile.asset";
+        private const string OceanTilePath = TilemapsFolder + "/OceanTile.asset";
+        private const string SandTilePath = TilemapsFolder + "/SandTile.asset";
+        private const string DarkRockTilePath = TilemapsFolder + "/DarkRockTile.asset";
+        private const string DirtPathTilePath = TilemapsFolder + "/DirtPathTile.asset";
 
-        [MenuItem("SurvivalGame/Island Terrain Setup/1. Tạo HillTilemap, OceanTilemap, Bộ Tile Đảo & Nối GridSystem")]
-        public static void SetupIslandTilemaps()
+        [MenuItem("SurvivalGame/Island Terrain Setup/1. Tạo bộ Tile vào Art-Tilemaps, Nạp WorldPalette & Nối GridSystem")]
+        public static void CreateTilesPaletteAndWireGrid()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            EnsureFolder(TileArtFolder);
+            EnsureFolder(TilemapsFolder);
+            EnsureFolder(ConfigFolder);
 
-            // 1. Tạo trọn bộ 5 Tile địa hình (Sprite 64x64 PPU=64 -> vừa khít lưới 1x1)
-            UpsertTile(HillTilePath, CreateHillSprite(TileArtFolder + "/Spr_Tile_Hill.png"), Tile.ColliderType.Grid);
-            UpsertTile(OceanTilePath, CreateOceanSprite(TileArtFolder + "/Spr_Tile_Ocean.png"), Tile.ColliderType.Grid);
-            UpsertTile(SandTilePath, CreateSandSprite(TileArtFolder + "/Spr_Tile_SandBeach.png"), Tile.ColliderType.None);
-            UpsertTile(DarkRockTilePath, CreateDarkRockSprite(TileArtFolder + "/Spr_Tile_DarkRock.png"), Tile.ColliderType.None);
-            UpsertTile(DirtPathTilePath, CreateDirtPathSprite(TileArtFolder + "/Spr_Tile_DirtPath.png"), Tile.ColliderType.None);
+            // 1. Tạo các Sprite + Tile mới ngay trong Assets/_Project/Art/Tilemaps (không đụng GrassTile & WaterTile cũ)
+            Tile hillTile = EnsureTileAsset(HillTilePath, TilemapsFolder + "/Tile_Hill.png", CreateHillSprite, Tile.ColliderType.Grid);
+            Tile oceanTile = EnsureTileAsset(OceanTilePath, TilemapsFolder + "/Tile_Ocean.png", CreateOceanSprite, Tile.ColliderType.Grid);
+            Tile sandTile = EnsureTileAsset(SandTilePath, TilemapsFolder + "/Tile_Sand.png", CreateSandSprite, Tile.ColliderType.None);
+            Tile darkRockTile = EnsureTileAsset(DarkRockTilePath, TilemapsFolder + "/Tile_DarkRock.png", CreateDarkRockSprite, Tile.ColliderType.None);
+            Tile dirtPathTile = EnsureTileAsset(DirtPathTilePath, TilemapsFolder + "/Tile_DirtPath.png", CreateDirtPathSprite, Tile.ColliderType.None);
 
-            // 2. Mở 02_Gameplay và dựng HillTilemap + OceanTilemap trong cùng Grid với WaterTilemap
-            if (!File.Exists(GameplayScenePath))
+            // 2. Tự động nạp các Tile mới vào WorldPalette.prefab để bạn mở Tile Palette vẽ tay được ngay
+            AddTilesToWorldPalette(hillTile, oceanTile, sandTile, darkRockTile, dirtPathTile);
+
+            // 3. Tạo / cập nhật IslandTerrainConfig_Default.asset trỏ đúng các Tile trong Art/Tilemaps
+            IslandTerrainConfigSO config = AssetDatabase.LoadAssetAtPath<IslandTerrainConfigSO>(ConfigPath);
+            if (config == null)
             {
-                Debug.LogWarning($"[IslandTerrain] Không tìm thấy {GameplayScenePath}!");
+                config = ScriptableObject.CreateInstance<IslandTerrainConfigSO>();
+                AssetDatabase.CreateAsset(config, ConfigPath);
+            }
+
+            TileBase grassTile = AssetDatabase.LoadAssetAtPath<TileBase>(TilemapsFolder + "/GrassTile.asset")
+                              ?? FindTileByExactName("GrassTile");
+            if (grassTile != null) config.grassTile = grassTile;
+
+            config.sandBeachTile = sandTile;
+            config.darkRockTile = darkRockTile;
+            config.dirtPathTile = dirtPathTile;
+            config.hillTile = hillTile;
+            config.oceanTile = oceanTile;
+            EditorUtility.SetDirty(config);
+
+            // 4. Đảm bảo 02_Gameplay có đủ 4 Tilemap và nối dây vào GridSystem
+            if (File.Exists(GameplayScenePath))
+            {
+                string prevScene = SceneManager.GetActiveScene().path;
+                Scene gameplay = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+
+                EnsureAllSceneTilemapsAndWireGrid(out _, out _, out _, out _);
+                EditorSceneManager.SaveScene(gameplay, GameplayScenePath);
+
+                if (!string.IsNullOrEmpty(prevScene) && File.Exists(prevScene) && prevScene != GameplayScenePath)
+                    EditorSceneManager.OpenScene(prevScene, OpenSceneMode.Single);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Selection.activeObject = config;
+            EditorGUIUtility.PingObject(config);
+            Debug.Log("[IslandTerrain] Hoàn tất Bước 1! Đã tạo đủ Tile trong Assets/_Project/Art/Tilemaps, nạp vào WorldPalette & nối GridSystem!");
+        }
+
+        [MenuItem("SurvivalGame/Island Terrain Setup/2. Phủ nền Đảo hoang bằng bộ Tile trong IslandTerrainConfigSO")]
+        public static void PaintIslandFromConfig()
+        {
+            if (SceneManager.GetActiveScene().path != GameplayScenePath)
+            {
+                Debug.LogWarning("[IslandTerrain] Hãy mở Scene 02_Gameplay.unity trước khi phủ nền Đảo!");
                 return;
             }
 
-            string prevScene = SceneManager.GetActiveScene().path;
-            Scene gameplay = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+            IslandTerrainConfigSO config = AssetDatabase.LoadAssetAtPath<IslandTerrainConfigSO>(ConfigPath);
+            if (config == null)
+            {
+                Debug.LogWarning("[IslandTerrain] Chưa có IslandTerrainConfig_Default.asset! Hãy chạy Bước 1 trước.");
+                return;
+            }
 
+            if (config.grassTile == null)
+            {
+                Debug.LogWarning("[IslandTerrain] Ô 'Grass Tile' đang trống! Hãy kéo GrassTile từ Assets/_Project/Art/Tilemaps vào.");
+                Selection.activeObject = config;
+                return;
+            }
+
+            EnsureAllSceneTilemapsAndWireGrid(out Tilemap groundTm, out Tilemap waterTm, out Tilemap oceanTm, out Tilemap hillTm);
+
+            TileBase grass = config.grassTile;
+            TileBase grassAlt = config.grassAltTile != null ? config.grassAltTile : grass;
+            TileBase sand = config.sandBeachTile != null ? config.sandBeachTile : grass;
+            TileBase darkRock = config.darkRockTile != null ? config.darkRockTile : grass;
+            TileBase dirt = config.dirtPathTile != null ? config.dirtPathTile : grass;
+            TileBase ocean = config.oceanTile;
+            TileBase hill = config.hillTile;
+
+            PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+            Vector2 center = player != null ? (Vector2)player.transform.position : Vector2.zero;
+            Vector2Int origin = new Vector2Int(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y));
+
+            Undo.RegisterCompleteObjectUndo(groundTm, "Paint Island Ground");
+            Undo.RegisterCompleteObjectUndo(oceanTm, "Paint Island Ocean");
+            Undo.RegisterCompleteObjectUndo(hillTm, "Paint Island Hills");
+
+            groundTm.ClearAllTiles();
+            oceanTm.ClearAllTiles();
+            hillTm.ClearAllTiles();
+
+            float rX = Mathf.Max(8f, config.islandRadiusX);
+            float rY = Mathf.Max(8f, config.islandRadiusY);
+            int pad = Mathf.Max(4, config.oceanPadding);
+
+            int minX = origin.x - Mathf.RoundToInt(rX) - pad;
+            int maxX = origin.x + Mathf.RoundToInt(rX) + pad;
+            int minY = origin.y - Mathf.RoundToInt(rY) - pad;
+            int maxY = origin.y + Mathf.RoundToInt(rY) + pad;
+
+            for (int x = minX; x <= maxX; x++)
+            {
+                for (int y = minY; y <= maxY; y++)
+                {
+                    Vector3Int cell = new Vector3Int(x, y, 0);
+                    float dx = (x - origin.x) / rX;
+                    float dy = (y - origin.y) / rY;
+                    float radial = Mathf.Sqrt(dx * dx + dy * dy);
+
+                    float coastNoise = (Mathf.PerlinNoise((x + 120f) * 0.11f, (y + 120f) * 0.11f) - 0.5f) * 0.24f;
+                    float edgeMetric = radial + coastNoise;
+
+                    bool hasFreshWater = waterTm != null && waterTm.HasTile(cell);
+
+                    if (edgeMetric >= 1.0f && !hasFreshWater)
+                    {
+                        if (ocean != null) oceanTm.SetTile(cell, ocean);
+                        continue;
+                    }
+
+                    float distFromSpawn = Vector2.Distance(new Vector2(x, y), origin);
+                    float biomeNoise = Mathf.PerlinNoise((x + 310f) * 0.15f, (y + 310f) * 0.15f);
+                    float grassNoise = Mathf.PerlinNoise((x + 50f) * 0.28f, (y + 50f) * 0.28f);
+
+                    if (edgeMetric >= 0.87f)
+                        groundTm.SetTile(cell, sand);
+                    else if (distFromSpawn <= 2.4f)
+                        groundTm.SetTile(cell, dirt);
+                    else if (edgeMetric >= 0.66f && biomeNoise > 0.52f)
+                        groundTm.SetTile(cell, darkRock);
+                    else
+                        groundTm.SetTile(cell, grassNoise > 0.55f ? grassAlt : grass);
+                }
+            }
+
+            if (config.paintSampleHills && hill != null)
+            {
+                PaintHillCluster(hillTm, waterTm, oceanTm, hill, origin + new Vector2Int(-13, 8), 4, 3, origin, config.spawnSafeRadius);
+                PaintHillCluster(hillTm, waterTm, oceanTm, hill, origin + new Vector2Int(14, 9), 3, 4, origin, config.spawnSafeRadius);
+                PaintHillCluster(hillTm, waterTm, oceanTm, hill, origin + new Vector2Int(11, -11), 4, 3, origin, config.spawnSafeRadius);
+            }
+
+            Camera mainCam = Camera.main ?? Object.FindFirstObjectByType<Camera>();
+            if (mainCam != null)
+            {
+                mainCam.backgroundColor = config.cameraOceanBackground;
+                EditorUtility.SetDirty(mainCam);
+            }
+
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            Debug.Log("[IslandTerrain] Đã phủ nền Đảo hoang thành công! Bạn có thể mở Tile Palette (WorldPalette) để chỉnh sửa tự do.");
+        }
+
+        // ==================== TẠO TILE & NẠP VÀO WORLDPALETTE ====================
+
+        private static Tile EnsureTileAsset(
+            string tilePath, string spritePath, System.Func<string, Sprite> spriteBuilder, Tile.ColliderType colliderType)
+        {
+            Sprite spr = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            if (spr == null)
+                spr = spriteBuilder(spritePath);
+
+            Tile tile = AssetDatabase.LoadAssetAtPath<Tile>(tilePath);
+            if (tile == null)
+            {
+                tile = ScriptableObject.CreateInstance<Tile>();
+                tile.sprite = spr;
+                tile.color = Color.white;
+                tile.colliderType = colliderType;
+                AssetDatabase.CreateAsset(tile, tilePath);
+            }
+            else if (tile.sprite == null)
+            {
+                tile.sprite = spr;
+                tile.colliderType = colliderType;
+                EditorUtility.SetDirty(tile);
+            }
+
+            return tile;
+        }
+
+        private static void AddTilesToWorldPalette(params TileBase[] tilesToAdd)
+        {
+            if (!File.Exists(WorldPalettePath) || tilesToAdd == null || tilesToAdd.Length == 0)
+                return;
+
+            GameObject paletteRoot = PrefabUtility.LoadPrefabContents(WorldPalettePath);
+            if (paletteRoot == null) return;
+
+            try
+            {
+                Tilemap paletteTm = paletteRoot.GetComponentInChildren<Tilemap>(true);
+                if (paletteTm == null) return;
+
+                HashSet<TileBase> existing = new HashSet<TileBase>();
+                foreach (Vector3Int p in paletteTm.cellBounds.allPositionsWithin)
+                {
+                    TileBase t = paletteTm.GetTile(p);
+                    if (t != null) existing.Add(t);
+                }
+
+                int nextX = 0;
+                bool changed = false;
+
+                for (int i = 0; i < tilesToAdd.Length; i++)
+                {
+                    TileBase t = tilesToAdd[i];
+                    if (t == null || existing.Contains(t)) continue;
+
+                    while (paletteTm.HasTile(new Vector3Int(nextX, 0, 0)))
+                        nextX++;
+
+                    paletteTm.SetTile(new Vector3Int(nextX, 0, 0), t);
+                    existing.Add(t);
+                    nextX++;
+                    changed = true;
+                }
+
+                if (changed)
+                    PrefabUtility.SaveAsPrefabAsset(paletteRoot, WorldPalettePath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(paletteRoot);
+            }
+        }
+
+        // ==================== DỰNG TILEMAP & NỐI DÂY ====================
+
+        private static void EnsureAllSceneTilemapsAndWireGrid(
+            out Tilemap groundTm, out Tilemap waterTm, out Tilemap oceanTm, out Tilemap hillTm)
+        {
             GridSystem gridSystem = Object.FindFirstObjectByType<GridSystem>();
             Grid grid = Object.FindFirstObjectByType<Grid>();
             if (grid == null)
@@ -61,27 +285,31 @@ namespace SurvivalGame.EditorTools
                 Undo.RegisterCreatedObjectUndo(gridGo, "Create Grid");
             }
 
-            Tilemap waterTm = FindTilemapByName(grid.transform, "WaterTilemap");
-            Tilemap groundTm = FindTilemapByName(grid.transform, "GroundTilemap");
+            waterTm = FindTilemapByName(grid.transform, "WaterTilemap");
+            groundTm = FindTilemapByName(grid.transform, "GroundTilemap");
+
+            string sortingLayer = "Default";
+            if (groundTm != null && groundTm.TryGetComponent(out TilemapRenderer gRend))
+                sortingLayer = gRend.sortingLayerName;
+            else if (waterTm != null && waterTm.TryGetComponent(out TilemapRenderer wRend))
+                sortingLayer = wRend.sortingLayerName;
+            else if (SortingLayer.IsValid(SortingLayer.NameToID("Ground")))
+                sortingLayer = "Ground";
 
             int blockingLayer = waterTm != null ? waterTm.gameObject.layer : 0;
-            string sortingLayer = "Default";
-            int baseOrder = 1;
+
+            groundTm = EnsureWalkableTilemap(grid.transform, "GroundTilemap", sortingLayer, sortingOrder: 0);
+
             if (waterTm != null && waterTm.TryGetComponent(out TilemapRenderer waterRend))
             {
-                sortingLayer = waterRend.sortingLayerName;
-                baseOrder = waterRend.sortingOrder;
-            }
-            else if (groundTm != null && groundTm.TryGetComponent(out TilemapRenderer groundRend))
-            {
-                sortingLayer = groundRend.sortingLayerName;
-                baseOrder = groundRend.sortingOrder + 1;
+                waterRend.sortingLayerName = sortingLayer;
+                waterRend.sortingOrder = 1;
+                EditorUtility.SetDirty(waterTm.gameObject);
             }
 
-            Tilemap oceanTm = EnsureBlockingTilemap(grid.transform, "OceanTilemap", blockingLayer, sortingLayer, baseOrder);
-            Tilemap hillTm = EnsureBlockingTilemap(grid.transform, "HillTilemap", blockingLayer, sortingLayer, baseOrder + 1);
+            oceanTm = EnsureBlockingTilemap(grid.transform, "OceanTilemap", blockingLayer, sortingLayer, sortingOrder: 1);
+            hillTm = EnsureBlockingTilemap(grid.transform, "HillTilemap", blockingLayer, sortingLayer, sortingOrder: 2);
 
-            // 3. Tự nối dây vào GridSystem
             if (gridSystem != null)
             {
                 SerializedObject so = new SerializedObject(gridSystem);
@@ -92,140 +320,33 @@ namespace SurvivalGame.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(gridSystem);
             }
-
-            EditorSceneManager.SaveScene(gameplay, GameplayScenePath);
-
-            if (!string.IsNullOrEmpty(prevScene) && File.Exists(prevScene) && prevScene != GameplayScenePath)
-                EditorSceneManager.OpenScene(prevScene, OpenSceneMode.Single);
-
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("[IslandTerrain] Hoàn tất! Đã tạo bộ 5 Tile (Hill, Ocean, Sand, DarkRock, DirtPath), dựng HillTilemap + OceanTilemap và nối dây GridSystem!");
         }
 
-        [MenuItem("SurvivalGame/Island Terrain Setup/2. Vẽ nhanh Khung Đảo hoang mẫu (Biển bao bọc + Bãi cát + Cụm Đồi)")]
-        public static void PaintSampleIslandLayout()
+        private static Tilemap EnsureWalkableTilemap(Transform gridParent, string name, string sortingLayer, int sortingOrder)
         {
-            if (SceneManager.GetActiveScene().path != GameplayScenePath)
+            Tilemap tm = FindTilemapByName(gridParent, name);
+            GameObject go;
+
+            if (tm == null)
             {
-                Debug.LogWarning("[IslandTerrain] Hãy mở Scene 02_Gameplay.unity trước khi vẽ khung Đảo mẫu!");
-                return;
+                go = new GameObject(name);
+                go.transform.SetParent(gridParent, false);
+                Undo.RegisterCreatedObjectUndo(go, $"Create {name}");
+                tm = go.AddComponent<Tilemap>();
+                go.AddComponent<TilemapRenderer>();
+            }
+            else
+            {
+                go = tm.gameObject;
             }
 
-            Grid grid = Object.FindFirstObjectByType<Grid>();
-            if (grid == null)
-            {
-                Debug.LogWarning("[IslandTerrain] Không tìm thấy Grid trong Scene! Hãy chạy bước 1 trước.");
-                return;
-            }
+            TilemapRenderer rend = GetOrAddComponent<TilemapRenderer>(go);
+            if (SortingLayer.IsValid(SortingLayer.NameToID(sortingLayer)))
+                rend.sortingLayerName = sortingLayer;
+            rend.sortingOrder = sortingOrder;
 
-            Tilemap groundTm = FindTilemapByName(grid.transform, "GroundTilemap");
-            Tilemap waterTm = FindTilemapByName(grid.transform, "WaterTilemap");
-            Tilemap oceanTm = FindTilemapByName(grid.transform, "OceanTilemap");
-            Tilemap hillTm = FindTilemapByName(grid.transform, "HillTilemap");
-
-            Tile oceanTile = AssetDatabase.LoadAssetAtPath<Tile>(OceanTilePath);
-            Tile hillTile = AssetDatabase.LoadAssetAtPath<Tile>(HillTilePath);
-            Tile sandTile = AssetDatabase.LoadAssetAtPath<Tile>(SandTilePath);
-            Tile darkRockTile = AssetDatabase.LoadAssetAtPath<Tile>(DarkRockTilePath);
-
-            if (oceanTm == null || hillTm == null || oceanTile == null || hillTile == null)
-            {
-                Debug.LogWarning("[IslandTerrain] Thiếu Tilemap hoặc Tile! Hãy chạy bước 1 trước.");
-                return;
-            }
-
-            TileBase defaultGrassTile = FindFirstExistingTile(groundTm);
-
-            PlayerController player = Object.FindFirstObjectByType<PlayerController>();
-            Vector2 center = player != null ? (Vector2)player.transform.position : Vector2.zero;
-            Vector2Int origin = new Vector2Int(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y));
-
-            Undo.RegisterCompleteObjectUndo(oceanTm, "Paint Sample Island Ocean");
-            Undo.RegisterCompleteObjectUndo(hillTm, "Paint Sample Island Hills");
-            if (groundTm != null) Undo.RegisterCompleteObjectUndo(groundTm, "Paint Sample Island Ground");
-
-            oceanTm.ClearAllTiles();
-            hillTm.ClearAllTiles();
-
-            const float islandRadiusX = 28f;
-            const float islandRadiusY = 22f;
-            const int seaPadding = 14;
-
-            int minX = origin.x - Mathf.RoundToInt(islandRadiusX) - seaPadding;
-            int maxX = origin.x + Mathf.RoundToInt(islandRadiusX) + seaPadding;
-            int minY = origin.y - Mathf.RoundToInt(islandRadiusY) - seaPadding;
-            int maxY = origin.y + Mathf.RoundToInt(islandRadiusY) + seaPadding;
-
-            for (int x = minX; x <= maxX; x++)
-            {
-                for (int y = minY; y <= maxY; y++)
-                {
-                    Vector3Int cell = new Vector3Int(x, y, 0);
-                    float dx = (x - origin.x) / islandRadiusX;
-                    float dy = (y - origin.y) / islandRadiusY;
-                    float radial = Mathf.Sqrt(dx * dx + dy * dy);
-
-                    float coastNoise = (Mathf.PerlinNoise((x + 100f) * 0.11f, (y + 100f) * 0.11f) - 0.5f) * 0.24f;
-                    float edgeMetric = radial + coastNoise;
-
-                    bool hasFreshWater = waterTm != null && waterTm.HasTile(cell);
-
-                    if (edgeMetric >= 1.0f && !hasFreshWater)
-                    {
-                        oceanTm.SetTile(cell, oceanTile);
-                    }
-                    else if (groundTm != null)
-                    {
-                        if (edgeMetric >= 0.87f && sandTile != null)
-                        {
-                            groundTm.SetTile(cell, sandTile);
-                        }
-                        else if (edgeMetric >= 0.68f && darkRockTile != null &&
-                                 Mathf.PerlinNoise((x + 300f) * 0.14f, (y + 300f) * 0.14f) > 0.52f)
-                        {
-                            groundTm.SetTile(cell, darkRockTile);
-                        }
-                        else if (!groundTm.HasTile(cell) && defaultGrassTile != null)
-                        {
-                            groundTm.SetTile(cell, defaultGrassTile);
-                        }
-                    }
-                }
-            }
-
-            PaintHillCluster(hillTm, waterTm, oceanTm, hillTile, origin + new Vector2Int(-13, 8), radiusX: 4, radiusY: 3, origin, safeSpawnRadius: 7f);
-            PaintHillCluster(hillTm, waterTm, oceanTm, hillTile, origin + new Vector2Int(14, 9), radiusX: 3, radiusY: 4, origin, safeSpawnRadius: 7f);
-            PaintHillCluster(hillTm, waterTm, oceanTm, hillTile, origin + new Vector2Int(11, -11), radiusX: 4, radiusY: 3, origin, safeSpawnRadius: 7f);
-
-            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-            Debug.Log("[IslandTerrain] Đã vẽ xong khung Đảo hoang mẫu (Biển bao bọc + Bãi cát + 3 cụm Đồi). Bạn có thể chỉnh sửa thêm tùy ý bằng Tile Palette!");
-        }
-
-        // ==================== TIỆN ÍCH DỰNG TILEMAP & VẼ ĐỒI ====================
-
-        private static void PaintHillCluster(
-            Tilemap hillTm, Tilemap waterTm, Tilemap oceanTm, Tile hillTile,
-            Vector2Int center, int radiusX, int radiusY, Vector2Int spawnOrigin, float safeSpawnRadius)
-        {
-            for (int dx = -radiusX; dx <= radiusX; dx++)
-            {
-                for (int dy = -radiusY; dy <= radiusY; dy++)
-                {
-                    float nx = dx / (float)Mathf.Max(1, radiusX);
-                    float ny = dy / (float)Mathf.Max(1, radiusY);
-                    if (nx * nx + ny * ny > 0.92f) continue;
-
-                    Vector2Int pos = new Vector2Int(center.x + dx, center.y + dy);
-                    if (Vector2.Distance(pos, spawnOrigin) < safeSpawnRadius) continue;
-
-                    Vector3Int cell = new Vector3Int(pos.x, pos.y, 0);
-                    if (waterTm != null && waterTm.HasTile(cell)) continue;
-                    if (oceanTm != null && oceanTm.HasTile(cell)) continue;
-
-                    hillTm.SetTile(cell, hillTile);
-                }
-            }
+            EditorUtility.SetDirty(go);
+            return tm;
         }
 
         private static Tilemap EnsureBlockingTilemap(Transform gridParent, string name, int layer, string sortingLayer, int sortingOrder)
@@ -253,7 +374,6 @@ namespace SurvivalGame.EditorTools
                 rend.sortingLayerName = sortingLayer;
             rend.sortingOrder = sortingOrder;
 
-            // Dùng TryGetComponent tránh lỗi fake-null của toán tử ?? trên Component Unity
             Rigidbody2D rb = GetOrAddComponent<Rigidbody2D>(go);
             rb.bodyType = RigidbodyType2D.Static;
 
@@ -265,6 +385,30 @@ namespace SurvivalGame.EditorTools
 
             EditorUtility.SetDirty(go);
             return tm;
+        }
+
+        private static void PaintHillCluster(
+            Tilemap hillTm, Tilemap waterTm, Tilemap oceanTm, TileBase hillTile,
+            Vector2Int center, int radiusX, int radiusY, Vector2Int spawnOrigin, float safeSpawnRadius)
+        {
+            for (int dx = -radiusX; dx <= radiusX; dx++)
+            {
+                for (int dy = -radiusY; dy <= radiusY; dy++)
+                {
+                    float nx = dx / (float)Mathf.Max(1, radiusX);
+                    float ny = dy / (float)Mathf.Max(1, radiusY);
+                    if (nx * nx + ny * ny > 0.92f) continue;
+
+                    Vector2Int pos = new Vector2Int(center.x + dx, center.y + dy);
+                    if (Vector2.Distance(pos, spawnOrigin) < safeSpawnRadius) continue;
+
+                    Vector3Int cell = new Vector3Int(pos.x, pos.y, 0);
+                    if (waterTm != null && waterTm.HasTile(cell)) continue;
+                    if (oceanTm != null && oceanTm.HasTile(cell)) continue;
+
+                    hillTm.SetTile(cell, hillTile);
+                }
+            }
         }
 
         private static T GetOrAddComponent<T>(GameObject go) where T : Component
@@ -280,35 +424,19 @@ namespace SurvivalGame.EditorTools
             return tr != null ? tr.GetComponent<Tilemap>() : null;
         }
 
-        private static TileBase FindFirstExistingTile(Tilemap tm)
+        private static TileBase FindTileByExactName(string exactName)
         {
-            if (tm == null) return null;
-            BoundsInt b = tm.cellBounds;
-            foreach (Vector3Int p in b.allPositionsWithin)
+            string[] guids = AssetDatabase.FindAssets("t:TileBase");
+            foreach (string g in guids)
             {
-                TileBase t = tm.GetTile(p);
-                if (t != null) return t;
+                TileBase t = AssetDatabase.LoadAssetAtPath<TileBase>(AssetDatabase.GUIDToAssetPath(g));
+                if (t != null && string.Equals(t.name, exactName, System.StringComparison.OrdinalIgnoreCase))
+                    return t;
             }
             return null;
         }
 
-        // ==================== SINH SPRITE & TILE 64x64 ====================
-
-        private static Tile UpsertTile(string tilePath, Sprite sprite, Tile.ColliderType colliderType)
-        {
-            Tile tile = AssetDatabase.LoadAssetAtPath<Tile>(tilePath);
-            if (tile == null)
-            {
-                tile = ScriptableObject.CreateInstance<Tile>();
-                AssetDatabase.CreateAsset(tile, tilePath);
-            }
-
-            tile.sprite = sprite;
-            tile.color = Color.white;
-            tile.colliderType = colliderType;
-            EditorUtility.SetDirty(tile);
-            return tile;
-        }
+        // ==================== SINH SPRITE MẪU (CHỈ TẠO NẾU CHƯA CÓ) ====================
 
         private static Sprite CreateHillSprite(string path)
         {
@@ -316,8 +444,8 @@ namespace SurvivalGame.EditorTools
             Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
             Color baseRock = new Color(0.42f, 0.44f, 0.40f, 1f);
             Color cliffDark = new Color(0.28f, 0.30f, 0.28f, 1f);
-            Color topMoss = new Color(0.36f, 0.56f, 0.26f, 1f);
-            Color topHighlight = new Color(0.46f, 0.66f, 0.34f, 1f);
+            Color topMoss = new Color(0.34f, 0.54f, 0.24f, 1f);
+            Color topHighlight = new Color(0.44f, 0.64f, 0.32f, 1f);
 
             for (int y = 0; y < s; y++)
             {
@@ -325,8 +453,8 @@ namespace SurvivalGame.EditorTools
                 {
                     if (y < 14) tex.SetPixel(x, y, (x % 8 < 4) ? cliffDark : baseRock);
                     else if (y < 24) tex.SetPixel(x, y, baseRock);
-                    else if (y > 54 || x < 4 || x >= s - 4) tex.SetPixel(x, y, topHighlight);
-                    else tex.SetPixel(x, y, ((x + y) % 11 == 0) ? topHighlight : topMoss);
+                    else if (y > 56 || x < 3 || x >= s - 3) tex.SetPixel(x, y, topHighlight);
+                    else tex.SetPixel(x, y, ((x + y) % 13 == 0) ? topHighlight : topMoss);
                 }
             }
             tex.Apply();
@@ -338,7 +466,7 @@ namespace SurvivalGame.EditorTools
             const int s = 64;
             Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
             Color deepSea = new Color(0.08f, 0.30f, 0.56f, 1f);
-            Color midSea = new Color(0.11f, 0.38f, 0.66f, 1f);
+            Color midSea = new Color(0.10f, 0.34f, 0.62f, 1f);
             Color foam = new Color(0.42f, 0.72f, 0.92f, 1f);
 
             for (int y = 0; y < s; y++)
@@ -348,7 +476,7 @@ namespace SurvivalGame.EditorTools
                     bool wave1 = (y == 18 || y == 19) && (x >= 10 && x <= 26);
                     bool wave2 = (y == 44 || y == 45) && (x >= 34 && x <= 52);
                     if (wave1 || wave2) tex.SetPixel(x, y, foam);
-                    else tex.SetPixel(x, y, ((x / 16 + y / 16) % 2 == 0) ? deepSea : midSea);
+                    else tex.SetPixel(x, y, ((x / 32 + y / 32) % 2 == 0) ? deepSea : midSea);
                 }
             }
             tex.Apply();
@@ -364,7 +492,7 @@ namespace SurvivalGame.EditorTools
 
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
-                    tex.SetPixel(x, y, ((x * 7 + y * 13) % 19 == 0) ? grain : sand);
+                    tex.SetPixel(x, y, ((x * 7 + y * 13) % 29 == 0) ? grain : sand);
 
             tex.Apply();
             return SaveTileSprite(tex, path);
@@ -379,7 +507,7 @@ namespace SurvivalGame.EditorTools
 
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
-                    tex.SetPixel(x, y, ((x * 11 + y * 17) % 13 == 0) ? speckle : ground);
+                    tex.SetPixel(x, y, ((x * 11 + y * 17) % 23 == 0) ? speckle : ground);
 
             tex.Apply();
             return SaveTileSprite(tex, path);
@@ -389,12 +517,12 @@ namespace SurvivalGame.EditorTools
         {
             const int s = 64;
             Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
-            Color dirt = new Color(0.68f, 0.52f, 0.34f, 1f);
-            Color pebble = new Color(0.56f, 0.42f, 0.26f, 1f);
+            Color dirt = new Color(0.68f, 0.54f, 0.36f, 1f);
+            Color pebble = new Color(0.58f, 0.45f, 0.29f, 1f);
 
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
-                    tex.SetPixel(x, y, ((x * 5 + y * 9) % 17 == 0) ? pebble : dirt);
+                    tex.SetPixel(x, y, ((x * 5 + y * 9) % 27 == 0) ? pebble : dirt);
 
             tex.Apply();
             return SaveTileSprite(tex, path);

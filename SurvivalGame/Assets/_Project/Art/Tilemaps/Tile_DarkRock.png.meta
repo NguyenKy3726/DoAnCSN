@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 54284e2b2f656d5458af1dfdf04144f2
+guid: 076cb9c1bcbc91243831aee1b11a1f10
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8090444998148527367
-    second: Spr_Tile_Hill_0
+      213: 7634854272834093776
+    second: Tile_DarkRock_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,7 +113,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Spr_Tile_Hill_0
+      name: Tile_DarkRock_0
       rect:
         serializedVersion: 2
         x: 0
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9fa6582a327f8bf80800000000000000
-      internalID: -8090444998148527367
+      spriteID: 0d2462c828374f960800000000000000
+      internalID: 7634854272834093776
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Spr_Tile_Hill_0: -8090444998148527367
+      Tile_DarkRock_0: 7634854272834093776
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

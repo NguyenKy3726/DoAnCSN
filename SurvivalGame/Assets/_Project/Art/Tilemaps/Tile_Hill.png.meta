@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b3866199ac107f144a36fa917b945a19
+guid: b5b5943a3b701b84483be6177364a946
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 272055269108688176
-    second: Spr_Tile_SandBeach_0
+      213: -5013824856353274202
+    second: Tile_Hill_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,7 +113,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Spr_Tile_SandBeach_0
+      name: Tile_Hill_0
       rect:
         serializedVersion: 2
         x: 0
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0352f7a63d886c300800000000000000
-      internalID: 272055269108688176
+      spriteID: 6a60a078bd05b6ab0800000000000000
+      internalID: -5013824856353274202
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Spr_Tile_SandBeach_0: 272055269108688176
+      Tile_Hill_0: -5013824856353274202
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
