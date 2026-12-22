@@ -17,19 +17,23 @@ namespace SurvivalGame.Systems.Grid
         public Vector2Int CellPosition;
         public GameObject BuildingObject;
         public string BuildingId;
-        public bool CountsForEnclosure; // Tường, Cửa, Bẫy = true; Lửa trại, Đuốc = false
+        public bool CountsForEnclosure; // Tường, Cửa, Bẫy = true; Lửa trại, Đuốc, Mầm cây = false
         public bool BlocksMovement;
     }
 
     /// <summary>
-    /// Hệ thống lưới logic 1x1 (1 Unity Unit = 1m) cho việc đặt công trình, kiểm tra mặt nước
-    /// và tìm vị trí dịch chuyển an toàn khi đặt công trình cứng ngay chỗ Player đang đứng.
+    /// Hệ thống lưới logic 1x1 (1 Unity Unit = 1m) quản lý đặt công trình,
+    /// 3 lớp địa hình chặn tự nhiên (Hồ nước ngọt, Đồi/Vách đá, Biển bao đảo),
+    /// biên bo kín BFS và đẩy người chơi ra ô an toàn (Safe Push).
     /// </summary>
     public class GridSystem : MonoBehaviour
     {
-        [Header("Cấu hình Lưới")]
+        [Header("Cấu hình Lưới & Địa hình tự nhiên")]
         [SerializeField] private float _cellSize = 1f;
-        [SerializeField] private Tilemap _waterTilemap;
+        [SerializeField] private Tilemap _waterTilemap; // Hồ nước ngọt nội địa (chặn đi, cấm xây, CHO múc nước bẩn, tựa bo kín)
+        [SerializeField] private Tilemap _hillTilemap;  // Đồi / Vách đá (chặn đi, cấm xây, KHÔNG múc nước, tựa bo kín)
+        [SerializeField] private Tilemap _oceanTilemap; // Biển bao quanh đảo (chặn đi, cấm xây, KHÔNG múc nước, tựa bo kín, sẵn sàng câu cá)
+        [SerializeField] private bool _allowNaturalTerrainEnclosure = true; // Cho phép tựa lưng vào Nước/Đồi/Biển để bo kín BFS
         [SerializeField] private LayerMask _obstacleLayerMask; // Layer của ResourceNode, Player, Enemy...
 
         [Header("Debug Gizmos")]
@@ -39,6 +43,8 @@ namespace SurvivalGame.Systems.Grid
 
         public float CellSize => _cellSize;
         public bool HasWaterTilemap => _waterTilemap != null;
+        public bool HasHillTilemap => _hillTilemap != null;
+        public bool HasOceanTilemap => _oceanTilemap != null;
         public event Action<Vector2Int> OnGridChanged;
 
         public Vector2Int WorldToCell(Vector3 worldPosition)
@@ -55,15 +61,50 @@ namespace SurvivalGame.Systems.Grid
             return new Vector3(x, y, 0f);
         }
 
+        // ==================== KIỂM TRA 3 LỚP ĐỊA HÌNH TỰ NHIÊN ====================
+
         /// <summary>
-        /// Kiểm tra tọa độ thế giới có nằm trên ô nước của WaterTilemap hay không.
+        /// Kiểm tra ô có phải Hồ nước ngọt hay không (CHỈ hồ ngọt mới múc được nước bẩn).
         /// </summary>
-        public bool IsWaterAtWorldPos(Vector3 worldPosition)
+        public bool IsWaterAtWorldPos(Vector3 worldPosition) => HasTileAtWorld(_waterTilemap, worldPosition);
+        public bool IsWaterAtCell(Vector2Int cellPos) => HasTileAtWorld(_waterTilemap, CellToWorldCenter(cellPos));
+
+        /// <summary>
+        /// Kiểm tra ô có phải Đồi / Vách đá chặn đường hay không.
+        /// </summary>
+        public bool IsHillAtWorldPos(Vector3 worldPosition) => HasTileAtWorld(_hillTilemap, worldPosition);
+        public bool IsHillAtCell(Vector2Int cellPos) => HasTileAtWorld(_hillTilemap, CellToWorldCenter(cellPos));
+
+        /// <summary>
+        /// Kiểm tra ô có phải Biển bao quanh đảo hay không (không cho múc nước, mở sẵn cho tính năng Câu cá sau này).
+        /// </summary>
+        public bool IsOceanAtWorldPos(Vector3 worldPosition) => HasTileAtWorld(_oceanTilemap, worldPosition);
+        public bool IsOceanAtCell(Vector2Int cellPos) => HasTileAtWorld(_oceanTilemap, CellToWorldCenter(cellPos));
+
+        /// <summary>
+        /// Gộp toàn bộ địa hình tự nhiên chặn di chuyển / cấm xây / cấm spawn (Hồ ngọt, Đồi, Biển).
+        /// </summary>
+        public bool IsBlockedTerrainAtWorldPos(Vector3 worldPosition)
         {
-            if (_waterTilemap == null) return false;
-            Vector3Int tileCell = _waterTilemap.WorldToCell(worldPosition);
-            return _waterTilemap.HasTile(tileCell);
+            return IsWaterAtWorldPos(worldPosition)
+                || IsHillAtWorldPos(worldPosition)
+                || IsOceanAtWorldPos(worldPosition);
         }
+
+        public bool IsBlockedTerrainAtCell(Vector2Int cellPos)
+        {
+            Vector3 center = CellToWorldCenter(cellPos);
+            return IsBlockedTerrainAtWorldPos(center);
+        }
+
+        private static bool HasTileAtWorld(Tilemap tilemap, Vector3 worldPosition)
+        {
+            if (tilemap == null) return false;
+            Vector3Int tileCell = tilemap.WorldToCell(worldPosition);
+            return tilemap.HasTile(tileCell);
+        }
+
+        // ==================== ĐẶT CÔNG TRÌNH & ĐẨY PLAYER AN TOÀN ====================
 
         /// <summary>
         /// Kiểm tra ô lưới có hợp lệ để đặt công trình mới hay không.
@@ -75,13 +116,9 @@ namespace SurvivalGame.Systems.Grid
             if (_occupiedCells.ContainsKey(cellPos))
                 return false;
 
-            // 2. Nằm trên mặt nước (WaterTilemap)
-            if (_waterTilemap != null)
-            {
-                Vector3Int tilePos = new Vector3Int(cellPos.x, cellPos.y, 0);
-                if (_waterTilemap.HasTile(tilePos))
-                    return false;
-            }
+            // 2. Nằm trên Hồ nước ngọt, Đồi hoặc Biển
+            if (IsBlockedTerrainAtCell(cellPos))
+                return false;
 
             // 3. Vướng vật cản vật lý cứng khác (Mỏ tài nguyên, Zombie, Công trình khác...), bỏ qua Player & Trigger
             if (checkPhysicsObstacles && _obstacleLayerMask.value != 0)
@@ -103,9 +140,6 @@ namespace SurvivalGame.Systems.Grid
             return true;
         }
 
-        /// <summary>
-        /// Kiểm tra Player có đang đứng trùng hoặc chạm vùng thân vào ô công trình sắp đặt hay không.
-        /// </summary>
         public bool IsPlayerOverlappingCell(Vector2Int cellPos, Transform playerTransform, float clearanceRadius)
         {
             if (playerTransform == null) return false;
@@ -117,10 +151,6 @@ namespace SurvivalGame.Systems.Grid
                 && Mathf.Abs(playerTransform.position.y - center.y) < halfExtent;
         }
 
-        /// <summary>
-        /// Tìm ô lân cận phù hợp & an toàn nhất (không nước, không công trình cứng, không cây/đá)
-        /// để đẩy Player ra khỏi ô công trình cứng vừa đặt.
-        /// </summary>
         public bool TryFindSafePushPosition(
             Vector2Int blockedCell,
             Transform playerTransform,
@@ -137,7 +167,6 @@ namespace SurvivalGame.Systems.Grid
             Vector2 playerPos = playerTransform.position;
             Vector2 preferredDir = ResolvePreferredPushDirection(playerTransform, playerPos, cellCenter);
 
-            // Quét từng vòng từ gần tới xa (ưu tiên vòng 1 sát cạnh trước)
             for (int ring = 1; ring <= maxRings; ring++)
             {
                 bool foundInRing = false;
@@ -148,7 +177,6 @@ namespace SurvivalGame.Systems.Grid
                 {
                     for (int dy = -ring; dy <= ring; dy++)
                     {
-                        // Chỉ xét đúng vành đai của vòng hiện tại
                         if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != ring) continue;
 
                         Vector2Int candidateCell = new Vector2Int(blockedCell.x + dx, blockedCell.y + dy);
@@ -157,7 +185,6 @@ namespace SurvivalGame.Systems.Grid
                         if (!IsCellSafeForPlayer(candidateCell, candidatePos, blockedCell, clearance, playerTransform))
                             continue;
 
-                        // Ưu tiên hướng Player đang nghiêng về + gần vị trí đứng cũ + ưu tiên 4 hướng chính hơn góc chéo
                         Vector2 dirFromCell = (candidatePos - cellCenter).normalized;
                         float alignScore = Vector2.Dot(dirFromCell, preferredDir) * 2.2f;
                         float distPenalty = Vector2.Distance(playerPos, candidatePos);
@@ -192,11 +219,11 @@ namespace SurvivalGame.Systems.Grid
         {
             if (candidateCell == newlyPlacedCell) return false;
 
-            // 1. Không đẩy xuống mặt nước
-            if (IsWaterAtWorldPos(candidatePos))
+            // 1. Không đẩy Player xuống Hồ nước, lên Đồi hoặc ra Biển
+            if (IsBlockedTerrainAtWorldPos(candidatePos))
                 return false;
 
-            // 2. Kiểm tra công trình đã đăng ký trên ô (chỉ cho đứng lên ô trống, Campfire/Torch hoặc Cửa tự mở)
+            // 2. Kiểm tra công trình đã đăng ký trên ô
             if (_occupiedCells.TryGetValue(candidateCell, out GridCellData cellData) && cellData.BlocksMovement)
             {
                 BaseBuilding b = cellData.BuildingObject != null ? cellData.BuildingObject.GetComponent<BaseBuilding>() : null;
@@ -204,7 +231,7 @@ namespace SurvivalGame.Systems.Grid
                 if (!playerCanPass) return false;
             }
 
-            // 3. Kiểm tra vật cản vật lý cứng (cây, đá, tường đặt sẵn trong Scene, Zombie...)
+            // 3. Kiểm tra vật cản vật lý cứng (cây, đá, công trình, Zombie...)
             if (_obstacleLayerMask.value != 0)
             {
                 Collider2D[] hits = Physics2D.OverlapCircleAll(candidatePos, clearanceRadius, _obstacleLayerMask);
@@ -231,7 +258,6 @@ namespace SurvivalGame.Systems.Grid
             if (offset.sqrMagnitude > 0.0025f)
                 return offset.normalized;
 
-            // Nếu đứng đúng tâm ô -> đẩy lùi ngược hướng nhân vật đang nhìn
             PlayerController controller = playerTransform.GetComponent<PlayerController>();
             if (controller != null && controller.FacingDirection.sqrMagnitude > 0.01f)
                 return -controller.FacingDirection.normalized;
@@ -269,9 +295,19 @@ namespace SurvivalGame.Systems.Grid
             return _occupiedCells.TryGetValue(cellPos, out data);
         }
 
+        /// <summary>
+        /// Kiểm tra ô lưới có phải biên bo kín lãnh địa (BFS) hay không:
+        /// Bao gồm Tường/Cửa/Bẫy/Công trình cứng VÀ địa hình tự nhiên (Hồ nước, Đồi, Biển).
+        /// </summary>
         public bool IsEnclosureBoundary(Vector2Int cellPos)
         {
-            return _occupiedCells.TryGetValue(cellPos, out GridCellData data) && data.CountsForEnclosure;
+            if (_occupiedCells.TryGetValue(cellPos, out GridCellData data) && data.CountsForEnclosure)
+                return true;
+
+            if (_allowNaturalTerrainEnclosure && IsBlockedTerrainAtCell(cellPos))
+                return true;
+
+            return false;
         }
 
         public IReadOnlyDictionary<Vector2Int, GridCellData> GetAllOccupiedCells() => _occupiedCells;
@@ -290,6 +326,7 @@ namespace SurvivalGame.Systems.Grid
                 Gizmos.DrawCube(center, new Vector3(_cellSize * 0.95f, _cellSize * 0.95f, 0.1f));
             }
         }
+
         public void ClearAllOccupiedCells()
         {
             _occupiedCells.Clear();

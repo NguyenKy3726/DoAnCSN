@@ -1,17 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Enemies;
 using SurvivalGame.Systems.Grid;
 using SurvivalGame.Systems.Time;
-using UnityEngine.Tilemaps;
 
 namespace SurvivalGame.Systems.Wave
 {
     /// <summary>
     /// Điều phối đợt tấn công đêm: lắng nghe GameEvents.OnTimePhaseChanged,
-    /// spawn Zombie qua ObjectPoolManager và dọn dẹp khi sang Bình minh/Ban ngày.
+    /// spawn Zombie qua ObjectPoolManager (tránh Hồ nước, Đồi, Biển, vật cản & vùng bo kín BFS)
+    /// và dọn dẹp khi sang Bình minh/Ban ngày.
     /// </summary>
     public class NightWaveSpawner : MonoBehaviour
     {
@@ -65,7 +66,6 @@ namespace SurvivalGame.Systems.Wave
         {
             if (_waveConfig == null) return;
 
-            // 1. Đang trong đợt tấn công ban đêm -> spawn theo nhịp
             if (Model.HasRemainingToSpawn && _activeZombies.Count < _waveConfig.maxActiveZombies)
             {
                 _spawnTimer -= UnityEngine.Time.deltaTime;
@@ -76,7 +76,6 @@ namespace SurvivalGame.Systems.Wave
                 }
             }
 
-            // 2. Xử lý cháy nắng khi sang Bình minh / Ban ngày
             if (_isBurningBySunlight && _activeZombies.Count > 0)
             {
                 ApplySunlightBurn(UnityEngine.Time.deltaTime);
@@ -214,7 +213,10 @@ namespace SurvivalGame.Systems.Wave
                 Vector2 candidate = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 Vector3 candidatePos = new Vector3(candidate.x, candidate.y, 0f);
 
-                // 1. Tránh spawn trên mặt hồ (kiểm tra trực tiếp ô Tile trên WaterTilemap)
+                // 1. Tránh spawn trên Hồ nước ngọt, Đồi và Biển
+                if (_gridSystem != null && _gridSystem.IsBlockedTerrainAtWorldPos(candidatePos))
+                    continue;
+
                 if (_waterTilemap != null)
                 {
                     Vector3Int waterCell = _waterTilemap.WorldToCell(candidatePos);
@@ -222,7 +224,7 @@ namespace SurvivalGame.Systems.Wave
                         continue;
                 }
 
-                // 2. Tránh spawn đè lên Collider vật cản (cây, đá, công trình, viền hồ...)
+                // 2. Tránh spawn đè lên Collider vật cản (cây, đá, công trình, viền hồ/đồi/biển...)
                 if (_blockedSpawnMask.value != 0)
                 {
                     Collider2D overlap = Physics2D.OverlapCircle(
@@ -246,7 +248,6 @@ namespace SurvivalGame.Systems.Wave
                 return true;
             }
 
-            // Không tìm thấy điểm hợp lệ -> bỏ qua lượt này, tuyệt đối không ép spawn lên hồ
             result = Vector3.zero;
             return false;
         }
@@ -278,7 +279,6 @@ namespace SurvivalGame.Systems.Wave
         {
             float burnDmg = _waveConfig.sunlightBurnDamagePerSecond * deltaTime;
 
-            // Duyệt ngược để an toàn khi Zombie chết và tự gỡ khỏi list
             for (int i = _activeZombies.Count - 1; i >= 0; i--)
             {
                 BaseZombie z = _activeZombies[i];
@@ -288,7 +288,6 @@ namespace SurvivalGame.Systems.Wave
                     continue;
                 }
 
-                // Gọi hàm cháy nắng riêng để không cộng SP thưởng chiến đấu
                 z.TakeSunlightDamage(burnDmg);
             }
         }
