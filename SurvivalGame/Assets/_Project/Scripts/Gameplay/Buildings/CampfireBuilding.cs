@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using SurvivalGame.Data;
@@ -7,11 +8,14 @@ using SurvivalGame.Systems.Grid;
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Công trình Lửa trại: phát ánh sáng + vùng sưởi ấm chống lạnh ban đêm.
-    /// Đọc 100% bán kính sưởi ấm từ BuildingDataSO.heatRadius (Zero-Hardcode).
+    /// Công trình Lửa trại & Đuốc: phát ánh sáng, vùng sưởi ấm chống lạnh và xua sương mù ban đêm.
+    /// Đọc 100% bán kính từ BuildingDataSO.heatRadius (Zero-Hardcode).
     /// </summary>
     public class CampfireBuilding : BaseBuilding
     {
+        private static readonly HashSet<CampfireBuilding> _activeLitSources = new HashSet<CampfireBuilding>();
+        public static IReadOnlyCollection<CampfireBuilding> ActiveLitSources => _activeLitSources;
+
         [Header("Thành phần hình ảnh & ánh sáng Lửa trại")]
         [SerializeField] private Light2D _fireLight;
         [SerializeField] private SpriteRenderer _visualRenderer;
@@ -58,11 +62,13 @@ namespace SurvivalGame.Gameplay.Buildings
 
         private void OnDisable()
         {
+            _activeLitSources.Remove(this);
             ReleaseHeatFromPlayer();
         }
 
         private void OnDestroy()
         {
+            _activeLitSources.Remove(this);
             ReleaseHeatFromPlayer();
         }
 
@@ -83,6 +89,11 @@ namespace SurvivalGame.Gameplay.Buildings
         public void SetLit(bool lit)
         {
             _isLit = lit;
+
+            if (_isLit && isActiveAndEnabled)
+                _activeLitSources.Add(this);
+            else
+                _activeLitSources.Remove(this);
 
             if (_fireLight != null)
             {
