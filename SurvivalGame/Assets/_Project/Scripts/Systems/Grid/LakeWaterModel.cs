@@ -4,10 +4,10 @@ using UnityEngine;
 namespace SurvivalGame.Systems.Grid
 {
     /// <summary>
-    /// Dữ liệu 1 vũng/hồ nước liên thông chia theo từng lớp đồng tâm từ rìa vào tâm (DryRings):
-    /// - DryRings[0]: toàn bộ các ô viền ngoài cùng (tiếp giáp bờ đất).
-    /// - DryRings[1]: lớp bên trong tiếp theo ... DryRings[Count-1]: vùng lõi sâu nhất.
-    /// Chỉ khi múc đủ toàn bộ dung lượng của 1 lớp viền thì CẢ lớp viền đó mới cạn đồng loạt cùng lúc.
+    /// Dữ liệu 1 vũng/hồ nước liên thông chia theo từng lớp viền nối kín từ rìa vào tâm (DryRings):
+    /// - DryRings[0]: toàn bộ các ô viền ngoài cùng (có ít nhất 1 trong 8 ô xung quanh là đất liền).
+    /// - DryRings[1]: lớp viền nối kín kế tiếp bên trong ... DryRings[Count-1]: lõi sâu nhất.
+    /// Chỉ khi múc đủ dung lượng của cả lớp viền ngoài hiện tại thì toàn bộ các ô lớp đó mới cạn đồng loạt.
     /// </summary>
     public class LakeBody
     {
@@ -64,7 +64,7 @@ namespace SurvivalGame.Systems.Grid
         }
 
         /// <summary>
-        /// Số đơn vị nước còn lại cần múc thêm để làm cạn đồng loạt lớp viền ngoài tiếp theo.
+        /// Số đơn vị nước cần múc thêm để làm cạn đồng loạt lớp viền ngoài tiếp theo.
         /// </summary>
         public int GetUnitsLeftInCurrentOuterRing()
         {
@@ -84,8 +84,8 @@ namespace SurvivalGame.Systems.Grid
 
     /// <summary>
     /// Pure C# Model quản lý toàn bộ hồ nước ngọt trên bản đồ theo thuật toán:
-    /// 1) Connected Component BFS (4 hướng) gom các ô nước nối liền thành từng hồ độc lập.
-    /// 2) Multi-Source BFS Distance Transform tách từng hồ thành các vòng đồng tâm từ rìa vào tâm.
+    /// 1) Connected Component BFS (4 hướng) gom các ô nước nối cạnh thành từng hồ độc lập.
+    /// 2) Multi-Source BFS 8 hướng (Chebyshev Distance Transform) tách từng hồ thành các lớp viền nối kín.
     /// </summary>
     public class LakeWaterModel
     {
@@ -95,6 +95,13 @@ namespace SurvivalGame.Systems.Grid
             Vector2Int.down,
             Vector2Int.left,
             Vector2Int.right
+        };
+
+        private static readonly Vector2Int[] All8Dirs =
+        {
+            new Vector2Int(-1,  1), new Vector2Int(0,  1), new Vector2Int(1,  1),
+            new Vector2Int(-1,  0),                        new Vector2Int(1,  0),
+            new Vector2Int(-1, -1), new Vector2Int(0, -1), new Vector2Int(1, -1)
         };
 
         private readonly Dictionary<string, LakeBody> _lakesById = new Dictionary<string, LakeBody>();
@@ -123,7 +130,7 @@ namespace SurvivalGame.Systems.Grid
                     break;
                 }
 
-                // 1. Gom toàn bộ ô nước liên thông 4 hướng thành 1 hồ độc lập
+                // 1. Gom toàn bộ ô nước nối liền 4 cạnh thành 1 hồ độc lập
                 HashSet<Vector2Int> componentSet = new HashSet<Vector2Int>();
                 queue.Clear();
                 queue.Enqueue(seed);
@@ -149,7 +156,7 @@ namespace SurvivalGame.Systems.Grid
                     }
                 }
 
-                // 2. Tách hồ thành các lớp viền đồng tâm (Ring 0 = ngoài cùng -> Ring M-1 = tâm sâu nhất)
+                // 2. Tách hồ thành các lớp viền nối kín bằng BFS 8 hướng (Chebyshev)
                 List<List<Vector2Int>> rings = ComputeConcentricRings(componentSet);
                 string lakeId = $"{minCell.x}_{minCell.y}";
 
@@ -181,10 +188,6 @@ namespace SurvivalGame.Systems.Grid
             return _lakesById.TryGetValue(lakeId, out lake);
         }
 
-        /// <summary>
-        /// Múc nước tại 1 ô thuộc hồ: chỉ khi đủ ngưỡng dung lượng của cả lớp viền ngoài
-        /// thì newlyDriedCells mới trả về đồng loạt toàn bộ các ô thuộc lớp viền đó.
-        /// </summary>
         public bool TryScoopAtCell(
             Vector2Int cell,
             int requestedUnits,
@@ -211,9 +214,6 @@ namespace SurvivalGame.Systems.Grid
             return true;
         }
 
-        /// <summary>
-        /// Làm đầy lại 100% mọi hồ sau cơn mưa và trả về toàn bộ các ô thuộc những lớp viền đã cạn cần phục hồi.
-        /// </summary>
         public void RefillAllLakes(List<Vector2Int> refilledCells)
         {
             refilledCells?.Clear();
@@ -232,41 +232,45 @@ namespace SurvivalGame.Systems.Grid
         }
 
         /// <summary>
-        /// Multi-Source BFS Distance Transform từ bờ đất vào trong:
-        /// - shoreDepth = 1 -> Ring 0 (tất cả ô rìa tiếp giáp bờ, < 4 ô nước kề).
-        /// - shoreDepth = 2 -> Ring 1 (lớp sát bên trong Ring 0) ...
+        /// Multi-Source BFS 8 hướng (Chebyshev Distance Transform):
+        /// - Mọi ô có ít nhất 1 ô đất trong 8 ô xung quanh (kể cả góc chéo) đều thuộc Viền 1 (shoreDepth = 1).
+        /// - Chỉ ô được bao kín hoàn toàn cả 8 hướng bởi nước mới lùi vào Viền 2 (shoreDepth = 2), Viền 3...
         /// </summary>
         private static List<List<Vector2Int>> ComputeConcentricRings(HashSet<Vector2Int> cells)
         {
             Dictionary<Vector2Int, int> shoreDepth = new Dictionary<Vector2Int, int>(cells.Count);
             Queue<Vector2Int> bfs = new Queue<Vector2Int>();
 
-            // Tìm toàn bộ ô viền ngoài cùng (Ring 0: shoreDepth = 1)
+            // Bước A: Tìm toàn bộ ô viền ngoài cùng (tiếp giáp đất ở ít nhất 1 trong 8 hướng)
             foreach (Vector2Int c in cells)
             {
-                int n4 = 0;
-                for (int i = 0; i < CardinalDirs.Length; i++)
+                bool touchesLand = false;
+                for (int i = 0; i < All8Dirs.Length; i++)
                 {
-                    if (cells.Contains(c + CardinalDirs[i])) n4++;
+                    if (!cells.Contains(c + All8Dirs[i]))
+                    {
+                        touchesLand = true;
+                        break;
+                    }
                 }
 
-                if (n4 < 4)
+                if (touchesLand)
                 {
                     shoreDepth[c] = 1;
                     bfs.Enqueue(c);
                 }
             }
 
-            // Loang Multi-Source BFS vào sâu trong lõi hồ
+            // Bước B: Loang 8 hướng vào lõi bên trong
             int maxDepth = 1;
             while (bfs.Count > 0)
             {
                 Vector2Int cur = bfs.Dequeue();
                 int nextDepth = shoreDepth[cur] + 1;
 
-                for (int i = 0; i < CardinalDirs.Length; i++)
+                for (int i = 0; i < All8Dirs.Length; i++)
                 {
-                    Vector2Int nxt = cur + CardinalDirs[i];
+                    Vector2Int nxt = cur + All8Dirs[i];
                     if (cells.Contains(nxt) && !shoreDepth.ContainsKey(nxt))
                     {
                         shoreDepth[nxt] = nextDepth;

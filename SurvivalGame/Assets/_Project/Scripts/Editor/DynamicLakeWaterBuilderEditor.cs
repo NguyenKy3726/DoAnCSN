@@ -13,10 +13,10 @@ using SurvivalGame.Systems.Save;
 namespace SurvivalGame.EditorTools
 {
     /// <summary>
-    /// Công cụ Editor 1-click cho Hồ nước cạn đồng loạt theo viền & giữ chuột liên tục:
-    /// 1) Cấu hình DryWaterTile, WorldConfigSO (1 ô = 1 Xô = 2 đv; nhịp giữ chuột 0.35s) & nối LakeWaterManager.
-    /// 2) Vẽ nhanh vũng nước Chữ Thập 5 ô (an toàn cả Edit Mode lẫn Play Mode).
-    /// 3) Cấp 10 Xô rỗng, 10 Chai rỗng, 10 Thịt chín & 10 Chai nước sạch để test múc/ăn/uống giữ chuột liên tục.
+    /// Công cụ Editor 1-click cho Hồ nước cạn đồng loạt theo lớp viền nối kín (Chebyshev 8 hướng) & giữ chuột liên tục:
+    /// 1) Cấu hình DryWaterTile, WorldConfigSO & nối LakeWaterManager vào 02_Gameplay.
+    /// 2) Vẽ 2 hồ mẫu cạnh Player (Chữ Thập 5 ô + Hồ Vuông 3x3) để nghiệm thu song song cả 2 trường hợp.
+    /// 3) Cấp 20 Xô rỗng, 10 Chai rỗng, 10 Thịt chín & 10 Chai nước sạch khi đang Play.
     /// </summary>
     public static class DynamicLakeWaterBuilderEditor
     {
@@ -118,15 +118,15 @@ namespace SurvivalGame.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[DynamicLakeWater] Hoàn tất! Hồ cạn đồng loạt theo từng viền + nhịp giữ chuột liên tục (0.35s) đã cấu hình xong.");
+            Debug.Log("[DynamicLakeWater] Hoàn tất cấu hình Hồ cạn theo viền nối kín 8 hướng!");
         }
 
-        [MenuItem("SurvivalGame/Hồ nước cạn động/2. Vẽ vũng nước Chữ Thập 5 ô cạnh Player (02_Gameplay) để Test")]
-        public static void PaintTestCrossPuddleNearPlayer()
+        [MenuItem("SurvivalGame/Hồ nước cạn động/2. Vẽ 2 hồ mẫu Test (Chữ Thập 5 ô & Hồ Vuông 3x3) cạnh Player")]
+        public static void PaintTestLakesNearPlayer()
         {
             if (SceneManager.GetActiveScene().path != GameplayScenePath)
             {
-                Debug.LogWarning("[DynamicLakeWater] Hãy mở Scene 02_Gameplay.unity trước khi vẽ vũng chữ thập mẫu!");
+                Debug.LogWarning("[DynamicLakeWater] Hãy mở Scene 02_Gameplay.unity trước khi vẽ hồ mẫu!");
                 return;
             }
 
@@ -142,22 +142,28 @@ namespace SurvivalGame.EditorTools
 
             PlayerController player = Object.FindFirstObjectByType<PlayerController>();
             Vector3 pPos = player != null ? player.transform.position : Vector3.zero;
-            Vector3Int center = new Vector3Int(Mathf.FloorToInt(pPos.x) - 4, Mathf.FloorToInt(pPos.y), 0);
+            int px = Mathf.FloorToInt(pPos.x);
+            int py = Mathf.FloorToInt(pPos.y);
 
+            // Hồ mẫu A: Chữ thập 5 ô (bên trái-trên Player -> 1 viền 5 ô, cạn cùng lúc ở Xô thứ 5)
+            Vector3Int crossCenter = new Vector3Int(px - 4, py + 3, 0);
             Vector3Int[] crossOffsets =
             {
-                Vector3Int.zero,
-                Vector3Int.up,
-                Vector3Int.down,
-                Vector3Int.left,
-                Vector3Int.right
+                Vector3Int.zero, Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right
             };
 
+            // Hồ mẫu B: Vuông 3x3 = 9 ô (bên trái-dưới Player -> Viền 8 ô cạn cùng lúc ở Xô 8, còn 1 ô giữa; Xô 9 cạn sạch)
+            Vector3Int squareCenter = new Vector3Int(px - 4, py - 3, 0);
+
             if (!Application.isPlaying)
-                Undo.RegisterCompleteObjectUndo(waterTm, "Paint 5-Cell Cross Test Puddle");
+                Undo.RegisterCompleteObjectUndo(waterTm, "Paint Cross & 3x3 Test Lakes");
 
             for (int i = 0; i < crossOffsets.Length; i++)
-                waterTm.SetTile(center + crossOffsets[i], terrainCfg.waterTile);
+                waterTm.SetTile(crossCenter + crossOffsets[i], terrainCfg.waterTile);
+
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    waterTm.SetTile(squareCenter + new Vector3Int(dx, dy, 0), terrainCfg.waterTile);
 
             waterTm.CompressBounds();
             if (waterTm.TryGetComponent(out CompositeCollider2D comp))
@@ -169,17 +175,17 @@ namespace SurvivalGame.EditorTools
                 if (lakeMgr != null)
                     lakeMgr.ScanWaterTilemapAndBuildLakes();
 
-                Debug.Log($"[DynamicLakeWater] (Play Mode) Đã vẽ tạm vũng Chữ Thập 5 ô tại ({center.x}, {center.y}) — Viền 4 ô (8 đv) + Tâm 1 ô (2 đv)!");
+                Debug.Log("[DynamicLakeWater] (Play Mode) Đã vẽ 2 hồ mẫu bên trái Player: Trên = Chữ Thập 5 ô (cạn cùng lúc ở Xô 5), Dưới = Vuông 3x3 (viền 8 ô cạn ở Xô 8 -> còn 1 ô giữa -> Xô 9 cạn hết)!");
             }
             else
             {
                 EditorUtility.SetDirty(waterTm.gameObject);
                 EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
-                Debug.Log($"[DynamicLakeWater] Đã vẽ vũng nước Chữ Thập 5 ô tại ({center.x}, {center.y})!");
+                Debug.Log("[DynamicLakeWater] Đã vẽ 2 hồ mẫu Chữ Thập 5 ô & Vuông 3x3 bên trái Player!");
             }
         }
 
-        [MenuItem("SurvivalGame/Hồ nước cạn động/3. Cấp đồ Test (10 Xô, 10 Chai, 10 Thịt chín, 10 Nước sạch) khi Play")]
+        [MenuItem("SurvivalGame/Hồ nước cạn động/3. Cấp đồ Test (20 Xô, 10 Chai, 10 Thịt chín, 10 Nước sạch) khi Play")]
         public static void GrantContainersInPlayMode()
         {
             if (!Application.isPlaying)
@@ -195,12 +201,12 @@ namespace SurvivalGame.EditorTools
                 return;
             }
 
-            AddItem(inv.Model, SoItems + "/Item_EmptyBucket.asset", "empty_bucket", 10);
+            AddItem(inv.Model, SoItems + "/Item_EmptyBucket.asset", "empty_bucket", 20);
             AddItem(inv.Model, SoItems + "/Item_EmptyBottle.asset", "empty_bottle", 10);
             AddItem(inv.Model, SoItems + "/Item_CookedMeat.asset", "cooked_meat", 10);
             AddItem(inv.Model, SoItems + "/Item_CleanWater.asset", "clean_water", 10);
 
-            Debug.Log("[DynamicLakeWater] Đã cấp 10 Xô rỗng, 10 Chai rỗng, 10 Thịt chín & 10 Chai nước sạch!");
+            Debug.Log("[DynamicLakeWater] Đã cấp 20 Xô rỗng, 10 Chai rỗng, 10 Thịt chín & 10 Chai nước sạch!");
         }
 
         // ==================== HELPERS ====================
