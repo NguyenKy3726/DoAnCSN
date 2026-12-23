@@ -15,22 +15,32 @@ namespace SurvivalGame.Gameplay.Inventory
 
         private ItemDataSO _itemData;
         private int _amount;
+        private int _savedDurability = -1;
+        private float _savedBuildingHpRatio = 1f;
+        private bool _savedCampfireUnlit;
         private float _spawnTimer;
         private Transform _playerTarget;
         private bool _isForceMagnetized;
 
-        public void Initialize(ItemDataSO itemData, int amount, Transform playerTarget)
+        public void Initialize(
+            ItemDataSO itemData,
+            int amount,
+            Transform playerTarget,
+            int savedDurability = -1,
+            float savedBuildingHpRatio = 1f,
+            bool savedCampfireUnlit = false)
         {
             _itemData = itemData;
             _amount = amount;
             _playerTarget = playerTarget;
+            _savedDurability = savedDurability;
+            _savedBuildingHpRatio = Mathf.Clamp(savedBuildingHpRatio, 0.01f, 1f);
+            _savedCampfireUnlit = savedCampfireUnlit;
             _spawnTimer = 0f;
             _isForceMagnetized = false;
 
             if (_iconRenderer != null && itemData != null && itemData.icon != null)
-            {
                 _iconRenderer.sprite = itemData.icon;
-            }
         }
 
         private void Update()
@@ -46,9 +56,7 @@ namespace SurvivalGame.Gameplay.Inventory
                 transform.position = Vector2.MoveTowards(transform.position, _playerTarget.position, speed * Time.deltaTime);
 
                 if (dist <= 0.35f)
-                {
                     Collect();
-                }
             }
         }
 
@@ -65,14 +73,18 @@ namespace SurvivalGame.Gameplay.Inventory
 
             if (_playerTarget != null && _playerTarget.TryGetComponent(out PlayerInventoryController inventory))
             {
-                int leftover = inventory.Model.AddItem(_itemData, _amount);
-                pickedAmount = _amount - leftover;
+                int leftover = inventory.Model.AddItem(
+                    _itemData,
+                    _amount,
+                    _savedDurability,
+                    _savedBuildingHpRatio,
+                    _savedCampfireUnlit);
 
-                if (pickedAmount <= 0) return; // Túi đầy hoàn toàn -> không nhặt
+                pickedAmount = _amount - leftover;
+                if (pickedAmount <= 0) return;
 
                 if (leftover > 0)
                 {
-                    // Nhặt được một phần -> giữ phần còn dư lại trên mặt đất, không Despawn
                     _amount = leftover;
                     Debug.Log($"[Pickup] Đã nhặt một phần: +{pickedAmount} {_itemData.displayName} (còn dư {leftover} trên đất)");
                     return;

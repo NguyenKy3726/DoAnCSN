@@ -17,6 +17,7 @@ namespace SurvivalGame.UI
         [SerializeField] private BackpackPanelView _backpackView;
         [SerializeField] private CraftingPanelView _craftingView;
         [SerializeField] private WaterPurifierPanelView _purifierView;
+        [SerializeField] private StoragePanelView _storageView;
         [SerializeField] private UpgradePanelView _upgradeView;
 
         private bool _wasAnySubPanelOpen;
@@ -139,6 +140,7 @@ namespace SurvivalGame.UI
             return (_backpackView != null && _backpackView.IsOpen)
                 || (_craftingView != null && _craftingView.IsOpen)
                 || (_purifierView != null && _purifierView.IsOpen)
+                || (_storageView != null && _storageView.IsOpen)
                 || (_upgradeView != null && _upgradeView.IsOpen);
         }
     }

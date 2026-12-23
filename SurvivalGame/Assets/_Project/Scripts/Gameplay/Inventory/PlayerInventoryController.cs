@@ -64,7 +64,10 @@ namespace SurvivalGame.Gameplay.Inventory
                 return;
             }
 
-            // Ưu tiên rơi ra đất qua Pool để tự hút vào túi (~0.35s) và giữ nguyên trên đất nếu túi đầy 32 ô
+            // Bảo toàn % HP cũ & đánh dấu Campfire về trạng thái Tắt lửa sau khi tháo (riêng Đuốc vẫn cháy vĩnh viễn)
+            float preservedHp = building.HasHealth ? Mathf.Clamp(savedHpRatio, 0.01f, 1f) : 1f;
+            bool campfireUnlit = building is CampfireBuilding cf && !cf.IsPermanentLight;
+
             if (_itemDropPrefab != null)
             {
                 Vector3 spawnPos = building.transform.position;
@@ -76,15 +79,20 @@ namespace SurvivalGame.Gameplay.Inventory
 
                 if (dropObj != null && dropObj.TryGetComponent(out ItemDropPickup pickup))
                 {
-                    pickup.Initialize(returnItem, 1, transform);
+                    pickup.Initialize(
+                        returnItem,
+                        1,
+                        transform,
+                        savedDurability: -1,
+                        savedBuildingHpRatio: preservedHp,
+                        savedCampfireUnlit: campfireUnlit);
                     return;
                 }
             }
 
-            // Dự phòng nếu chưa gắn Prefab ItemDrop: nạp thẳng vào túi đồ
             if (Model != null)
             {
-                int leftover = Model.AddItem(returnItem, 1);
+                int leftover = Model.AddItem(returnItem, 1, -1, preservedHp, campfireUnlit);
                 if (leftover > 0)
                     Debug.LogWarning($"[Inventory] Túi đồ đã đầy, không thể nhận {returnItem.displayName}!");
             }
@@ -106,7 +114,10 @@ namespace SurvivalGame.Gameplay.Inventory
                 InventorySlot slot = Model.GetSlot(i);
                 if (!slot.IsEmpty)
                 {
-                    _debugSlots.Add($"[Ô {i + 1}] {slot.item.displayName} x{slot.quantity}");
+                    string extra = slot.savedCampfireUnlit
+                        ? " [Tắt lửa]"
+                        : (slot.savedBuildingHpRatio < 0.999f ? $" [{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}% HP]" : string.Empty);
+                    _debugSlots.Add($"[Ô {i + 1}] {slot.item.displayName} x{slot.quantity}{extra}");
                 }
             }
         }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
@@ -11,6 +12,11 @@ namespace SurvivalGame.UI
         [SerializeField] private HotbarView _view;
         [SerializeField] private PlayerInventoryController _playerInventory;
         [SerializeField] private BackpackPresenter _backpackPresenter;
+
+        private Func<int, int, bool> _externalDropHandler;
+
+        public void SetExternalDropHandler(Func<int, int, bool> handler) => _externalDropHandler = handler;
+        public void ClearExternalDropHandler() => _externalDropHandler = null;
 
         private void OnEnable()
         {
@@ -82,9 +88,16 @@ namespace SurvivalGame.UI
                 return;
 
             InventorySlot selectedSlot = _playerInventory.Model.GetSlot(selectedIndex);
-            string label = (selectedSlot != null && !selectedSlot.IsEmpty)
-                ? selectedSlot.item.displayName
-                : "Tay không";
+            string label = "Tay không";
+
+            if (selectedSlot != null && !selectedSlot.IsEmpty)
+            {
+                label = selectedSlot.item.displayName;
+                if (selectedSlot.savedCampfireUnlit)
+                    label += " (Tắt lửa)";
+                else if (selectedSlot.savedBuildingHpRatio < 0.999f)
+                    label += $" ({Mathf.RoundToInt(selectedSlot.savedBuildingHpRatio * 100f)}% HP)";
+            }
 
             _view.SetSelectedSlot(selectedIndex, label);
         }
@@ -92,15 +105,18 @@ namespace SurvivalGame.UI
         private void HandleViewSlotClicked(int index)
         {
             if (_playerInventory == null || _playerInventory.Model == null) return;
-
             _playerInventory.Model.SelectHotbarSlot(index);
-
-            // Nếu Ba lô đang mở -> đồng bộ chọn luôn ô Hotbar này để dùng nút 1/2 hoặc Thùng rác
             _backpackPresenter?.SelectSlotForTools(index);
         }
 
         private void HandleSlotDragDropped(int fromGlobalIndex, int toGlobalIndex)
         {
+            if (_externalDropHandler != null && _externalDropHandler.Invoke(fromGlobalIndex, toGlobalIndex))
+            {
+                _backpackPresenter?.SelectSlotForTools(toGlobalIndex);
+                return;
+            }
+
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
             if (_playerInventory.Model.SwapOrMergeSlots(fromGlobalIndex, toGlobalIndex))
@@ -117,9 +133,9 @@ namespace SurvivalGame.UI
 
         private static string FormatSlotBadge(InventorySlot slot)
         {
-            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0)
-                return $"{slot.currentDurability}";
-
+            if (slot.savedCampfireUnlit) return "Tắt";
+            if (slot.savedBuildingHpRatio < 0.999f) return $"{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}%";
+            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0) return $"{slot.currentDurability}";
             return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
         }
     }

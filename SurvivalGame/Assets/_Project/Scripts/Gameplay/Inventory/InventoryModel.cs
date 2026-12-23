@@ -8,8 +8,8 @@ namespace SurvivalGame.Gameplay.Inventory
     {
         public const int DefaultCapacity = 32;
         public const int HotbarSize = 8;
-        public const int ArmorSlotIndex = 32; // Ô Trang bị Áo giáp trên Ba lô
-        public const int ShoesSlotIndex = 33; // Ô Trang bị Giày trên Ba lô
+        public const int ArmorSlotIndex = 32;
+        public const int ShoesSlotIndex = 33;
 
         private readonly InventorySlot[] _slots;
         private readonly InventorySlot _armorSlot = new InventorySlot();
@@ -25,9 +25,7 @@ namespace SurvivalGame.Gameplay.Inventory
         {
             _slots = new InventorySlot[capacity];
             for (int i = 0; i < capacity; i++)
-            {
                 _slots[i] = new InventorySlot();
-            }
         }
 
         public static bool IsEquipmentSlotIndex(int index)
@@ -41,6 +39,11 @@ namespace SurvivalGame.Gameplay.Inventory
             if (index == ShoesSlotIndex) return _shoesSlot;
             if (index < 0 || index >= _slots.Length) return null;
             return _slots[index];
+        }
+
+        public void NotifyInventoryChanged()
+        {
+            GameEvents.RaiseInventoryChanged();
         }
 
         public float GetArmorMaxHpBonus()
@@ -59,18 +62,27 @@ namespace SurvivalGame.Gameplay.Inventory
                 : 0f;
         }
 
-        public int AddItem(ItemDataSO item, int amount, int customDurability = -1)
+        public int AddItem(
+            ItemDataSO item,
+            int amount,
+            int customDurability = -1,
+            float buildingHpRatio = 1f,
+            bool campfireUnlit = false)
         {
             if (item == null || amount <= 0) return amount;
 
-            int remaining = amount;
+            float normalizedHp = Mathf.Clamp(buildingHpRatio, 0.01f, 1f);
             bool isEquipment = item is EquipmentDataSO;
+            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
+            bool canStack = !isEquipment && !hasCustomBuildingState && item.maxStack > 1;
 
-            if (!isEquipment && item.maxStack > 1)
+            int remaining = amount;
+
+            if (canStack)
             {
                 for (int i = 0; i < _slots.Length && remaining > 0; i++)
                 {
-                    if (_slots[i].item == item && _slots[i].quantity < item.maxStack)
+                    if (_slots[i].item == item && !_slots[i].HasCustomBuildingState && _slots[i].quantity < item.maxStack)
                     {
                         int space = item.maxStack - _slots[i].quantity;
                         int toAdd = Mathf.Min(space, remaining);
@@ -84,20 +96,20 @@ namespace SurvivalGame.Gameplay.Inventory
             {
                 if (_slots[i].IsEmpty)
                 {
-                    int toAdd = isEquipment ? 1 : Mathf.Min(item.maxStack, remaining);
+                    int toAdd = (isEquipment || hasCustomBuildingState) ? 1 : Mathf.Min(item.maxStack, remaining);
                     _slots[i].item = item;
                     _slots[i].quantity = toAdd;
                     _slots[i].currentDurability = isEquipment
                         ? (customDurability >= 0 ? customDurability : ((EquipmentDataSO)item).maxDurability)
                         : 0;
+                    _slots[i].savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
+                    _slots[i].savedCampfireUnlit = campfireUnlit;
                     remaining -= toAdd;
                 }
             }
 
             if (remaining != amount)
-            {
                 GameEvents.RaiseInventoryChanged();
-            }
 
             return remaining;
         }
@@ -166,9 +178,8 @@ namespace SurvivalGame.Gameplay.Inventory
 
             slot.currentDurability -= amount;
             if (slot.currentDurability <= 0)
-            {
                 slot.Clear();
-            }
+
             GameEvents.RaiseInventoryChanged();
         }
 
@@ -179,17 +190,12 @@ namespace SurvivalGame.Gameplay.Inventory
 
             _armorSlot.currentDurability -= amount;
             if (_armorSlot.currentDurability <= 0)
-            {
                 _armorSlot.Clear();
-            }
 
             GameEvents.RaiseEquipmentChanged();
             GameEvents.RaiseInventoryChanged();
         }
 
-        /// <summary>
-        /// Kiểm tra ô chỉ định (0..31 hoặc 32..33) có phải trang bị đang hao mòn và đủ nguyên liệu sửa tại Anvil không.
-        /// </summary>
         public bool CanRepairSlot(int slotIndex)
         {
             InventorySlot slot = GetSlot(slotIndex);
@@ -211,9 +217,6 @@ namespace SurvivalGame.Gameplay.Inventory
             return true;
         }
 
-        /// <summary>
-        /// Trừ nguyên liệu sửa từ EquipmentDataSO.repairIngredients và phục hồi đầy 100% độ bền cho ô trang bị.
-        /// </summary>
         public bool TryRepairSlot(int slotIndex)
         {
             if (!CanRepairSlot(slotIndex)) return false;
@@ -264,9 +267,7 @@ namespace SurvivalGame.Gameplay.Inventory
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (_slots[i].IsEmpty)
-                {
                     return SwapOrMergeSlots(equipSlotIndex, i);
-                }
             }
 
             return false;
@@ -289,7 +290,15 @@ namespace SurvivalGame.Gameplay.Inventory
                     return false;
             }
 
-            if (!involvesEquipment && !a.IsEmpty && !b.IsEmpty && a.item == b.item && !(a.item is EquipmentDataSO) && a.item.maxStack > 1)
+            bool canMerge = !involvesEquipment
+                && !a.IsEmpty && !b.IsEmpty
+                && a.item == b.item
+                && !(a.item is EquipmentDataSO)
+                && !a.HasCustomBuildingState
+                && !b.HasCustomBuildingState
+                && a.item.maxStack > 1;
+
+            if (canMerge)
             {
                 int space = b.item.maxStack - b.quantity;
                 if (space > 0)
@@ -303,17 +312,10 @@ namespace SurvivalGame.Gameplay.Inventory
                 }
             }
 
-            ItemDataSO tmpItem = a.item;
-            int tmpQty = a.quantity;
-            int tmpDur = a.currentDurability;
-
-            a.item = b.item;
-            a.quantity = b.quantity;
-            a.currentDurability = b.currentDurability;
-
-            b.item = tmpItem;
-            b.quantity = tmpQty;
-            b.currentDurability = tmpDur;
+            InventorySlot temp = new InventorySlot();
+            temp.CopyFrom(a);
+            a.CopyFrom(b);
+            b.CopyFrom(temp);
 
             GameEvents.RaiseInventoryChanged();
             if (involvesEquipment)
@@ -327,7 +329,7 @@ namespace SurvivalGame.Gameplay.Inventory
             if (slotIndex < 0 || slotIndex >= _slots.Length) return false;
 
             InventorySlot source = _slots[slotIndex];
-            if (source.IsEmpty || source.quantity < 2 || source.item is EquipmentDataSO)
+            if (source.IsEmpty || source.quantity < 2 || source.item is EquipmentDataSO || source.HasCustomBuildingState)
                 return false;
 
             int emptyIndex = -1;
@@ -348,6 +350,8 @@ namespace SurvivalGame.Gameplay.Inventory
             _slots[emptyIndex].item = source.item;
             _slots[emptyIndex].quantity = splitAmount;
             _slots[emptyIndex].currentDurability = 0;
+            _slots[emptyIndex].savedBuildingHpRatio = 1f;
+            _slots[emptyIndex].savedCampfireUnlit = false;
 
             GameEvents.RaiseInventoryChanged();
             return true;
@@ -381,7 +385,13 @@ namespace SurvivalGame.Gameplay.Inventory
             }
         }
 
-        public void SetSlotDirect(int index, ItemDataSO item, int quantity, int durability)
+        public void SetSlotDirect(
+            int index,
+            ItemDataSO item,
+            int quantity,
+            int durability,
+            float buildingHpRatio = 1f,
+            bool campfireUnlit = false)
         {
             InventorySlot target = GetSlot(index);
             if (target == null || item == null || quantity <= 0) return;
@@ -389,9 +399,14 @@ namespace SurvivalGame.Gameplay.Inventory
             if (IsEquipmentSlotIndex(index) && !CanSlotAcceptItem(index, item))
                 return;
 
+            float normalizedHp = buildingHpRatio > 0.001f ? Mathf.Clamp(buildingHpRatio, 0.01f, 1f) : 1f;
+            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
+
             target.item = item;
-            target.quantity = (item is EquipmentDataSO) ? 1 : quantity;
+            target.quantity = (item is EquipmentDataSO || hasCustomBuildingState) ? 1 : quantity;
             target.currentDurability = (item is EquipmentDataSO) ? durability : 0;
+            target.savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
+            target.savedCampfireUnlit = campfireUnlit;
         }
 
         public void RestoreSelectedHotbar(int index)

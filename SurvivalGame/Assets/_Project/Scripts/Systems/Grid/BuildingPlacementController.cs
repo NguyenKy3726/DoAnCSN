@@ -13,7 +13,7 @@ namespace SurvivalGame.Systems.Grid
 {
     /// <summary>
     /// Điều khiển đặt công trình bám lưới 1x1 với bóng mờ xanh/đỏ.
-    /// Tự động bật ngay khi ô Hotbar đang chọn nhận được BuildingKit mới (kể cả vừa tháo dỡ hút vào ô trống).
+    /// Bảo toàn % HP cũ (hpRatio) khi đặt lại công trình vừa tháo & giữ Campfire ở trạng thái Tắt lửa sau tháo (FS-34).
     /// </summary>
     public class BuildingPlacementController : MonoBehaviour
     {
@@ -31,7 +31,7 @@ namespace SurvivalGame.Systems.Grid
         [SerializeField] private Color _validColor = new Color(0.2f, 1f, 0.2f, 0.5f);
         [SerializeField] private Color _invalidColor = new Color(1f, 0.2f, 0.2f, 0.5f);
 
-        [Header("Công trình đang chọn để xây (Tự đồng bộ từ Hotbar hoặc kéo test tay)")]
+        [Header("Công trình đang chọn để xây")]
         [SerializeField] private BuildingDataSO _selectedData;
 
         private bool _isBuildMode;
@@ -89,7 +89,6 @@ namespace SurvivalGame.Systems.Grid
             var mouse = Mouse.current;
             if (keyboard == null || mouse == null) return;
 
-            // Phím B: bật/tắt nhanh chế độ xây dựng cho BuildingKit đang cầm (hoặc SO test)
             if (keyboard.bKey.wasPressedThisFrame)
             {
                 if (_isBuildMode)
@@ -109,7 +108,6 @@ namespace SurvivalGame.Systems.Grid
 
             if (!_isBuildMode) return;
 
-            // Nhấn ESC hoặc Chuột phải để tạm ẩn chế độ xây
             if (keyboard.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
             {
                 _manuallyCancelledCurrentKit = true;
@@ -119,14 +117,11 @@ namespace SurvivalGame.Systems.Grid
 
             UpdateGhostPreview(mouse);
 
-            // Chặn đặt nhầm khi chuột đang thao tác trên UI (Hotbar, Ba lô...)
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
             if (mouse.leftButton.wasPressedThisFrame && _canPlaceCurrentCell)
-            {
                 TryPlaceSelectedBuilding();
-            }
         }
 
         public void SelectBuildingToPlace(BuildingDataSO data)
@@ -143,9 +138,7 @@ namespace SurvivalGame.Systems.Grid
         {
             bool nextState = active && _selectedData != null;
             if (nextState != _isBuildMode)
-            {
                 LastBuildModeChangedFrame = UnityEngine.Time.frameCount;
-            }
 
             _isBuildMode = nextState;
 
@@ -158,9 +151,7 @@ namespace SurvivalGame.Systems.Grid
             }
 
             if (_targetSelector != null)
-            {
                 _targetSelector.SetSelectionEnabled(!_isBuildMode);
-            }
         }
 
         private void HandleHotbarSelectionChanged(int _)
@@ -176,7 +167,6 @@ namespace SurvivalGame.Systems.Grid
             InventorySlot slot = _playerInventory.Model.SelectedSlot;
             ItemDataSO currentItem = (slot != null && !slot.IsEmpty) ? slot.item : null;
 
-            // Nếu vật phẩm trong ô đang chọn vừa đổi (VD: từ Trống -> Campfire vừa thu hồi, hoặc kéo thả sang ô khác)
             if (currentItem != _lastObservedSelectedItem)
             {
                 _manuallyCancelledCurrentKit = false;
@@ -184,11 +174,8 @@ namespace SurvivalGame.Systems.Grid
                 return;
             }
 
-            // Nếu vẫn là cùng BuildingKit và người chơi chưa chủ động hủy -> giữ đồng bộ
             if (!_manuallyCancelledCurrentKit && (_usingInventoryKit || _isBuildMode))
-            {
                 SyncFromSelectedHotbarSlot();
-            }
         }
 
         private void SyncFromSelectedHotbarSlot()
@@ -250,9 +237,7 @@ namespace SurvivalGame.Systems.Grid
             {
                 float clearance = _worldConfig != null ? _worldConfig.playerPushClearanceRadius : 0.35f;
                 if (_gridSystem.IsPlayerOverlappingCell(_currentCell, _playerTransform, clearance))
-                {
                     pushSafe = _gridSystem.TryFindSafePushPosition(_currentCell, _playerTransform, _worldConfig, out _);
-                }
             }
 
             _canPlaceCurrentCell = inRange && hasCap && cellAvailable && pushSafe;
@@ -263,6 +248,9 @@ namespace SurvivalGame.Systems.Grid
         {
             if (_buildingFactory == null || _selectedData == null) return;
 
+            float hpRatioToPlace = 1f;
+            bool forceCampfireUnlit = false;
+
             if (_usingInventoryKit && _playerInventory != null && _playerInventory.Model != null)
             {
                 InventorySlot slot = _playerInventory.Model.GetSlot(_activeKitSlotIndex);
@@ -271,25 +259,34 @@ namespace SurvivalGame.Systems.Grid
                     SyncFromSelectedHotbarSlot();
                     return;
                 }
+
+                hpRatioToPlace = Mathf.Clamp(slot.savedBuildingHpRatio, 0.01f, 1f);
+                forceCampfireUnlit = slot.savedCampfireUnlit;
             }
 
-            // Lưu tạm thông tin trước khi ConsumeFromSlot kích hoạt OnInventoryChanged làm _selectedData = null
             BuildingDataSO placedData = _selectedData;
             Vector2Int placedCell = _currentCell;
 
-            BaseBuilding placed = _buildingFactory.CreateBuilding(placedData, placedCell, hpRatio: 1f);
+            BaseBuilding placed = _buildingFactory.CreateBuilding(placedData, placedCell, hpRatio: hpRatioToPlace);
             if (placed != null)
             {
-                // Ghi nhận đúng frame đặt thành công để CombatSwing chờ nhả chuột trái mới cho đánh
+                // Lửa trại sau khi tháo đặt lại phải ở trạng thái Tắt lửa (nạp 1 Gỗ để mồi cháy lại 7 ngày — FS-18 / FS-34)
+                if (forceCampfireUnlit && placed is CampfireBuilding placedCampfire && !placedCampfire.IsPermanentLight)
+                {
+                    placedCampfire.RestoreCampfireState(lit: false, savedRemainingDays: 0f);
+                }
+
                 LastBuildPlacedFrame = UnityEngine.Time.frameCount;
                 AudioEvents.RaiseSfx(SfxType.BuildPlace);
 
                 if (_usingInventoryKit && _playerInventory != null && _playerInventory.Model != null)
-                {
                     _playerInventory.Model.ConsumeFromSlot(_activeKitSlotIndex, 1);
-                }
 
-                Debug.Log($"[Placement] Đã xây {placedData.displayName} ({placedData.buildingId}) tại ô {placedCell}");
+                string stateLog = forceCampfireUnlit
+                    ? " [Trạng thái: Tắt lửa]"
+                    : (hpRatioToPlace < 0.999f ? $" [Bảo toàn {Mathf.RoundToInt(hpRatioToPlace * 100f)}% HP]" : string.Empty);
+
+                Debug.Log($"[Placement] Đã xây {placedData.displayName} ({placedData.buildingId}) tại ô {placedCell}{stateLog}");
             }
         }
     }

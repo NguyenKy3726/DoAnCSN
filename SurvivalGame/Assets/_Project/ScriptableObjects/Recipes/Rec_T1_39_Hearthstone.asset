@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d467d67de66984d9bf56b64a63a98d, type: 3}
+  m_Name: Rec_T1_39_Hearthstone
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.RecipeDataSO
+  recipeId: rec_t1_39_hearthstone
+  requiredStationTier: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: 69583e63a9bb36b46a41181ddaec2bd3, type: 2}
+    amount: 1
+  spCost: 0
+  outputItem: {fileID: 11400000, guid: 19523b5a01fefa04bbc5ff133b08ce4c, type: 2}
+  outputAmount: 1
+  outputBuilding: {fileID: 0}

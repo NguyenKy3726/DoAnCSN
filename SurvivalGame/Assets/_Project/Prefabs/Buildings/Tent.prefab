@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2238518707100462486}
   - component: {fileID: 6406583027590896323}
   - component: {fileID: 8544586606080970214}
-  - component: {fileID: 6843482410115116000}
+  - component: {fileID: 7489267429813506216}
   m_Layer: 0
   m_Name: Tent
   m_TagString: Untagged
@@ -138,7 +138,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.92, y: 0.92}
   m_EdgeRadius: 0
---- !u!114 &6843482410115116000
+--- !u!114 &7489267429813506216
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -147,9 +147,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2320450862900168090}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e3adcf9859665647923d532f8c77705, type: 3}
+  m_Script: {fileID: 11500000, guid: a1a96f42d8957c4438d8262b6d964c9d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Buildings.BaseBuilding
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Buildings.TentBuilding
   _data: {fileID: 11400000, guid: 50c20ed0258413540b8dcb9cd6df05b8, type: 2}
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0

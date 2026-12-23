@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -11,11 +12,6 @@ using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
-    /// <summary>
-    /// Tầng Presenter điều phối Ba lô 24 ô (dùng chung cho Ba lô cá nhân, 4 Trạm T1-T4 và Máy lọc nước),
-    /// 2 ô Trang bị Giáp/Giày và Chế tạo tay không Tier 0.
-    /// Hỗ trợ mở/đóng bằng phím C / Tab / nút Ba lô / Chuột phải khoảng trống.
-    /// </summary>
     public class BackpackPresenter : MonoBehaviour
     {
         [Header("Tham chiếu MVP")]
@@ -26,6 +22,10 @@ namespace SurvivalGame.UI
         private readonly List<RecipeDataSO> _tier0Recipes = new List<RecipeDataSO>();
         private readonly List<HandcraftIconData> _handcraftBuffer = new List<HandcraftIconData>();
 
+        private Func<int, int, bool> _externalDropHandler;
+        private Func<int, bool> _externalTrashHandler;
+        private Func<int, bool> _externalQuickMoveHandler;
+
         private int _selectedRecipeIndex;
         private int _selectedInventorySlot = -1;
         private int _openedFrame = -1;
@@ -35,6 +35,23 @@ namespace SurvivalGame.UI
         public bool IsScreenPointInsideBag(Vector2 screenPoint)
         {
             return _view != null && _view.IsScreenPointInsideAnyPart(screenPoint);
+        }
+
+        public void SetExternalHandlers(
+            Func<int, int, bool> dropHandler,
+            Func<int, bool> trashHandler,
+            Func<int, bool> quickMoveHandler)
+        {
+            _externalDropHandler = dropHandler;
+            _externalTrashHandler = trashHandler;
+            _externalQuickMoveHandler = quickMoveHandler;
+        }
+
+        public void ClearExternalHandlers()
+        {
+            _externalDropHandler = null;
+            _externalTrashHandler = null;
+            _externalQuickMoveHandler = null;
         }
 
         private void OnEnable()
@@ -106,16 +123,13 @@ namespace SurvivalGame.UI
                 }
             }
 
-            // Đóng Ba lô cá nhân khi nhấn Chuột phải ra khoảng trống ngoài UI
             if (_view.IsPersonalModeOpen && Time.frameCount != _openedFrame)
             {
                 var mouse = Mouse.current;
                 if (mouse != null && mouse.rightButton.wasPressedThisFrame)
                 {
                     if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-                    {
                         ClosePanel();
-                    }
                 }
             }
         }
@@ -147,9 +161,6 @@ namespace SurvivalGame.UI
             RefreshAll();
         }
 
-        /// <summary>
-        /// Gọi bởi CraftingPresenter / WaterPurifierPresenter để bật tầng Ba lô 24 ô ngay bên dưới bảng Trạm.
-        /// </summary>
         public void ShowSharedBagForStation(string headerTitle)
         {
             if (_view == null) return;
@@ -235,6 +246,17 @@ namespace SurvivalGame.UI
         {
             int realSlotIndex = InventoryModel.HotbarSize + bagIndex;
 
+            // Khi đang mở Rương: nhấn đúp vào ô Ba lô để cất nhanh vào Rương
+            if (!_view.IsPersonalModeOpen &&
+                _selectedInventorySlot == realSlotIndex &&
+                _externalQuickMoveHandler != null &&
+                _externalQuickMoveHandler.Invoke(realSlotIndex))
+            {
+                _selectedInventorySlot = -1;
+                RefreshBagSlots();
+                return;
+            }
+
             if (_view.IsPersonalModeOpen &&
                 _selectedInventorySlot == realSlotIndex &&
                 _playerInventory != null && _playerInventory.Model != null &&
@@ -268,6 +290,13 @@ namespace SurvivalGame.UI
 
         private void HandleSlotDragDropped(int fromGlobalIndex, int toGlobalIndex)
         {
+            if (_externalDropHandler != null && _externalDropHandler.Invoke(fromGlobalIndex, toGlobalIndex))
+            {
+                _selectedInventorySlot = toGlobalIndex;
+                RefreshAll();
+                return;
+            }
+
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
             if (_playerInventory.Model.SwapOrMergeSlots(fromGlobalIndex, toGlobalIndex))
@@ -280,6 +309,9 @@ namespace SurvivalGame.UI
 
         private void HandleTrashSlotDropped(int globalSlotIndex)
         {
+            if (_externalTrashHandler != null && _externalTrashHandler.Invoke(globalSlotIndex))
+                return;
+
             if (_playerInventory == null || _playerInventory.Model == null) return;
 
             if (_playerInventory.Model.DeleteSlot(globalSlotIndex))
@@ -407,10 +439,7 @@ namespace SurvivalGame.UI
                 }
                 else
                 {
-                    string badge = (slot.item is EquipmentDataSO eq && eq.maxDurability > 0)
-                        ? slot.currentDurability.ToString()
-                        : (slot.quantity > 1 ? slot.quantity.ToString() : string.Empty);
-
+                    string badge = FormatSlotBadge(slot);
                     _view.UpdateBagSlotItem(i, slot.item.icon, slot.item.displayName, badge, selected);
                 }
             }
@@ -420,8 +449,17 @@ namespace SurvivalGame.UI
             bool canSplit = canTrash
                          && !InventoryModel.IsEquipmentSlotIndex(_selectedInventorySlot)
                          && active.quantity >= 2
-                         && !(active.item is EquipmentDataSO);
+                         && !(active.item is EquipmentDataSO)
+                         && !active.HasCustomBuildingState;
             _view.SetBagActionsInteractable(canTrash, canSplit);
+        }
+
+        private static string FormatSlotBadge(InventorySlot slot)
+        {
+            if (slot.savedCampfireUnlit) return "Tắt";
+            if (slot.savedBuildingHpRatio < 0.999f) return $"{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}%";
+            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0) return slot.currentDurability.ToString();
+            return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
         }
 
         private string BuildCompactRecipeInfo(RecipeDataSO recipe)

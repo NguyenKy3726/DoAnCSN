@@ -3,6 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Grid;
@@ -11,11 +12,10 @@ namespace SurvivalGame.Gameplay.Player
 {
     /// <summary>
     /// Điều phối thao tác Hotbar & Chuột phải trên thế giới (Strict MVP — không tham chiếu UI):
-    /// - Nhấn hoặc GIỮ phím F: ăn/uống/băng gạc liên tục theo nhịp WorldConfigSO.consumeRepeatInterval.
-    /// - Nhấn hoặc GIỮ Chuột phải:
-    ///   1) Cầm Chai/Xô rỗng ở mép Hồ nước ngọt -> múc nước liên tục theo nhịp WorldConfigSO.waterScoopCooldown.
-    ///   2) Cầm Consumable (đồ ăn/nước uống/băng gạc) -> ăn/uống liên tục theo nhịp WorldConfigSO.consumeRepeatInterval.
-    ///   3) Nhấn (1 lần) vào khoảng trống -> mở Ba lô qua Event Bus.
+    /// - Phím F / Chuột phải khi cầm Đá Dịch Chuyển (Item_Hearthstone) -> dịch chuyển tức thì về Lều (TentBuilding).
+    /// - Nhấn hoặc GIỮ phím F / Chuột phải khi cầm Consumable -> ăn/uống/băng gạc liên tục.
+    /// - Nhấn hoặc GIỮ Chuột phải khi cầm Chai/Xô rỗng ở mép Hồ -> múc nước liên tục.
+    /// - Nhấn (1 lần) Chuột phải khoảng trống -> mở Ba lô.
     /// </summary>
     public class PlayerHotbarActionController : MonoBehaviour
     {
@@ -73,9 +73,7 @@ namespace SurvivalGame.Gameplay.Player
             }
 
             if (kb != null && !kb.fKey.isPressed)
-            {
                 _isHoldingFKey = false;
-            }
 
             if (Time.timeScale <= 0f) return;
 
@@ -86,11 +84,19 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // 1. Nhấn hoặc GIỮ phím F để ăn/uống/dùng vật phẩm tiêu hao liên tục
+            // 1. Phím F: ưu tiên kích hoạt Hearthstone (1 lần) hoặc ăn/uống liên tục khi giữ
             if (kb != null)
             {
                 if (kb.fKey.wasPressedThisFrame)
                 {
+                    InventorySlot slot = GetSelectedSlot();
+                    if (slot != null && !slot.IsEmpty && slot.item.teleportsToTent)
+                    {
+                        TryUseHearthstone();
+                        _isHoldingFKey = false;
+                        return;
+                    }
+
                     if (TryConsumeSelectedHotbarItem())
                         _isHoldingFKey = true;
                     return;
@@ -106,21 +112,18 @@ namespace SurvivalGame.Gameplay.Player
 
             if (mouse == null) return;
 
-            // Ghi nhận nếu cú nhấn chuột phải bắt đầu từ UI để không kích hoạt hành động thế giới khi kéo ra ngoài
             if (mouse.rightButton.wasPressedThisFrame)
                 _rightPressStartedOnUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
             if (_rightPressStartedOnUI)
                 return;
 
-            // Bỏ qua nếu có bảng phụ đang mở hoặc vừa đóng ở chính frame này
             if (InteractionUIEvents.IsAnyModalOpen || InteractionUIEvents.LastModalClosedFrame == Time.frameCount)
             {
                 _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
             }
 
-            // Bỏ qua nếu Build Mode đang bật hoặc vừa hủy ở chính frame này
             if (_placementController != null &&
                 (_placementController.IsBuildModeActive || _placementController.LastBuildModeChangedFrame == Time.frameCount))
             {
@@ -128,25 +131,20 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // Bỏ qua nếu đang khóa 1 công trình có IInteractable (nhường cho PlayerTargetSelector)
             if (_targetSelector != null && _targetSelector.CurrentInteractable != null)
                 return;
 
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            // 2. Xử lý cú nhấn chuột phải đầu tiên
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 HandleWorldRightClickPressed(mouse);
                 return;
             }
 
-            // 3. Xử lý GIỮ chuột phải để lặp thao tác liên tục (múc nước hoặc ăn/uống)
             if (mouse.rightButton.isPressed)
-            {
                 HandleWorldRightClickHeld(mouse);
-            }
         }
 
         private void HandleWorldRightClickPressed(Mouse mouse)
@@ -154,10 +152,18 @@ namespace SurvivalGame.Gameplay.Player
             InventorySlot selectedSlot = GetSelectedSlot();
             ItemDataSO selectedItem = (selectedSlot != null && !selectedSlot.IsEmpty) ? selectedSlot.item : null;
 
+            // A. Đang cầm Đá Dịch Chuyển (Hearthstone) -> dịch chuyển ngay về Lều (không lặp khi giữ chuột)
+            if (selectedItem != null && selectedItem.teleportsToTent)
+            {
+                TryUseHearthstone();
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                return;
+            }
+
             bool holdingEmptyContainer = selectedItem != null && selectedItem.filledWaterItem != null;
             bool holdingConsumable = selectedItem != null && selectedItem.category == ItemCategory.Consumable;
 
-            // A. Đang cầm Chai/Xô rỗng ở mép Hồ nước ngọt -> múc nước & bật chế độ giữ liên tục
+            // B. Cầm Chai/Xô rỗng ở mép Hồ -> múc nước & cho giữ liên tục
             if (holdingEmptyContainer && TryFindReachableWaterPos(mouse, out Vector3 waterWorldPos))
             {
                 if (TryScoopWithHeldContainer(waterWorldPos))
@@ -172,7 +178,7 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // B. Đang cầm đồ ăn / nước uống / băng gạc -> dùng ngay & bật chế độ giữ liên tục
+            // C. Cầm Consumable -> ăn/uống/băng gạc & cho giữ liên tục
             if (holdingConsumable)
             {
                 if (TryConsumeSelectedHotbarItem())
@@ -187,7 +193,7 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // C. Click thẳng vào mặt Hồ mà không cầm Chai/Xô rỗng -> nhắc người chơi, không mở Ba lô
+            // D. Click vào Hồ mà không cầm Chai/Xô rỗng -> nhắc người chơi
             if (TryGetPointedWaterPos(mouse, out _))
             {
                 Debug.Log("[HotbarAction] Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước từ hồ!");
@@ -195,7 +201,7 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            // D. Chuột phải khoảng trống -> Mở Ba lô 1 lần (không lặp khi giữ)
+            // E. Chuột phải khoảng trống -> Mở Ba lô 1 lần
             InteractionUIEvents.RaiseStationPanelRequested(BackpackStationKey, null, gameObject);
             _activeRightHold = RightHoldAction.BlockedUntilRelease;
         }
@@ -208,7 +214,6 @@ namespace SurvivalGame.Gameplay.Player
             InventorySlot selectedSlot = GetSelectedSlot();
             ItemDataSO currentItem = (selectedSlot != null && !selectedSlot.IsEmpty) ? selectedSlot.item : null;
 
-            // Nếu đã hết vật phẩm hoặc người chơi chuyển sang ô/món khác -> dừng giữ gọn gàng
             if (currentItem == null || currentItem != _heldActionItem)
             {
                 _activeRightHold = RightHoldAction.BlockedUntilRelease;
@@ -230,10 +235,48 @@ namespace SurvivalGame.Gameplay.Player
                 if (Time.time < _nextConsumeTime) return;
 
                 if (!TryConsumeSelectedHotbarItem())
-                {
                     _activeRightHold = RightHoldAction.BlockedUntilRelease;
-                }
             }
+        }
+
+        public bool TryUseHearthstone()
+        {
+            if (_playerInventory == null || _playerInventory.Model == null) return false;
+
+            InventoryModel inv = _playerInventory.Model;
+            int slotIndex = inv.SelectedHotbarIndex;
+            InventorySlot slot = inv.SelectedSlot;
+
+            if (slot == null || slot.IsEmpty || !slot.item.teleportsToTent)
+                return false;
+
+            TentBuilding targetTent = TentBuilding.PrimaryTent;
+            if (targetTent == null)
+            {
+                Debug.LogWarning("[Hearthstone] Chưa có Lều (Tent) nào được đặt trên đảo để dịch chuyển về!");
+                return false;
+            }
+
+            Vector3 departurePos = transform.position;
+            Vector3 arrivalPos = targetTent.GetSafeTeleportPosition(_gridSystem, transform, _worldConfig);
+
+            if (!inv.ConsumeFromSlot(slotIndex, 1))
+                return false;
+
+            VfxEvents.Raise(VfxType.ElectricSpark, departurePos, 1.1f);
+
+            transform.position = arrivalPos;
+            if (TryGetComponent(out Rigidbody2D rb))
+            {
+                rb.position = new Vector2(arrivalPos.x, arrivalPos.y);
+                rb.linearVelocity = Vector2.zero;
+            }
+            Physics2D.SyncTransforms();
+
+            VfxEvents.Raise(VfxType.ElectricSpark, arrivalPos, 1.25f);
+            AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.95f);
+            Debug.Log($"[Hearthstone] Đã dịch chuyển tức thì về Lều tại ô {targetTent.CellPosition}!");
+            return true;
         }
 
         public bool TryConsumeSelectedHotbarItem()
@@ -256,9 +299,7 @@ namespace SurvivalGame.Gameplay.Player
             inv.ConsumeFromSlot(slotIndex, 1);
 
             if (itemToConsume.returnContainerOnConsume != null)
-            {
                 inv.AddItem(itemToConsume.returnContainerOnConsume, 1);
-            }
 
             float repeatInterval = _worldConfig != null ? _worldConfig.consumeRepeatInterval : 0.35f;
             _nextConsumeTime = Time.time + repeatInterval;
@@ -331,9 +372,7 @@ namespace SurvivalGame.Gameplay.Player
 
         private bool TryFindReachableWaterPos(Mouse mouse, out Vector3 waterWorldPos)
         {
-            if (TryGetPointedWaterPos(mouse, out waterWorldPos))
-                return true;
-
+            if (TryGetPointedWaterPos(mouse, out waterWorldPos)) return true;
             return TryGetFacingWaterPos(out waterWorldPos);
         }
 
@@ -347,9 +386,7 @@ namespace SurvivalGame.Gameplay.Player
             worldPos = _mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -_mainCamera.transform.position.z));
             worldPos.z = 0f;
 
-            if (Vector2.Distance(transform.position, worldPos) > range)
-                return false;
-
+            if (Vector2.Distance(transform.position, worldPos) > range) return false;
             return _gridSystem.IsWaterAtWorldPos(worldPos);
         }
 

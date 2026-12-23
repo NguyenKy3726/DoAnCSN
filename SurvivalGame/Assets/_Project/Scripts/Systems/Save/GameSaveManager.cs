@@ -15,11 +15,6 @@ using SurvivalGame.Systems.Weather;
 
 namespace SurvivalGame.Systems.Save
 {
-    /// <summary>
-    /// Điều phối Save / Load JSON trong Scene 02_Gameplay:
-    /// Lưu & khôi phục Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet,
-    /// Công trình (Campfire 7 ngày, Purifier D-19, Sapling) và trạng thái mực nước từng Hồ.
-    /// </summary>
     [DefaultExecutionOrder(50)]
     public class GameSaveManager : MonoBehaviour
     {
@@ -81,9 +76,7 @@ namespace SurvivalGame.Systems.Save
         private void OnApplicationQuit()
         {
             if (!_isGameOver && _playerSurvival != null && _playerSurvival.CurrentHP > 0f)
-            {
                 SaveMatch(alsoWriteDawnBackup: false);
-            }
         }
 
         private void HandleDawnAutoSave(int newDay)
@@ -173,39 +166,16 @@ namespace SurvivalGame.Systems.Save
                     InventorySlot slot = inv.GetSlot(i);
                     if (slot == null || slot.IsEmpty || string.IsNullOrEmpty(slot.item.itemId)) continue;
 
-                    m.inventorySlots.Add(new SlotSaveData
-                    {
-                        slotIndex = i,
-                        itemId = slot.item.itemId,
-                        quantity = slot.quantity,
-                        currentDurability = slot.currentDurability
-                    });
+                    m.inventorySlots.Add(BuildSlotSaveData(i, slot));
                 }
 
                 if (!inv.ArmorSlot.IsEmpty && !string.IsNullOrEmpty(inv.ArmorSlot.item.itemId))
-                {
-                    m.equippedArmor = new SlotSaveData
-                    {
-                        slotIndex = InventoryModel.ArmorSlotIndex,
-                        itemId = inv.ArmorSlot.item.itemId,
-                        quantity = 1,
-                        currentDurability = inv.ArmorSlot.currentDurability
-                    };
-                }
+                    m.equippedArmor = BuildSlotSaveData(InventoryModel.ArmorSlotIndex, inv.ArmorSlot);
 
                 if (!inv.ShoesSlot.IsEmpty && !string.IsNullOrEmpty(inv.ShoesSlot.item.itemId))
-                {
-                    m.equippedShoes = new SlotSaveData
-                    {
-                        slotIndex = InventoryModel.ShoesSlotIndex,
-                        itemId = inv.ShoesSlot.item.itemId,
-                        quantity = 1,
-                        currentDurability = inv.ShoesSlot.currentDurability
-                    };
-                }
+                    m.equippedShoes = BuildSlotSaveData(InventoryModel.ShoesSlotIndex, inv.ShoesSlot);
             }
 
-            // Lưu công trình trên lưới 1x1
             BaseBuilding[] allBuildings = FindObjectsByType<BaseBuilding>(FindObjectsSortMode.None);
             HashSet<Vector2Int> savedCells = new HashSet<Vector2Int>();
 
@@ -241,11 +211,23 @@ namespace SurvivalGame.Systems.Save
                 {
                     bd.saplingDaysGrown = sapling.DaysGrown;
                 }
+                else if (b is TentBuilding tent)
+                {
+                    bd.isPrimaryTent = tent.IsPrimaryHomeTent;
+                }
+                else if (b is StorageBuilding storage && storage.Model != null)
+                {
+                    for (int s = 0; s < storage.Model.Capacity; s++)
+                    {
+                        InventorySlot slot = storage.Model.GetSlot(s);
+                        if (slot == null || slot.IsEmpty || string.IsNullOrEmpty(slot.item.itemId)) continue;
+                        bd.storageSlots.Add(BuildSlotSaveData(s, slot));
+                    }
+                }
 
                 m.buildings.Add(bd);
             }
 
-            // Chỉ lưu các hồ đang vơi/cạn để file JSON gọn nhẹ
             if (_lakeWaterManager != null && _lakeWaterManager.Model != null)
             {
                 IReadOnlyList<LakeBody> allLakes = _lakeWaterManager.Model.AllLakes;
@@ -280,11 +262,9 @@ namespace SurvivalGame.Systems.Save
 
             MatchSaveData m = data.activeMatch;
 
-            // 1. Khôi phục Ngày/Giờ & Thời tiết
             _timeManager?.RestoreState(m.currentDay, m.timeInHours);
             _weatherManager?.RestoreState(m.weatherState, m.daysUntilNextRain, m.remainingRainSeconds);
 
-            // 2. Khôi phục Túi 32 ô + 2 ô Trang bị TRƯỚC để MaxHP (có Giáp) khớp khi nạp lại HP
             if (_playerInventory != null && _playerInventory.Model != null && _saveCatalog != null)
             {
                 InventoryModel inv = _playerInventory.Model;
@@ -295,7 +275,10 @@ namespace SurvivalGame.Systems.Save
                     SlotSaveData s = m.inventorySlots[i];
                     ItemDataSO item = _saveCatalog.FindItem(s.itemId);
                     if (item != null)
-                        inv.SetSlotDirect(s.slotIndex, item, s.quantity, s.currentDurability);
+                    {
+                        float hpRatio = s.savedBuildingHpRatio > 0.001f ? s.savedBuildingHpRatio : 1f;
+                        inv.SetSlotDirect(s.slotIndex, item, s.quantity, s.currentDurability, hpRatio, s.savedCampfireUnlit);
+                    }
                 }
 
                 if (m.equippedArmor != null && !string.IsNullOrEmpty(m.equippedArmor.itemId))
@@ -315,7 +298,6 @@ namespace SurvivalGame.Systems.Save
                 inv.RestoreSelectedHotbar(m.selectedHotbarIndex);
             }
 
-            // 3. Khôi phục vị trí & 5 chỉ số Player
             if (_playerSurvival != null)
             {
                 Vector3 pos = new Vector3(m.playerX, m.playerY, 0f);
@@ -330,10 +312,8 @@ namespace SurvivalGame.Systems.Save
                     m.currentHP, m.currentHunger, m.currentThirst, m.currentTemperature, m.currentHygiene);
             }
 
-            // 4. Khôi phục toàn bộ công trình
             RestoreAllBuildings(m.buildings);
 
-            // 5. Khôi phục mực nước từng Hồ
             if (_lakeWaterManager != null)
             {
                 _lakeWaterManager.RefillAllLakes();
@@ -365,6 +345,8 @@ namespace SurvivalGame.Systems.Save
 
             if (savedBuildings == null) return;
 
+            TentBuilding savedPrimaryTent = null;
+
             for (int i = 0; i < savedBuildings.Count; i++)
             {
                 BuildingSaveData bd = savedBuildings[i];
@@ -395,7 +377,48 @@ namespace SurvivalGame.Systems.Save
                 {
                     sapling.RestoreSaplingState(bd.saplingDaysGrown);
                 }
+                else if (spawned is TentBuilding tent)
+                {
+                    if (bd.isPrimaryTent) savedPrimaryTent = tent;
+                }
+                else if (spawned is StorageBuilding storage && storage.Model != null && bd.storageSlots != null)
+                {
+                    storage.Model.ClearAll(broadcast: false);
+                    for (int s = 0; s < bd.storageSlots.Count; s++)
+                    {
+                        SlotSaveData slotData = bd.storageSlots[s];
+                        ItemDataSO item = _saveCatalog.FindItem(slotData.itemId);
+                        if (item != null)
+                        {
+                            float hpRatio = slotData.savedBuildingHpRatio > 0.001f ? slotData.savedBuildingHpRatio : 1f;
+                            storage.Model.SetSlotDirect(
+                                slotData.slotIndex,
+                                item,
+                                slotData.quantity,
+                                slotData.currentDurability,
+                                hpRatio,
+                                slotData.savedCampfireUnlit);
+                        }
+                    }
+                    storage.Model.NotifyChanged();
+                }
             }
+
+            if (savedPrimaryTent != null)
+                savedPrimaryTent.SetAsPrimaryHomeTent();
+        }
+
+        private static SlotSaveData BuildSlotSaveData(int index, InventorySlot slot)
+        {
+            return new SlotSaveData
+            {
+                slotIndex = index,
+                itemId = slot.item.itemId,
+                quantity = slot.quantity,
+                currentDurability = slot.currentDurability,
+                savedBuildingHpRatio = slot.savedBuildingHpRatio,
+                savedCampfireUnlit = slot.savedCampfireUnlit
+            };
         }
 
         private void ResolveReferences()
