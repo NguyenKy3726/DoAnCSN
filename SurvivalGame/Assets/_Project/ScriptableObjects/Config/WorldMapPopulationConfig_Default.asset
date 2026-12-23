@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3367ff3b33d5be145884324fa127635d, type: 3}
+  m_Name: WorldMapPopulationConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.WorldMapPopulationConfigSO
+  randomSeed: 2026
+  safeSpawnRadius: 6
+  minAnimalSpacing: 5
+  guaranteeStarterClusterNearSpawn: 1
+  resourceRules:
+  - label: "C\xE2y G\u1ED7"
+    prefab: {fileID: 8633489958176110255, guid: 24117d424a1a6af43bb524a3e7837daa, type: 3}
+    targetCount: 180
+    minNormalizedRadius: 0.08
+    maxNormalizedRadius: 0.86
+    minCellSpacing: 2
+    biomePreference: 0
+  - label: "M\u1ECF \u0110\xE1"
+    prefab: {fileID: 1419696103734831340, guid: 8c7ea4b54a5f27b4d8055e443054b24a, type: 3}
+    targetCount: 75
+    minNormalizedRadius: 0.09
+    maxNormalizedRadius: 0.88
+    minCellSpacing: 3
+    biomePreference: 0
+  - label: "M\u1ECF Than"
+    prefab: {fileID: 8509707056055734377, guid: e1c265aad4f1b344085f5221be35df2e, type: 3}
+    targetCount: 55
+    minNormalizedRadius: 0.1
+    maxNormalizedRadius: 0.82
+    minCellSpacing: 3
+    biomePreference: 0
+  - label: "B\u1EE5i C\u1ECF"
+    prefab: {fileID: 9022618005490636871, guid: 485db1f5cd1739c4aa48356e10eae018, type: 3}
+    targetCount: 70
+    minNormalizedRadius: 0.08
+    maxNormalizedRadius: 0.8
+    minCellSpacing: 2
+    biomePreference: 0
+  - label: "Hoa tr\u1EAFng"
+    prefab: {fileID: 6030361691323451435, guid: 74f5c9b7ad30bae4ea36647ef5053be9, type: 3}
+    targetCount: 45
+    minNormalizedRadius: 0.08
+    maxNormalizedRadius: 0.78
+    minCellSpacing: 3
+    biomePreference: 0
+  - label: "B\xE3i C\xE1t"
+    prefab: {fileID: 6366606984301617126, guid: a6375c4841a4c08488d2f7cba3de64f9, type: 3}
+    targetCount: 55
+    minNormalizedRadius: 0.14
+    maxNormalizedRadius: 0.96
+    minCellSpacing: 3
+    biomePreference: 1
+  - label: "M\u1ECF Qu\u1EB7ng S\u1EAFt"
+    prefab: {fileID: 3724709947321608763, guid: 6e5b482d77bde394ba7c07bf5eab764e, type: 3}
+    targetCount: 55
+    minNormalizedRadius: 0.22
+    maxNormalizedRadius: 0.85
+    minCellSpacing: 3
+    biomePreference: 0
+  - label: "M\u1ECF Qu\u1EB7ng B\u1EA1c"
+    prefab: {fileID: 1417669885029933701, guid: 5c7d6176fd9464a4eb7c8e474ba3ad36, type: 3}
+    targetCount: 36
+    minNormalizedRadius: 0.4
+    maxNormalizedRadius: 0.88
+    minCellSpacing: 4
+    biomePreference: 2
+  - label: "M\u1ECF Qu\u1EB7ng V\xE0ng"
+    prefab: {fileID: 8906441928010448172, guid: f93e46a9adee3f442b2db5d991cfe80c, type: 3}
+    targetCount: 24
+    minNormalizedRadius: 0.56
+    maxNormalizedRadius: 0.9
+    minCellSpacing: 5
+    biomePreference: 2
+  - label: "M\u1ECF Kim C\u01B0\u01A1ng"
+    prefab: {fileID: 7383752794399527619, guid: 24e188830fc914c4fb616331fe139fec, type: 3}
+    targetCount: 16
+    minNormalizedRadius: 0.66
+    maxNormalizedRadius: 0.92
+    minCellSpacing: 6
+    biomePreference: 2
+  - label: "\u0110\xE1 Ma Ph\xE1p Xanh"
+    prefab: {fileID: 6720557149584877730, guid: 2e48637419cf15d4e9e8d9b7a1dea815, type: 3}
+    targetCount: 8
+    minNormalizedRadius: 0.68
+    maxNormalizedRadius: 0.92
+    minCellSpacing: 8
+    biomePreference: 2
+  - label: "\u0110\xE1 Ma Ph\xE1p \u0110\u1ECF"
+    prefab: {fileID: 9064600919531214383, guid: 5ab3d4e5117625448b57d05ab44a3797, type: 3}
+    targetCount: 8
+    minNormalizedRadius: 0.68
+    maxNormalizedRadius: 0.92
+    minCellSpacing: 8
+    biomePreference: 2
+  - label: "\u0110\xE1 Ma Ph\xE1p V\xE0ng"
+    prefab: {fileID: 3319476947929081898, guid: 98a0fb097801de344b7c6174f9dfc734, type: 3}
+    targetCount: 8
+    minNormalizedRadius: 0.68
+    maxNormalizedRadius: 0.92
+    minCellSpacing: 8
+    biomePreference: 2
+  animalRules:
+  - label: "G\xE0 r\u1EEBng (Hi\u1EC1n l\xE0nh)"
+    prefab: {fileID: 6360444254182587226, guid: b7ae1b49c5a28444d872ced555866736, type: 3}
+    targetCount: 14
+    minNormalizedRadius: 0.1
+    maxNormalizedRadius: 0.5
+  - label: "Th\u1ECF tr\u1EAFng (Hi\u1EC1n l\xE0nh)"
+    prefab: {fileID: 7587858829431179911, guid: 54901ecd03c442641b9b49746bfc15d9, type: 3}
+    targetCount: 14
+    minNormalizedRadius: 0.1
+    maxNormalizedRadius: 0.55
+  - label: "H\u01B0\u01A1u (Trung l\u1EADp)"
+    prefab: {fileID: 7242936036746077444, guid: aac466ae9590d9a40919cd92f75baa8a, type: 3}
+    targetCount: 12
+    minNormalizedRadius: 0.26
+    maxNormalizedRadius: 0.72
+  - label: "L\u1EE3n r\u1EEBng (Trung l\u1EADp)"
+    prefab: {fileID: 516170147059740115, guid: 7d194d187fa3e1542b95308b729bab3a, type: 3}
+    targetCount: 12
+    minNormalizedRadius: 0.3
+    maxNormalizedRadius: 0.76
+  - label: "S\xF3i hoang (Hung d\u1EEF)"
+    prefab: {fileID: 5776833340757059385, guid: d31acad719a4ba24bab50dc25b117826, type: 3}
+    targetCount: 10
+    minNormalizedRadius: 0.54
+    maxNormalizedRadius: 0.9
+  - label: "G\u1EA5u n\xE2u (Hung d\u1EEF)"
+    prefab: {fileID: 8871143964555672298, guid: f0eb7b32ead42974f8f2bbfae6122f91, type: 3}
+    targetCount: 8
+    minNormalizedRadius: 0.62
+    maxNormalizedRadius: 0.92
