@@ -39,12 +39,33 @@ MonoBehaviour:
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
   heatRadius: 2
+  isPermanentLight: 1
+  campfireMaxBurnDays: 0
+  campfireFuelItem: {fileID: 0}
+  campfireFuelCost: 1
+  campfireRawFoodItem: {fileID: 0}
+  campfireCookedFoodItem: {fileID: 0}
+  campfireCookDropScatter: 0.35
   hygieneRestoreAmount: 150
   utilityCooldownSeconds: 3
+  toiletUseDurationSeconds: 1
+  toiletRewardItem: {fileID: 0}
+  toiletRewardAmount: 1
   purifierInputItem: {fileID: 0}
   purifierOutputItem: {fileID: 0}
   purifierMaxQueue: 5
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
-  toiletUseDurationSeconds: 1
+  purifierBottleEmptyItem: {fileID: 0}
+  purifierBottleDirtyItem: {fileID: 0}
+  purifierBottleCleanItem: {fileID: 0}
+  purifierBucketEmptyItem: {fileID: 0}
+  purifierBucketDirtyItem: {fileID: 0}
+  purifierBucketCleanItem: {fileID: 0}
+  purifierBatchSize: 10
+  purifierUnitsPerSecond: 2
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
   returnItemOnDismantle: {fileID: 11400000, guid: 1fdeb850ea8c8604da5ebe96a174d009, type: 2}

@@ -1,37 +1,52 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Công trình Lửa trại & Đuốc: phát ánh sáng, vùng sưởi ấm chống lạnh và xua sương mù ban đêm.
-    /// Đọc 100% bán kính từ BuildingDataSO.heatRadius (Zero-Hardcode).
+    /// Công trình Lửa trại & Đuốc (FS-17, FS-18, FS-20):
+    /// - Đuốc (isPermanentLight = true): cháy vĩnh viễn, không cần nhiên liệu, không nướng thịt.
+    /// - Lửa trại: cháy tối đa 7 ngày (đọc từ BuildingDataSO), hết giờ tự tắt; nạp 1 Gỗ đầy lại 7 ngày kể cả khi đã tắt;
+    ///   đứng cạnh lửa đang cháy chuột phải khi cầm Thịt sống sẽ nướng chín tức thì (0s) và rơi Thịt chín tự hút (~0.5s).
+    /// - Cơn mưa KHÔNG làm tắt Lửa trại hay Đuốc.
     /// </summary>
     public class CampfireBuilding : BaseBuilding
     {
+        private const float SecondsPerGameDay = 86400f; // 24 giờ * 3600 giây game
+
         private static readonly HashSet<CampfireBuilding> _activeLitSources = new HashSet<CampfireBuilding>();
         public static IReadOnlyCollection<CampfireBuilding> ActiveLitSources => _activeLitSources;
 
-        [Header("Thành phần hình ảnh & ánh sáng Lửa trại")]
+        [Header("Thành phần hình ảnh, ánh sáng & ItemDrop (Auto-pickup)")]
         [SerializeField] private Light2D _fireLight;
         [SerializeField] private SpriteRenderer _visualRenderer;
+        [SerializeField] private GameObject _itemDropPrefab;
         [SerializeField] private bool _startLit = true;
 
         [Header("Màu trạng thái bật / tắt lửa")]
         [SerializeField] private Color _litColor = Color.white;
         [SerializeField] private Color _unlitColor = new Color(0.45f, 0.45f, 0.45f, 1f);
 
+        [Header("Trạng thái cháy Runtime (Chỉ đọc)")]
+        [SerializeField] private bool _isLit;
+        [SerializeField] private float _remainingBurnDays;
+
         private PlayerSurvivalController _playerSurvival;
-        private bool _isLit;
         private bool _playerInWarmZone;
+        private bool _stateInitialized;
         private float _baseLightIntensity = 1.2f;
 
         public bool IsLit => _isLit;
-        public float HeatRadius => _data != null ? Mathf.Max(0.5f, _data.heatRadius) : 3.5f;
+        public bool IsPermanentLight => _data != null && _data.isPermanentLight;
+        public float MaxBurnDays => _data != null ? Mathf.Max(0f, _data.campfireMaxBurnDays) : 7f;
+        public float RemainingBurnDays => IsPermanentLight ? 0f : _remainingBurnDays;
+        public float HeatRadius => _data != null ? Mathf.Max(0.5f, _data.heatRadius) : 5f;
 
         public override void Initialize(
             BuildingDataSO data,
@@ -42,7 +57,19 @@ namespace SurvivalGame.Gameplay.Buildings
         {
             base.Initialize(data, cellPos, gridSystem, worldConfig, hpRatio);
             CacheLightBaseline();
-            SetLit(_startLit);
+
+            if (IsPermanentLight)
+            {
+                _remainingBurnDays = 0f;
+                SetLit(true);
+            }
+            else
+            {
+                _remainingBurnDays = _startLit ? MaxBurnDays : 0f;
+                SetLit(_startLit && _remainingBurnDays > 0f);
+            }
+
+            _stateInitialized = true;
         }
 
         protected override void Start()
@@ -50,12 +77,29 @@ namespace SurvivalGame.Gameplay.Buildings
             base.Start();
             _playerSurvival = FindFirstObjectByType<PlayerSurvivalController>();
             CacheLightBaseline();
-            SetLit(_startLit);
+
+            // Chỉ khởi tạo mặc định nếu chưa qua Initialize hoặc RestoreCampfireState (tránh ghi đè lúc Load JSON)
+            if (!_stateInitialized)
+            {
+                if (IsPermanentLight)
+                {
+                    _remainingBurnDays = 0f;
+                    SetLit(true);
+                }
+                else
+                {
+                    _remainingBurnDays = _startLit ? MaxBurnDays : 0f;
+                    SetLit(_startLit && _remainingBurnDays > 0f);
+                }
+
+                _stateInitialized = true;
+            }
         }
 
         protected override void Update()
         {
             base.Update();
+            UpdateBurnTimer();
             UpdateHeatZone();
             UpdateLightFlicker();
         }
@@ -72,23 +116,89 @@ namespace SurvivalGame.Gameplay.Buildings
             ReleaseHeatFromPlayer();
         }
 
+        /// <summary>
+        /// Khôi phục trạng thái Lửa trại từ Save JSON (tương thích cả file save cũ chưa có campfireRemainingDays).
+        /// </summary>
+        public void RestoreCampfireState(bool lit, float savedRemainingDays)
+        {
+            CacheLightBaseline();
+
+            if (IsPermanentLight)
+            {
+                _remainingBurnDays = 0f;
+                SetLit(true);
+            }
+            else
+            {
+                float days = savedRemainingDays < 0f
+                    ? (lit ? MaxBurnDays : 0f)
+                    : Mathf.Clamp(savedRemainingDays, 0f, MaxBurnDays);
+
+                _remainingBurnDays = days;
+                SetLit(lit && _remainingBurnDays > 0f);
+            }
+
+            _stateInitialized = true;
+        }
+
         public override string GetPromptText()
         {
             string display = _data != null ? _data.displayName : "Lửa trại";
-            return _isLit
-                ? $"Chuột phải: Tắt {display}"
-                : $"Chuột phải: Đốt lại {display}";
+
+            if (IsPermanentLight)
+                return $"{display} (Cháy vĩnh viễn — Bán kính {HeatRadius:F0}m)";
+
+            string fuelName = (_data != null && _data.campfireFuelItem != null) ? _data.campfireFuelItem.displayName : "Gỗ";
+            int fuelCost = _data != null ? Mathf.Max(1, _data.campfireFuelCost) : 1;
+
+            if (!_isLit)
+                return $"Chuột phải: Nạp {fuelCost} {fuelName} mồi lại {display} ({MaxBurnDays:F0} ngày)";
+
+            string rawName = (_data != null && _data.campfireRawFoodItem != null) ? _data.campfireRawFoodItem.displayName : "Thịt sống";
+            return $"{display} ({_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày) | Chuột phải: Nướng {rawName} / Nạp {fuelCost} {fuelName}";
         }
 
         public override void Interact(GameObject interactor)
         {
-            SetLit(!_isLit);
-            Debug.Log($"[Campfire] {(_isLit ? "Đã đốt lửa sưởi ấm" : "Đã tắt lửa")} (Bán kính ấm: {HeatRadius:F1}m)");
+            if (IsPermanentLight)
+            {
+                Debug.Log($"[Torch] {(_data != null ? _data.displayName : "Đuốc")} cháy vĩnh viễn (Bán kính sáng/sưởi: {HeatRadius:F1}m).");
+                return;
+            }
+
+            if (interactor == null || _data == null) return;
+
+            if (!interactor.TryGetComponent(out PlayerInventoryController inv))
+                inv = interactor.GetComponentInParent<PlayerInventoryController>();
+
+            if (inv == null || inv.Model == null) return;
+
+            InventoryModel model = inv.Model;
+            InventorySlot heldSlot = model.SelectedSlot;
+            bool holdingRawFood = heldSlot != null && !heldSlot.IsEmpty
+                                  && _data.campfireRawFoodItem != null
+                                  && heldSlot.item == _data.campfireRawFoodItem;
+
+            // 1. Ưu tiên nướng tức thì (0s) khi lửa đang cháy & nhân vật cầm Thịt sống trên Hotbar (FS-20 / AC-042)
+            if (holdingRawFood)
+            {
+                if (!_isLit)
+                {
+                    Debug.Log("[Campfire] Lửa trại đang tắt, không thể nướng thịt! Hãy nạp 1 Gỗ để mồi lửa trước.");
+                    return;
+                }
+
+                TryInstantCookHeldRawFood(model, interactor.transform);
+                return;
+            }
+
+            // 2. Nạp 1 Gỗ để mồi lại lửa đang tắt HOẶC làm đầy lại trần 7 ngày cháy (FS-18 / AC-037, AC-038, AC-076)
+            TryRefuelCampfire(model);
         }
 
         public void SetLit(bool lit)
         {
-            _isLit = lit;
+            _isLit = IsPermanentLight || lit;
 
             if (_isLit && isActiveAndEnabled)
                 _activeLitSources.Add(this);
@@ -107,6 +217,105 @@ namespace SurvivalGame.Gameplay.Buildings
 
             if (!_isLit)
                 ReleaseHeatFromPlayer();
+        }
+
+        private void TryInstantCookHeldRawFood(InventoryModel invModel, Transform collector)
+        {
+            ItemDataSO cookedItem = _data.campfireCookedFoodItem;
+            if (cookedItem == null)
+            {
+                Debug.LogWarning("[Campfire] Building_Campfire chưa gán campfireCookedFoodItem!");
+                return;
+            }
+
+            if (!invModel.ConsumeFromSlot(invModel.SelectedHotbarIndex, 1))
+                return;
+
+            // Rơi xuống đất dạng ItemDropPickup -> tự hút vào túi trong ~0.35s-0.5s (túi đầy giữ nguyên trên đất)
+            SpawnCookedMeatDrop(cookedItem, collector, invModel);
+
+            AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.85f);
+            VfxEvents.Raise(VfxType.ResourceHit, transform.position, 0.7f);
+            Debug.Log($"[Campfire] Nướng chín tức thì (0s): 1 {_data.campfireRawFoodItem.displayName} -> 1 {cookedItem.displayName}!");
+        }
+
+        private void SpawnCookedMeatDrop(ItemDataSO cookedItem, Transform collector, InventoryModel fallbackInv)
+        {
+            if (_itemDropPrefab != null)
+            {
+                float scatter = _data != null ? _data.campfireCookDropScatter : 0.35f;
+                Vector3 dropPos = transform.position + (Vector3)(Random.insideUnitCircle * scatter);
+                dropPos.z = 0f;
+
+                GameObject dropObj = ObjectPoolManager.Instance != null
+                    ? ObjectPoolManager.Instance.Spawn(ItemDropPickup.PoolKey, _itemDropPrefab, dropPos, Quaternion.identity)
+                    : Instantiate(_itemDropPrefab, dropPos, Quaternion.identity);
+
+                if (dropObj != null && dropObj.TryGetComponent(out ItemDropPickup pickup))
+                {
+                    pickup.Initialize(cookedItem, 1, collector);
+                    return;
+                }
+            }
+
+            // Dự phòng nếu Prefab Campfire chưa gán _itemDropPrefab
+            fallbackInv?.AddItem(cookedItem, 1);
+        }
+
+        private void TryRefuelCampfire(InventoryModel invModel)
+        {
+            ItemDataSO fuelItem = _data.campfireFuelItem;
+            int fuelCost = Mathf.Max(1, _data.campfireFuelCost);
+
+            if (fuelItem == null)
+            {
+                Debug.LogWarning("[Campfire] Building_Campfire chưa gán campfireFuelItem!");
+                return;
+            }
+
+            // Đang cháy đầy trần 7 ngày -> nhắc cách nướng thịt, tránh lãng phí Gỗ
+            if (_isLit && _remainingBurnDays >= MaxBurnDays - 0.001f)
+            {
+                string rawName = _data.campfireRawFoodItem != null ? _data.campfireRawFoodItem.displayName : "Thịt sống";
+                Debug.Log($"[Campfire] Lửa trại đang đầy ({_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày). Cầm {rawName} rồi chuột phải để nướng chín tức thì!");
+                return;
+            }
+
+            // Ưu tiên trừ trên ô Hotbar nếu đang cầm Gỗ, ngược lại trừ trong túi
+            bool consumed = false;
+            InventorySlot held = invModel.SelectedSlot;
+            if (held != null && !held.IsEmpty && held.item == fuelItem && held.quantity >= fuelCost)
+                consumed = invModel.ConsumeFromSlot(invModel.SelectedHotbarIndex, fuelCost);
+            else
+                consumed = invModel.RemoveItem(fuelItem, fuelCost);
+
+            if (!consumed)
+            {
+                Debug.Log($"[Campfire] Cần {fuelCost} {fuelItem.displayName} để nạp/mồi lại lửa trại (Hiện còn: {_remainingBurnDays:F2}/{MaxBurnDays:F0} ngày).");
+                return;
+            }
+
+            // Nạp 1 Gỗ làm đầy lại đúng trần MaxBurnDays (7 ngày, clamp phần dư theo AC-038)
+            _remainingBurnDays = MaxBurnDays;
+            SetLit(true);
+
+            AudioEvents.RaiseSfx(SfxType.BuildPlace, 0.85f);
+            Debug.Log($"[Campfire] Đã nạp {fuelCost} {fuelItem.displayName} -> Lửa trại cháy đầy {_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày!");
+        }
+
+        private void UpdateBurnTimer()
+        {
+            if (!_isLit || IsPermanentLight) return;
+
+            float timeScale = _worldConfig != null ? _worldConfig.timeScale : 120f;
+            float elapsedGameDays = (Time.deltaTime * timeScale) / SecondsPerGameDay;
+            _remainingBurnDays = Mathf.Max(0f, _remainingBurnDays - elapsedGameDays);
+
+            if (_remainingBurnDays <= 0f)
+            {
+                SetLit(false);
+                Debug.Log("[Campfire] Lửa trại đã cháy hết chu kỳ 7 ngày và tự tắt! Chuột phải để nạp 1 Gỗ mồi cháy lại.");
+            }
         }
 
         private void CacheLightBaseline()
@@ -159,5 +368,25 @@ namespace SurvivalGame.Gameplay.Buildings
             Gizmos.color = new Color(1f, 0.55f, 0.1f, 0.6f);
             Gizmos.DrawWireSphere(transform.position, HeatRadius);
         }
+
+#if UNITY_EDITOR
+        [ContextMenu("Test 12.4a: Tua còn 0.005 ngày cháy (~3.6s thực)")]
+        private void DebugAlmostExtinguish()
+        {
+            if (IsPermanentLight) return;
+            _remainingBurnDays = 0.005f;
+            SetLit(true);
+            Debug.Log("[Campfire Test] Đã tua còn 0.005 ngày cháy (~3.6s thực sẽ tự tắt).");
+        }
+
+        [ContextMenu("Test 12.4a: Tua còn 3.5 ngày cháy (Test nạp 1 Gỗ Clamp trần 7 ngày)")]
+        private void DebugSetHalfFuel()
+        {
+            if (IsPermanentLight) return;
+            _remainingBurnDays = MaxBurnDays * 0.5f;
+            SetLit(true);
+            Debug.Log($"[Campfire Test] Đã đặt còn {_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày cháy.");
+        }
+#endif
     }
 }

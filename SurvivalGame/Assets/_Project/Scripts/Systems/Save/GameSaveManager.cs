@@ -19,7 +19,7 @@ namespace SurvivalGame.Systems.Save
     /// Điều phối Save / Load JSON trong Scene 02_Gameplay:
     /// - Auto-save kèm bản backup mỗi mốc 05:00 (GameEvents.OnDawnReached).
     /// - Lưu tay từ Menu Pause & tự lưu khi còn sống thoát ứng dụng.
-    /// - Khôi phục toàn bộ Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet và Công trình (kể cả Sapling).
+    /// - Khôi phục toàn bộ Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet và Công trình (gồm Campfire 7 ngày, Purifier D-19 & Sapling).
     /// </summary>
     [DefaultExecutionOrder(50)]
     public class GameSaveManager : MonoBehaviour
@@ -227,6 +227,7 @@ namespace SurvivalGame.Systems.Save
                 if (b is CampfireBuilding campfire)
                 {
                     bd.isCampfireLit = campfire.IsLit;
+                    bd.campfireRemainingDays = campfire.RemainingBurnDays;
                 }
                 else if (b is WaterPurifierBuilding purifier && purifier.Model != null)
                 {
@@ -302,8 +303,7 @@ namespace SurvivalGame.Systems.Save
             {
                 Vector3 pos = new Vector3(m.playerX, m.playerY, 0f);
                 _playerSurvival.transform.position = pos;
-                Rigidbody2D rb = _playerSurvival.GetComponent<Rigidbody2D>();
-                if (rb != null)
+                if (_playerSurvival.TryGetComponent(out Rigidbody2D rb))
                 {
                     rb.position = new Vector2(m.playerX, m.playerY);
                     rb.linearVelocity = Vector2.zero;
@@ -353,7 +353,7 @@ namespace SurvivalGame.Systems.Save
 
                 if (spawned is CampfireBuilding campfire)
                 {
-                    campfire.SetLit(bd.isCampfireLit);
+                    campfire.RestoreCampfireState(bd.isCampfireLit, bd.campfireRemainingDays);
                 }
                 else if (spawned is WaterPurifierBuilding purifier && purifier.Model != null)
                 {

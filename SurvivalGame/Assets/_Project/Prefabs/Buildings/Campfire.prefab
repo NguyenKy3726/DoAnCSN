@@ -241,6 +241,9 @@ MonoBehaviour:
   _maxHp: 0
   _fireLight: {fileID: 7289373772247536616}
   _visualRenderer: {fileID: 5503511193013684870}
+  _itemDropPrefab: {fileID: 7834258231409627523, guid: 5893510ad8493e74285c1e1dc01fca5a, type: 3}
   _startLit: 1
   _litColor: {r: 1, g: 1, b: 1, a: 1}
   _unlitColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
+  _isLit: 0
+  _remainingBurnDays: 0

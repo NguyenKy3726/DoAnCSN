@@ -88,7 +88,22 @@ namespace SurvivalGame.Gameplay.Survival
             if (item == null || item.category != ItemCategory.Consumable || Model == null || Model.IsDead)
                 return false;
 
-            if (item.hpRestore > 0f) Model.Heal(item.hpRestore);
+            float percentHeal = item.hpRestoreMaxHpPercent > 0f ? Model.MaxHP * item.hpRestoreMaxHpPercent : 0f;
+            float totalHeal = Mathf.Max(0f, item.hpRestore) + percentHeal;
+
+            bool isPureHealItem = totalHeal > 0f
+                && Mathf.Abs(item.hungerRestore) < 0.001f
+                && Mathf.Abs(item.thirstRestore) < 0.001f
+                && !item.causesRawFoodPenalty;
+
+            // Tránh tiêu hao lãng phí Băng gạc khi HP đã đầy 100%
+            if (isPureHealItem && Model.CurrentHP >= Model.MaxHP - 0.001f)
+            {
+                Debug.Log($"[Survival] Máu đã đầy ({Model.CurrentHP:F0}/{Model.MaxHP:F0}), không cần dùng {item.displayName}.");
+                return false;
+            }
+
+            if (totalHeal > 0f) Model.Heal(totalHeal);
             if (Mathf.Abs(item.hungerRestore) > 0.001f) Model.ModifyHunger(item.hungerRestore);
             if (Mathf.Abs(item.thirstRestore) > 0.001f) Model.ModifyThirst(item.thirstRestore);
             if (Mathf.Abs(item.hygieneChange) > 0.001f) Model.ModifyHygiene(item.hygieneChange);
@@ -110,7 +125,8 @@ namespace SurvivalGame.Gameplay.Survival
             else
             {
                 AudioEvents.RaiseSfx(SfxType.UiClick, 0.9f);
-                Debug.Log($"[Survival] Dùng {item.displayName} an toàn -> HP:{Model.CurrentHP:F0}/{Model.MaxHP:F0} Đói:{Model.CurrentHunger:F0} Khát:{Model.CurrentThirst:F0}");
+                string healInfo = totalHeal > 0f ? $" (+{totalHeal:F1} HP)" : string.Empty;
+                Debug.Log($"[Survival] Dùng {item.displayName}{healInfo} -> HP:{Model.CurrentHP:F1}/{Model.MaxHP:F0} Đói:{Model.CurrentHunger:F0} Khát:{Model.CurrentThirst:F0}");
             }
 
             SyncDebugFields();
@@ -179,20 +195,19 @@ namespace SurvivalGame.Gameplay.Survival
             _debugHygiene = Model.CurrentHygiene;
         }
 
-        [ContextMenu("Test: Nhận 20 Sát thương")]
+        [ContextMenu("Test: Nhận 40 Sát thương")]
         private void TestTakeDamage()
         {
-            TakeDamage(new DamageInfo(20f, ToolType.Unarmed, null, false));
-            Debug.Log($"[Survival] HP còn lại: {CurrentHP}/{MaxHP}");
+            TakeDamage(new DamageInfo(40f, ToolType.Unarmed, null, false));
+            Debug.Log($"[Survival] HP còn lại: {CurrentHP:F1}/{MaxHP:F0}");
         }
 
-        [ContextMenu("Test: Ăn thịt (+30 Đói, +15 HP)")]
-        private void TestEatFood()
+        [ContextMenu("Test: Tăng +30 Nhu cầu Vệ sinh")]
+        private void TestAddHygiene()
         {
-            Model?.ModifyHunger(30f);
-            Model?.Heal(15f);
+            Model?.ModifyHygiene(30f);
             SyncDebugFields();
-            Debug.Log($"[Survival] Đói: {_debugHunger:F1} | HP: {_debugHP:F1}/{_debugMaxHP:F1}");
+            Debug.Log($"[Survival] Nhu cầu Vệ sinh: {_debugHygiene:F1}/150");
         }
     }
 }

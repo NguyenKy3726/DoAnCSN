@@ -17,10 +17,15 @@ MonoBehaviour:
   category: 1
   icon: {fileID: 21300000, guid: c148ca6913190c44fb44d4c87d3821fb, type: 3}
   maxStack: 99
-  description: 
-  hpRestore: 7.5
+  description: "B\u0103ng g\u1EA1c y t\u1EBF. H\u1ED3i ngay +5% M\xE1u t\u1ED1i \u0111a
+    (t\u1EF1 t\u0103ng theo \xC1o gi\xE1p \u0111ang m\u1EB7c)."
+  hpRestore: 0
+  hpRestoreMaxHpPercent: 0.05
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
   buildingToPlace: {fileID: 0}

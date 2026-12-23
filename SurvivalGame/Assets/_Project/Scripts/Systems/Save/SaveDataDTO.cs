@@ -68,6 +68,7 @@ namespace SurvivalGame.Systems.Save
 
         // Trạng thái riêng cho Campfire, WaterPurifier & Sapling
         public bool isCampfireLit = true;
+        public float campfireRemainingDays = -1f; // < 0: tương thích file save cũ
         public int purifierPendingInput;
         public int purifierCompletedOutput;
         public float purifierTimer;

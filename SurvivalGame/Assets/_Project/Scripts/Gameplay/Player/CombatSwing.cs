@@ -6,13 +6,20 @@ using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Gameplay.Resources;
 using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.Gameplay.Player
 {
     /// <summary>
-    /// Xử lý thao tác Chuột trái đơn mục tiêu (Đánh, Chặt/Đào, Sửa bằng Cờ lê, Tháo dỡ bằng Búa).
-    /// Chống tự động vung tay gõ nhầm sau khi đặt công trình hoặc đang kéo-thả vật phẩm UI.
+    /// Xử lý thao tác Chuột trái đơn mục tiêu theo đúng luật FS-11, FS-22, D-12 & D-14:
+    /// - Công trình bản thân:
+    ///   + Kiếm (Sword): trừ 20 HP thực & -1 độ bền (HP về 0 vỡ vĩnh viễn, không tháo dỡ).
+    ///   + Cờ lê (Wrench): sửa +15% MaxHP & -1 độ bền.
+    ///   + Búa (Hammer): tháo nhanh cố định số nhát & -1 độ bền.
+    ///   + Tay không / Rìu / Cuốc / Khoan: tích 40 điểm tháo/nhát, 0 trừ HP & 0 hao độ bền.
+    /// - Mỏ tài nguyên: truyền đủ lực để ResourceNode đối chiếu đúng/sai preferredTool; công cụ vẫn -1 độ bền.
+    /// - Quái (Zombie) & Động vật: chỉ Kiếm cộng powerOrDefense; công cụ sai chức năng gây STR gốc (20) & vẫn -1 độ bền.
     /// </summary>
     public class CombatSwing : MonoBehaviour
     {
@@ -169,36 +176,64 @@ namespace SurvivalGame.Gameplay.Player
 
             GameObject targetObj = _targetSelector.CurrentTargetObject;
             ToolType toolType = _equippedTool != null ? _equippedTool.toolType : ToolType.Unarmed;
+            Vector2 hitPoint = _targetSelector.CurrentTargetCollider != null
+                ? (Vector2)_targetSelector.CurrentTargetCollider.bounds.center
+                : (Vector2)targetObj.transform.position;
 
-            // 1. Công trình đồng minh -> Sửa chữa (Cờ lê) hoặc Tháo dỡ (Búa / Tay thường)
-            if (targetObj.GetComponentInParent<BaseBuilding>() != null)
+            // 1. Công trình đồng minh -> Kiếm chém trừ HP thực / Cờ lê sửa / Búa & Dụng cụ khác tháo dỡ
+            BaseBuilding building = targetObj.GetComponentInParent<BaseBuilding>();
+            if (building != null)
             {
-                HandleBuildingToolAction(toolType);
+                HandleBuildingToolAction(building, toolType, hitPoint);
                 return;
             }
 
-            // 2. Zombie, Tài nguyên hoặc Thú -> Gây sát thương đơn mục tiêu
+            // 2. Mỏ tài nguyên, Zombie hoặc Động vật -> Gây sát thương đơn mục tiêu chuẩn D-12
             IDamageable target = _targetSelector.CurrentDamageable;
-            if (target != null && target.CurrentHP > 0f)
+            if (target == null || target.CurrentHP <= 0f)
+                return;
+
+            float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
+            float toolBonus = _equippedTool != null ? _equippedTool.powerOrDefense : 0f;
+
+            bool isResourceNode = targetObj.TryGetComponent(out ResourceNode _)
+                               || targetObj.GetComponentInParent<ResourceNode>() != null;
+
+            // - Mỏ tài nguyên: ResourceNode.TakeDamage tự so khớp preferredTool (sai công cụ tự hạ về baseStr = 20).
+            // - Quái (Zombie) & Động vật: CHỈ Kiếm (ToolType.Sword) cộng toolBonus; sai chức năng chỉ gây baseStr = 20!
+            float finalDamage = (isResourceNode || toolType == ToolType.Sword)
+                ? (baseStr + toolBonus)
+                : baseStr;
+
+            var info = new DamageInfo(finalDamage, toolType, gameObject, true, hitPoint);
+            target.TakeDamage(info);
+
+            // Mọi công cụ cầm trên tay đánh trúng tài nguyên/quái/thú (kể cả sai chức năng) đều trừ 1 độ bền
+            if (_equippedTool != null && _playerInventory != null && _playerInventory.Model != null)
             {
-                float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
-                float toolBonus = _equippedTool != null ? _equippedTool.powerOrDefense : 0f;
-                Vector2 hitPoint = _targetSelector.CurrentTargetCollider != null
-                    ? (Vector2)_targetSelector.CurrentTargetCollider.bounds.center
-                    : (Vector2)targetObj.transform.position;
-
-                var info = new DamageInfo(baseStr + toolBonus, toolType, gameObject, true, hitPoint);
-                target.TakeDamage(info);
-
-                if (_equippedTool != null && _playerInventory != null && _playerInventory.Model != null)
-                {
-                    _playerInventory.Model.DamageSelectedTool(1);
-                }
+                _playerInventory.Model.DamageSelectedTool(1);
             }
         }
 
-        private void HandleBuildingToolAction(ToolType toolType)
+        private void HandleBuildingToolAction(BaseBuilding building, ToolType toolType, Vector2 hitPoint)
         {
+            // A. Kiếm chém công trình bản thân: gây 20 DMG thực & -1 độ bền, HP về 0 vỡ vĩnh viễn (KHÔNG tháo dỡ — D-14)
+            if (toolType == ToolType.Sword)
+            {
+                if (building.HasHealth && building.CurrentHP > 0f)
+                {
+                    float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
+                    var dmgInfo = new DamageInfo(baseStr, toolType, gameObject, true, hitPoint);
+                    building.TakeDamage(dmgInfo);
+                    AudioEvents.RaiseSfx(SfxType.ResourceHit, 0.85f);
+
+                    if (_playerInventory != null && _playerInventory.Model != null)
+                        _playerInventory.Model.DamageSelectedTool(1);
+                }
+                return;
+            }
+
+            // B. Cờ lê: sửa +15% MaxHP & -1 độ bền
             if (toolType == ToolType.Wrench)
             {
                 IRepairable repairable = _targetSelector.CurrentRepairable;
@@ -206,18 +241,22 @@ namespace SurvivalGame.Gameplay.Player
                 {
                     float repairPercent = _worldConfig != null ? _worldConfig.wrenchRepairPercent : 0.15f;
                     repairable.RepairByPercent(repairPercent);
-                    _playerInventory?.Model?.DamageSelectedTool(1);
+
+                    if (_playerInventory != null && _playerInventory.Model != null)
+                        _playerInventory.Model.DamageSelectedTool(1);
                 }
                 return;
             }
 
+            // C. Tháo dỡ công trình: Búa (-1 độ bền) hoặc Tay/Rìu/Cuốc/Khoan (0 độ bền, 0 sát thương HP)
             IDismantlable dismantlable = _targetSelector.CurrentDismantlable;
             if (dismantlable == null) return;
 
             if (toolType == ToolType.Hammer)
             {
                 dismantlable.ApplyDismantleHit(1f, isHammer: true);
-                _playerInventory?.Model?.DamageSelectedTool(1);
+                if (_playerInventory != null && _playerInventory.Model != null)
+                    _playerInventory.Model.DamageSelectedTool(1);
             }
             else
             {

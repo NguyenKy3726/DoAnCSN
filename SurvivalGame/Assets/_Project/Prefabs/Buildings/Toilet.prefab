@@ -154,3 +154,4 @@ MonoBehaviour:
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0
   _maxHp: 0
+  _itemDropPrefab: {fileID: 7834258231409627523, guid: 5893510ad8493e74285c1e1dc01fca5a, type: 3}
