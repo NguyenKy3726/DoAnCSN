@@ -26,5 +26,6 @@ MonoBehaviour:
   minSpawnRadius: 10
   maxSpawnRadius: 16
   maxSpawnPositionAttempts: 15
-  dawnCleanupMode: 0
+  spawnClearanceRadius: 0.65
+  dawnCleanupMode: 2
   sunlightBurnDamagePerSecond: 50

@@ -5,8 +5,8 @@ using SurvivalGame.Gameplay.Inventory;
 namespace SurvivalGame.Gameplay.Enemies
 {
     /// <summary>
-    /// Trạng thái chết của Zombie: rơi vật phẩm (nếu cấu hình trong EntityStatsSO) qua ObjectPoolManager
-    /// và thu hồi chính Zombie về Pool.
+    /// Trạng thái chết của Zombie: rơi vật phẩm (chỉ khi bị hạ trong chiến đấu, KHÔNG rơi khi chết do nắng)
+    /// qua ObjectPoolManager và thu hồi chính Zombie về Pool.
     /// </summary>
     public class ZombieDeadState : IState
     {
@@ -20,7 +20,13 @@ namespace SurvivalGame.Gameplay.Enemies
         public void Enter()
         {
             _zombie.StopMovement();
-            SpawnDropItemIfConfigured();
+
+            // Chết do ánh sáng mặt trời -> không rơi bất kỳ vật phẩm nào
+            if (!_zombie.KilledBySunlight)
+            {
+                SpawnDropItemIfConfigured();
+            }
+
             _zombie.ReturnToPool();
         }
 

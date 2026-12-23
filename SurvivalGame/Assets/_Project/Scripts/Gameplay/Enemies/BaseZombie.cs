@@ -69,6 +69,7 @@ namespace SurvivalGame.Gameplay.Enemies
         public float CurrentHP => _currentHp;
         public float MaxHP => _stats != null ? _stats.maxHP : 0f;
         public bool IsDead => _isDead;
+        public bool KilledBySunlight => _killedBySunlight; // Cho phép ZombieDeadState chặn rơi vật phẩm khi chết nắng
 
         public float EffectiveMoveSpeed => _stats != null ? _stats.moveSpeed * _speedMultiplier : 0f;
         public float EffectiveAttackDamage => _stats != null ? _stats.attackDamage * _powerMultiplier : 0f;
@@ -324,7 +325,20 @@ namespace SurvivalGame.Gameplay.Enemies
         }
 
         /// <summary>
-        /// Gọi riêng cho sát thương cháy nắng bình minh để không tặng SP miễn phí.
+        /// Tiêu diệt Zombie ngay lập tức bởi ánh sáng mặt trời (Bình minh / Ban ngày):
+        /// Không thưởng SP và không rơi bất kỳ vật phẩm nào.
+        /// </summary>
+        public void KillBySunlightImmediately()
+        {
+            if (_isDead) return;
+
+            _killedBySunlight = true;
+            _currentHp = 0f;
+            HandleDeath();
+        }
+
+        /// <summary>
+        /// Gọi riêng cho sát thương cháy nắng dần (nếu WaveConfigSO chọn chế độ BurnBySunlight).
         /// </summary>
         public void TakeSunlightDamage(float amount)
         {
@@ -368,7 +382,7 @@ namespace SurvivalGame.Gameplay.Enemies
 
             VfxEvents.Raise(VfxType.ZombieDeath, transform.position, 1.15f);
 
-            // Chỉ thưởng SP nếu bị hạ gục trong chiến đấu (Player / Tháp / Bẫy / Pet), không thưởng khi cháy nắng
+            // Chỉ thưởng SP nếu bị hạ gục trong chiến đấu (Player / Tháp / Bẫy / Pet), không thưởng khi chết nắng
             if (!_killedBySunlight && _stats != null)
             {
                 GameEvents.RaiseEnemyKilled(Mathf.Max(0, _stats.spReward));
@@ -377,7 +391,9 @@ namespace SurvivalGame.Gameplay.Enemies
             OnZombieDied?.Invoke(this);
             _stateMachine.ChangeState(DeadState);
 
-            Debug.Log($"[BaseZombie] {name} đã bị tiêu diệt -> chuyển ZombieDeadState!");
+            Debug.Log(_killedBySunlight
+                ? $"[BaseZombie] {name} đã chết cháy bởi ánh sáng mặt trời (0 SP, 0 rơi đồ)!"
+                : $"[BaseZombie] {name} đã bị tiêu diệt -> chuyển ZombieDeadState!");
         }
 
         public void ReturnToPool()

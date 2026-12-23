@@ -12,7 +12,7 @@ namespace SurvivalGame.Systems.Wave
     /// <summary>
     /// Điều phối đợt tấn công đêm: lắng nghe GameEvents.OnTimePhaseChanged,
     /// spawn Zombie qua ObjectPoolManager (tránh Hồ nước, Đồi, Biển, vật cản & vùng bo kín BFS)
-    /// và dọn dẹp khi sang Bình minh/Ban ngày.
+    /// và tiêu diệt ngay toàn bộ Zombie còn sống khi sang Bình minh/Ban ngày.
     /// </summary>
     public class NightWaveSpawner : MonoBehaviour
     {
@@ -130,6 +130,13 @@ namespace SurvivalGame.Systems.Wave
         {
             Model.StopWave();
 
+            if (_waveConfig.dawnCleanupMode == DawnCleanupMode.InstantSunlightKill)
+            {
+                KillAllActiveZombiesBySunlight();
+                SyncDebugFields();
+                return;
+            }
+
             if (_activeZombies.Count == 0)
             {
                 _isBurningBySunlight = false;
@@ -149,6 +156,42 @@ namespace SurvivalGame.Systems.Wave
             }
 
             SyncDebugFields();
+        }
+
+        private void KillAllActiveZombiesBySunlight()
+        {
+            int killedCount = 0;
+
+            // 1. Tiêu diệt ngay lập tức toàn bộ Zombie do NightWaveSpawner quản lý
+            for (int i = _activeZombies.Count - 1; i >= 0; i--)
+            {
+                BaseZombie z = _activeZombies[i];
+                if (z == null || z.IsDead || !z.gameObject.activeInHierarchy)
+                {
+                    _activeZombies.RemoveAt(i);
+                    continue;
+                }
+
+                z.KillBySunlightImmediately();
+                killedCount++;
+            }
+
+            // 2. Dọn luôn mọi Zombie lẻ đang sống trên Scene (VD: kéo thả test tay) để đảm bảo 100% không sót
+            BaseZombie[] strayZombies = FindObjectsByType<BaseZombie>(FindObjectsSortMode.None);
+            for (int i = 0; i < strayZombies.Length; i++)
+            {
+                BaseZombie z = strayZombies[i];
+                if (z == null || z.IsDead || !z.gameObject.activeInHierarchy) continue;
+
+                z.KillBySunlightImmediately();
+                killedCount++;
+            }
+
+            _isBurningBySunlight = false;
+            if (killedCount > 0)
+            {
+                Debug.Log($"[WaveSpawner] Trời sáng — Ánh sáng mặt trời đã tiêu diệt ngay lập tức {killedCount} Zombie (0 SP, 0 rơi đồ)!");
+            }
         }
 
         private void TrySpawnOneZombie()

@@ -6,8 +6,9 @@ namespace SurvivalGame.Data
 {
     public enum DawnCleanupMode
     {
-        BurnBySunlight,     // Cháy nắng mất HP mỗi giây khi sang Bình minh
-        DespawnImmediately  // Thu hồi thẳng về Pool khi sang Bình minh
+        BurnBySunlight,      // Cháy nắng mất HP dần mỗi giây khi sang Bình minh
+        DespawnImmediately,  // Thu hồi lặng lẽ về Pool (không VFX chết)
+        InstantSunlightKill  // Chết cháy nắng NGAY LẬP TỨC khi sang Bình minh/Ban ngày (có VFX, 0 SP, 0 rơi đồ)
     }
 
     [Serializable]
@@ -37,10 +38,10 @@ namespace SurvivalGame.Data
         [Min(2f)] public float minSpawnRadius = 10f;
         [Min(3f)] public float maxSpawnRadius = 16f;
         [Min(1)] public int maxSpawnPositionAttempts = 15;
-        [Min(0.1f)] public float spawnClearanceRadius = 0.65f; 
+        [Min(0.1f)] public float spawnClearanceRadius = 0.65f;
 
         [Header("Xử lý khi sang Bình minh / Ban ngày")]
-        public DawnCleanupMode dawnCleanupMode = DawnCleanupMode.BurnBySunlight;
+        public DawnCleanupMode dawnCleanupMode = DawnCleanupMode.InstantSunlightKill;
         [Min(1f)] public float sunlightBurnDamagePerSecond = 50f;
 
         /// <summary>
