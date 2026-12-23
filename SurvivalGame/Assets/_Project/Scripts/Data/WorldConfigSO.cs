@@ -50,7 +50,12 @@ namespace SurvivalGame.Data
         public float mechanicPetRepairPercent = 0.05f;
 
         [Header("Đẩy người chơi khi đặt công trình cứng trúng vị trí đứng")]
-        [Min(0.15f)] public float playerPushClearanceRadius = 0.35f; // Bán kính cơ thể Player để kiểm tra ô đẩy an toàn
-        [Range(1, 4)] public int playerPushSearchRings = 2;          // Số vòng ô lân cận tối đa tìm điểm dịch chuyển phù hợp
+        [Min(0.15f)] public float playerPushClearanceRadius = 0.35f;
+        [Range(1, 4)] public int playerPushSearchRings = 2;
+
+        [Header("Tái tạo Tài nguyên ngẫu nhiên sau mưa (FS-36 - Zero-Hardcode)")]
+        [Min(1f)] public float resourceRespawnMinPlayerDistance = 3.5f; // Không mọc sát ngay mặt Player
+        [Min(5)] public int resourceRespawnMaxAttempts = 50;            // Số lần thử tìm ô hợp lệ mỗi mỏ
+        public bool resourceRespawnRespectBiomeZones = true;            // Tôn trọng vòng sinh thái từ WorldMapPopulationConfigSO
     }
 }
