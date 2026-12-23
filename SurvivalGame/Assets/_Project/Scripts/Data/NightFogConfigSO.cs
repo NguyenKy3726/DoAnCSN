@@ -13,8 +13,10 @@ namespace SurvivalGame.Data
         public Color fogMistAccentColor = new Color(0.24f, 0.31f, 0.41f, 1f);
         [Range(0f, 1f)] public float dawnFogOpacity = 0f;
         [Range(0f, 1f)] public float dayFogOpacity = 0f;
-        [Range(0f, 1f)] public float duskFogOpacity = 0.22f;
-        [Range(0f, 1f)] public float nightFogOpacity = 1f;
+        [Range(0f, 1f)] public float duskFogOpacity = 0.22f;       // Hoàng hôn bậc 1 (17:30 - 18:30)
+        [Range(0f, 1f)] public float duskStage2FogOpacity = 0.42f; // Hoàng hôn bậc 2 (18:30 - 20:00)
+        [Range(0f, 1f)] public float duskStage3FogOpacity = 0.68f; // Hoàng hôn bậc 3 (20:00 - 22:00)
+        [Range(0f, 1f)] public float nightFogOpacity = 1f;         // Ban đêm tối hẳn (22:00 - 05:00)
         [Min(0.1f)] public float transitionSpeed = 1.6f;
 
         [Header("Tầm nhìn quanh Nhân vật (Đơn vị: mét / ô lưới)")]

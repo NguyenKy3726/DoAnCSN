@@ -6,9 +6,7 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng View hiển thị cụm 5 chỉ số sinh tồn giữa cạnh trên (phong cách Ảnh 2 & 4):
-    /// - Bán nguyệt đỏ lớn ở giữa: HP (150 / 150)
-    /// - 4 vòng tròn chữ V đối xứng: Nhiệt độ (Trái ngoài), Đói (Trái trong), Khát (Phải trong), Vệ sinh 0->150 (Phải ngoài).
+    /// Tầng View hiển thị cụm 5 chỉ số sinh tồn giữa cạnh trên + viền sương giá 4 góc màn hình (D-17 / AC-019).
     /// </summary>
     public class SurvivalHudView : MonoBehaviour
     {
@@ -29,6 +27,15 @@ namespace SurvivalGame.UI
         [SerializeField] private StatMeterUI _thirstMeter;
         [SerializeField] private StatMeterUI _hygieneMeter;
 
+        [Header("Hiệu ứng viền sương giá HUD (Lạnh ngoài vùng lửa / Nhiệt thấp)")]
+        [SerializeField] private Image _frostOverlayImage;
+        [SerializeField] private Color _frostNightColor = new Color(0.68f, 0.88f, 1f, 1f);
+        [SerializeField] private Color _frostCriticalColor = new Color(0.46f, 0.78f, 1f, 1f);
+        [Range(0f, 1f)][SerializeField] private float _frostNightAlpha = 0.36f;
+        [Range(0f, 1f)][SerializeField] private float _frostMaxAlpha = 0.78f;
+        [Range(0.05f, 0.5f)][SerializeField] private float _frostLowTempRatio = 0.30f;
+        [Min(0.5f)][SerializeField] private float _frostFadeSpeed = 2.2f;
+
         [Header("Màu viền thường & nhấp nháy cảnh báo")]
         [SerializeField] private Color _normalRingColor = Color.white;
         [SerializeField] private Color _dangerRingColor = new Color(1f, 0.22f, 0.22f, 1f);
@@ -38,9 +45,24 @@ namespace SurvivalGame.UI
         private bool _thirstCritical;
         private bool _hygieneCritical;
 
+        private bool _isNightChilled;
+        private float _currentTempRatio = 1f;
+        private float _currentFrostAlpha;
+
+        private void Awake()
+        {
+            if (_frostOverlayImage != null)
+            {
+                _frostOverlayImage.raycastTarget = false;
+                Color c = _frostNightColor;
+                c.a = 0f;
+                _frostOverlayImage.color = c;
+                _frostOverlayImage.enabled = false;
+            }
+        }
+
         private void Update()
         {
-            // Nhấp nháy viền đỏ ở tốc độ mượt cho các chỉ số đang chạm ngưỡng nguy hiểm
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
             Color blinkColor = Color.Lerp(_normalRingColor, _dangerRingColor, pulse);
 
@@ -48,6 +70,8 @@ namespace SurvivalGame.UI
             ApplyRingBlink(_hungerMeter, _hungerCritical, blinkColor);
             ApplyRingBlink(_thirstMeter, _thirstCritical, blinkColor);
             ApplyRingBlink(_hygieneMeter, _hygieneCritical, blinkColor);
+
+            UpdateFrostOverlay(pulse);
         }
 
         public void SetHealth(float current, float max)
@@ -60,10 +84,16 @@ namespace SurvivalGame.UI
         public void SetTemperature(float current, float max)
         {
             float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            _currentTempRatio = ratio;
             if (_temperatureMeter.fillImage != null) _temperatureMeter.fillImage.fillAmount = ratio;
             _tempCritical = ratio <= 0.15f;
             if (!_tempCritical && _temperatureMeter.warningRing != null)
                 _temperatureMeter.warningRing.color = _normalRingColor;
+        }
+
+        public void SetColdExposure(bool isNightChilled)
+        {
+            _isNightChilled = isNightChilled;
         }
 
         public void SetHunger(float current, float max)
@@ -94,6 +124,39 @@ namespace SurvivalGame.UI
             _hygieneCritical = ratio >= 0.85f;
             if (!_hygieneCritical && _hygieneMeter.warningRing != null)
                 _hygieneMeter.warningRing.color = _normalRingColor;
+        }
+
+        private void UpdateFrostOverlay(float pulse)
+        {
+            if (_frostOverlayImage == null) return;
+
+            float targetAlpha = _isNightChilled ? _frostNightAlpha : 0f;
+
+            if (_currentTempRatio <= _frostLowTempRatio)
+            {
+                float coldSeverity = 1f - (_currentTempRatio / Mathf.Max(0.01f, _frostLowTempRatio));
+                float lowTempAlpha = Mathf.Lerp(_frostNightAlpha, _frostMaxAlpha, coldSeverity);
+                if (_tempCritical)
+                    lowTempAlpha = Mathf.Lerp(lowTempAlpha * 0.82f, _frostMaxAlpha, pulse);
+
+                targetAlpha = Mathf.Max(targetAlpha, lowTempAlpha);
+            }
+
+            _currentFrostAlpha = Mathf.MoveTowards(_currentFrostAlpha, targetAlpha, Time.unscaledDeltaTime * _frostFadeSpeed);
+
+            if (_currentFrostAlpha <= 0.005f)
+            {
+                _frostOverlayImage.enabled = false;
+                return;
+            }
+
+            _frostOverlayImage.enabled = true;
+            Color targetColor = _currentTempRatio <= _frostLowTempRatio
+                ? Color.Lerp(_frostNightColor, _frostCriticalColor, 1f - (_currentTempRatio / Mathf.Max(0.01f, _frostLowTempRatio)))
+                : _frostNightColor;
+
+            targetColor.a = _currentFrostAlpha;
+            _frostOverlayImage.color = targetColor;
         }
 
         private static void ApplyRingBlink(StatMeterUI meter, bool isCritical, Color blinkColor)

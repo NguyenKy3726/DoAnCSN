@@ -11,15 +11,23 @@ namespace SurvivalGame.Gameplay.Player
 {
     /// <summary>
     /// Điều phối thao tác Hotbar & Chuột phải trên thế giới (Strict MVP — không tham chiếu UI):
-    /// - Phím F: ăn/uống nhanh Consumable đang cầm (tự trả vỏ rỗng Chai/Xô).
-    /// - Chuột phải khoảng trống:
-    ///   1) Đang cầm Chai/Xô rỗng ở mép Hồ nước ngọt -> múc nước bẩn (đổi vỏ rỗng -> đầy nước bẩn).
-    ///   2) Đang cầm Consumable (đồ ăn/nước) -> ăn/uống luôn (Cách 1).
-    ///   3) Mọi trường hợp còn lại (tay không, công cụ, tài nguyên...) -> phát sự kiện mở Ba lô.
+    /// - Nhấn hoặc GIỮ phím F: ăn/uống/băng gạc liên tục theo nhịp WorldConfigSO.consumeRepeatInterval.
+    /// - Nhấn hoặc GIỮ Chuột phải:
+    ///   1) Cầm Chai/Xô rỗng ở mép Hồ nước ngọt -> múc nước liên tục theo nhịp WorldConfigSO.waterScoopCooldown.
+    ///   2) Cầm Consumable (đồ ăn/nước uống/băng gạc) -> ăn/uống liên tục theo nhịp WorldConfigSO.consumeRepeatInterval.
+    ///   3) Nhấn (1 lần) vào khoảng trống -> mở Ba lô qua Event Bus.
     /// </summary>
     public class PlayerHotbarActionController : MonoBehaviour
     {
         public const string BackpackStationKey = "Backpack";
+
+        private enum RightHoldAction
+        {
+            None,
+            ScoopWater,
+            ConsumeItem,
+            BlockedUntilRelease
+        }
 
         [Header("Dữ liệu & Tham chiếu Gameplay")]
         [SerializeField] private WorldConfigSO _worldConfig;
@@ -28,10 +36,17 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private PlayerSurvivalController _playerSurvival;
         [SerializeField] private PlayerTargetSelector _targetSelector;
         [SerializeField] private GridSystem _gridSystem;
+        [SerializeField] private LakeWaterManager _lakeWaterManager;
         [SerializeField] private BuildingPlacementController _placementController;
         [SerializeField] private Camera _mainCamera;
 
         private float _nextScoopTime;
+        private float _nextConsumeTime;
+
+        private RightHoldAction _activeRightHold = RightHoldAction.None;
+        private ItemDataSO _heldActionItem;
+        private bool _isHoldingFKey;
+        private bool _rightPressStartedOnUI;
 
         private void Awake()
         {
@@ -40,82 +55,190 @@ namespace SurvivalGame.Gameplay.Player
             if (_playerSurvival == null) _playerSurvival = GetComponent<PlayerSurvivalController>();
             if (_targetSelector == null) _targetSelector = GetComponent<PlayerTargetSelector>();
             if (_gridSystem == null) _gridSystem = FindFirstObjectByType<GridSystem>();
+            if (_lakeWaterManager == null) _lakeWaterManager = FindFirstObjectByType<LakeWaterManager>();
             if (_placementController == null) _placementController = FindFirstObjectByType<BuildingPlacementController>();
             if (_mainCamera == null) _mainCamera = Camera.main;
         }
 
         private void Update()
         {
-            if (Time.timeScale <= 0f) return;
-            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked)) return;
-
             var kb = Keyboard.current;
             var mouse = Mouse.current;
 
-            if (kb != null && kb.fKey.wasPressedThisFrame)
+            if (mouse != null && !mouse.rightButton.isPressed)
             {
-                TryConsumeSelectedHotbarItem();
+                _activeRightHold = RightHoldAction.None;
+                _heldActionItem = null;
+                _rightPressStartedOnUI = false;
+            }
+
+            if (kb != null && !kb.fKey.isPressed)
+            {
+                _isHoldingFKey = false;
+            }
+
+            if (Time.timeScale <= 0f) return;
+
+            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
+            {
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                _isHoldingFKey = false;
                 return;
             }
 
-            if (mouse == null || !mouse.rightButton.wasPressedThisFrame) return;
+            // 1. Nhấn hoặc GIỮ phím F để ăn/uống/dùng vật phẩm tiêu hao liên tục
+            if (kb != null)
+            {
+                if (kb.fKey.wasPressedThisFrame)
+                {
+                    if (TryConsumeSelectedHotbarItem())
+                        _isHoldingFKey = true;
+                    return;
+                }
 
-            // Bỏ qua nếu chuột đang trên UI
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                if (kb.fKey.isPressed && _isHoldingFKey)
+                {
+                    if (Time.time >= _nextConsumeTime && !TryConsumeSelectedHotbarItem())
+                        _isHoldingFKey = false;
+                    return;
+                }
+            }
+
+            if (mouse == null) return;
+
+            // Ghi nhận nếu cú nhấn chuột phải bắt đầu từ UI để không kích hoạt hành động thế giới khi kéo ra ngoài
+            if (mouse.rightButton.wasPressedThisFrame)
+                _rightPressStartedOnUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+            if (_rightPressStartedOnUI)
                 return;
 
             // Bỏ qua nếu có bảng phụ đang mở hoặc vừa đóng ở chính frame này
             if (InteractionUIEvents.IsAnyModalOpen || InteractionUIEvents.LastModalClosedFrame == Time.frameCount)
+            {
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
+            }
 
             // Bỏ qua nếu Build Mode đang bật hoặc vừa hủy ở chính frame này
             if (_placementController != null &&
                 (_placementController.IsBuildModeActive || _placementController.LastBuildModeChangedFrame == Time.frameCount))
+            {
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
+            }
 
-            // Bỏ qua nếu đang khóa 1 công trình có IInteractable
+            // Bỏ qua nếu đang khóa 1 công trình có IInteractable (nhường cho PlayerTargetSelector)
             if (_targetSelector != null && _targetSelector.CurrentInteractable != null)
                 return;
 
-            HandleWorldRightClick(mouse);
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            // 2. Xử lý cú nhấn chuột phải đầu tiên
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                HandleWorldRightClickPressed(mouse);
+                return;
+            }
+
+            // 3. Xử lý GIỮ chuột phải để lặp thao tác liên tục (múc nước hoặc ăn/uống)
+            if (mouse.rightButton.isPressed)
+            {
+                HandleWorldRightClickHeld(mouse);
+            }
         }
 
-        private void HandleWorldRightClick(Mouse mouse)
+        private void HandleWorldRightClickPressed(Mouse mouse)
         {
-            InventorySlot selectedSlot = _playerInventory != null && _playerInventory.Model != null
-                ? _playerInventory.Model.SelectedSlot
-                : null;
+            InventorySlot selectedSlot = GetSelectedSlot();
+            ItemDataSO selectedItem = (selectedSlot != null && !selectedSlot.IsEmpty) ? selectedSlot.item : null;
 
-            bool holdingEmptyContainer = selectedSlot != null && !selectedSlot.IsEmpty && selectedSlot.item.filledWaterItem != null;
-            bool holdingConsumable = selectedSlot != null && !selectedSlot.IsEmpty && selectedSlot.item.category == ItemCategory.Consumable;
+            bool holdingEmptyContainer = selectedItem != null && selectedItem.filledWaterItem != null;
+            bool holdingConsumable = selectedItem != null && selectedItem.category == ItemCategory.Consumable;
 
-            // 1. Đang cầm Chai rỗng hoặc Xô rỗng và trỏ chuột / quay mặt sát Hồ nước ngọt -> múc nước bẩn
-            if (holdingEmptyContainer && (IsPointingAtReachableWater(mouse) || IsFacingReachableWater()))
+            // A. Đang cầm Chai/Xô rỗng ở mép Hồ nước ngọt -> múc nước & bật chế độ giữ liên tục
+            if (holdingEmptyContainer && TryFindReachableWaterPos(mouse, out Vector3 waterWorldPos))
             {
-                TryScoopWithHeldContainer();
+                if (TryScoopWithHeldContainer(waterWorldPos))
+                {
+                    _activeRightHold = RightHoldAction.ScoopWater;
+                    _heldActionItem = selectedItem;
+                }
+                else
+                {
+                    _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                }
                 return;
             }
 
-            // 2. Cách 1: Đang cầm đồ ăn / nước uống -> ưu tiên ăn/uống luôn
+            // B. Đang cầm đồ ăn / nước uống / băng gạc -> dùng ngay & bật chế độ giữ liên tục
             if (holdingConsumable)
             {
-                TryConsumeSelectedHotbarItem();
+                if (TryConsumeSelectedHotbarItem())
+                {
+                    _activeRightHold = RightHoldAction.ConsumeItem;
+                    _heldActionItem = selectedItem;
+                }
+                else
+                {
+                    _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                }
                 return;
             }
 
-            // 3. Nếu click thẳng vào mặt Hồ nước ngọt mà không cầm Chai/Xô rỗng -> nhắc người chơi thay vì bật Ba lô
-            if (IsPointingAtReachableWater(mouse))
+            // C. Click thẳng vào mặt Hồ mà không cầm Chai/Xô rỗng -> nhắc người chơi, không mở Ba lô
+            if (TryGetPointedWaterPos(mouse, out _))
             {
                 Debug.Log("[HotbarAction] Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước từ hồ!");
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
             }
 
-            // 4. Chuột phải vào khoảng trống -> Mở Ba lô qua kênh Event Bus (Strict MVP)
+            // D. Chuột phải khoảng trống -> Mở Ba lô 1 lần (không lặp khi giữ)
             InteractionUIEvents.RaiseStationPanelRequested(BackpackStationKey, null, gameObject);
+            _activeRightHold = RightHoldAction.BlockedUntilRelease;
+        }
+
+        private void HandleWorldRightClickHeld(Mouse mouse)
+        {
+            if (_activeRightHold == RightHoldAction.None || _activeRightHold == RightHoldAction.BlockedUntilRelease)
+                return;
+
+            InventorySlot selectedSlot = GetSelectedSlot();
+            ItemDataSO currentItem = (selectedSlot != null && !selectedSlot.IsEmpty) ? selectedSlot.item : null;
+
+            // Nếu đã hết vật phẩm hoặc người chơi chuyển sang ô/món khác -> dừng giữ gọn gàng
+            if (currentItem == null || currentItem != _heldActionItem)
+            {
+                _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                return;
+            }
+
+            if (_activeRightHold == RightHoldAction.ScoopWater)
+            {
+                if (Time.time < _nextScoopTime) return;
+
+                if (!TryFindReachableWaterPos(mouse, out Vector3 waterWorldPos) ||
+                    !TryScoopWithHeldContainer(waterWorldPos))
+                {
+                    _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                }
+            }
+            else if (_activeRightHold == RightHoldAction.ConsumeItem)
+            {
+                if (Time.time < _nextConsumeTime) return;
+
+                if (!TryConsumeSelectedHotbarItem())
+                {
+                    _activeRightHold = RightHoldAction.BlockedUntilRelease;
+                }
+            }
         }
 
         public bool TryConsumeSelectedHotbarItem()
         {
+            if (Time.time < _nextConsumeTime) return false;
             if (_playerInventory == null || _playerInventory.Model == null || _playerSurvival == null)
                 return false;
 
@@ -132,16 +255,17 @@ namespace SurvivalGame.Gameplay.Player
 
             inv.ConsumeFromSlot(slotIndex, 1);
 
-            // Trả lại Chai rỗng / Xô rỗng ngay sau khi uống xong (D-19)
             if (itemToConsume.returnContainerOnConsume != null)
             {
                 inv.AddItem(itemToConsume.returnContainerOnConsume, 1);
             }
 
+            float repeatInterval = _worldConfig != null ? _worldConfig.consumeRepeatInterval : 0.35f;
+            _nextConsumeTime = Time.time + repeatInterval;
             return true;
         }
 
-        public bool TryScoopWithHeldContainer()
+        public bool TryScoopWithHeldContainer(Vector3 waterWorldPos)
         {
             if (Time.time < _nextScoopTime) return false;
             if (_playerInventory == null || _playerInventory.Model == null) return false;
@@ -153,8 +277,16 @@ namespace SurvivalGame.Gameplay.Player
             if (slot == null || slot.IsEmpty || slot.item.filledWaterItem == null)
                 return false;
 
+            LakeWaterManager lakeMgr = _lakeWaterManager != null ? _lakeWaterManager : LakeWaterManager.Instance;
+            if (lakeMgr != null && !lakeMgr.HasWaterAvailableAtWorldPos(waterWorldPos))
+            {
+                Debug.Log("[HotbarAction] Hồ nước này đã cạn sạch! Hãy tìm hồ khác hoặc chờ cơn mưa để hồ đầy lại.");
+                return false;
+            }
+
             ItemDataSO emptyContainer = slot.item;
             ItemDataSO filledDirtyWater = emptyContainer.filledWaterItem;
+            int unitsNeeded = Mathf.Max(1, emptyContainer.waterUnits > 0 ? emptyContainer.waterUnits : filledDirtyWater.waterUnits);
 
             if (!inv.ConsumeFromSlot(slotIndex, 1))
                 return false;
@@ -162,25 +294,57 @@ namespace SurvivalGame.Gameplay.Player
             int leftover = inv.AddItem(filledDirtyWater, 1);
             if (leftover > 0)
             {
-                // Túi đầy không thể thêm -> hoàn lại vỏ rỗng
                 inv.AddItem(emptyContainer, 1);
                 Debug.LogWarning("[HotbarAction] Túi đồ đã đầy, không thể múc thêm nước!");
                 return false;
             }
 
-            _nextScoopTime = Time.time + (_worldConfig != null ? _worldConfig.waterScoopCooldown : 0.5f);
+            string lakeStatus = string.Empty;
+            if (lakeMgr != null && lakeMgr.TryScoopAtWorldPos(
+                    waterWorldPos,
+                    unitsNeeded,
+                    out int remain,
+                    out int max,
+                    out int driedNow,
+                    out int leftInRing))
+            {
+                if (remain <= 0)
+                    lakeStatus = $" (Hồ đã cạn sạch 0/{max} đv — vừa cạn {driedNow} ô cuối!)";
+                else if (driedNow > 0)
+                    lakeStatus = $" (Hồ còn: {remain}/{max} đv — vừa cạn đồng loạt {driedNow} ô viền ngoài!)";
+                else
+                    lakeStatus = $" (Hồ còn: {remain}/{max} đv — còn {leftInRing} đv nữa cạn cả viền ngoài)";
+            }
+
+            _nextScoopTime = Time.time + (_worldConfig != null ? _worldConfig.waterScoopCooldown : 0.35f);
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.85f);
-            Debug.Log($"[HotbarAction] Đã múc đầy 1 {filledDirtyWater.displayName} từ hồ!");
+            Debug.Log($"[HotbarAction] Đã múc đầy 1 {filledDirtyWater.displayName} (-{unitsNeeded} đv){lakeStatus}");
             return true;
         }
 
-        private bool IsPointingAtReachableWater(Mouse mouse)
+        private InventorySlot GetSelectedSlot()
         {
+            return _playerInventory != null && _playerInventory.Model != null
+                ? _playerInventory.Model.SelectedSlot
+                : null;
+        }
+
+        private bool TryFindReachableWaterPos(Mouse mouse, out Vector3 waterWorldPos)
+        {
+            if (TryGetPointedWaterPos(mouse, out waterWorldPos))
+                return true;
+
+            return TryGetFacingWaterPos(out waterWorldPos);
+        }
+
+        private bool TryGetPointedWaterPos(Mouse mouse, out Vector3 worldPos)
+        {
+            worldPos = Vector3.zero;
             if (_gridSystem == null || !_gridSystem.HasWaterTilemap || _mainCamera == null) return false;
 
             float range = _worldConfig != null ? _worldConfig.waterScoopRange : 1.6f;
             Vector2 screenPos = mouse.position.ReadValue();
-            Vector3 worldPos = _mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -_mainCamera.transform.position.z));
+            worldPos = _mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -_mainCamera.transform.position.z));
             worldPos.z = 0f;
 
             if (Vector2.Distance(transform.position, worldPos) > range)
@@ -189,8 +353,9 @@ namespace SurvivalGame.Gameplay.Player
             return _gridSystem.IsWaterAtWorldPos(worldPos);
         }
 
-        private bool IsFacingReachableWater()
+        private bool TryGetFacingWaterPos(out Vector3 samplePos)
         {
+            samplePos = Vector3.zero;
             if (_gridSystem == null || !_gridSystem.HasWaterTilemap) return false;
 
             float range = _worldConfig != null ? _worldConfig.waterScoopRange : 1.6f;
@@ -199,7 +364,8 @@ namespace SurvivalGame.Gameplay.Player
             float[] steps = { range * 0.45f, range * 0.75f, range };
             for (int i = 0; i < steps.Length; i++)
             {
-                Vector3 samplePos = transform.position + (Vector3)(facing * steps[i]);
+                samplePos = transform.position + (Vector3)(facing * steps[i]);
+                samplePos.z = 0f;
                 if (_gridSystem.IsWaterAtWorldPos(samplePos))
                     return true;
             }

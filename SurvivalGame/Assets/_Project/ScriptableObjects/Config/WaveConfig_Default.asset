@@ -19,6 +19,14 @@ MonoBehaviour:
     minDayToAppear: 1
     spawnWeight: 10
     prewarmCount: 10
+  useScheduledNightWaves: 1
+  waveBaseCount: 2
+  waveCountIncreasePerDay: 2
+  maxSubWavesPerNight: 3
+  subWaveHours:
+  - 22
+  - 0.5
+  - 3
   baseZombiesPerNight: 5
   additionalZombiesPerDay: 3
   maxActiveZombies: 25

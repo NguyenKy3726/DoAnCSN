@@ -18,6 +18,7 @@ MonoBehaviour:
   darkRockTile: {fileID: 11400000, guid: bf2cb7df6e213784eab57f2abe0a0f0f, type: 2}
   dirtPathTile: {fileID: 11400000, guid: 4bc56c146ff82754d9f4d4610cd90e16, type: 2}
   waterTile: {fileID: 11400000, guid: 907c7b8bcfbf0f748afbbaeb55fbbeff, type: 2}
+  dryWaterTile: {fileID: 11400000, guid: 73e0a2cc6664edf4a9653e6951200fed, type: 2}
   hillTile: {fileID: 11400000, guid: 0aee97c19840fed4c9da4165a0602eaa, type: 2}
   oceanTile: {fileID: 11400000, guid: 714ec972a579d8d4f8d0dae6a7d149f1, type: 2}
   islandRadiusX: 97

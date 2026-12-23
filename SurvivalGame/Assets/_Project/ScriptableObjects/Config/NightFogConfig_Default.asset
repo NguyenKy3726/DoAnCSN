@@ -17,6 +17,8 @@ MonoBehaviour:
   dawnFogOpacity: 0
   dayFogOpacity: 0
   duskFogOpacity: 0.22
+  duskStage2FogOpacity: 0.42
+  duskStage3FogOpacity: 0.68
   nightFogOpacity: 1
   transitionSpeed: 1.6
   playerClearRadius: 1.1

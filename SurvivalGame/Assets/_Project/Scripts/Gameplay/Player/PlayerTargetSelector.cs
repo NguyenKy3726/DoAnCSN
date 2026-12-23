@@ -4,24 +4,26 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Buildings;
 
 namespace SurvivalGame.Gameplay.Player
 {
     /// <summary>
     /// Bộ chọn đơn mục tiêu thống nhất cho toàn bộ thế giới:
-    /// Quét cả Công trình, Zombie, Tài nguyên và Thú (mọi đối tượng có IDamageable hoặc IInteractable)
-    /// trong phạm vi 1m và góc nhìn đọc từ WorldConfigSO.
+    /// Quét cả Công trình, Zombie, Tài nguyên và Thú trong phạm vi 1m & góc nhìn đọc từ WorldConfigSO.
+    /// Hỗ trợ giữ chuột phải lặp tương tác cho công trình cho phép (VD: nướng thịt tại Lửa trại).
     /// </summary>
     public class PlayerTargetSelector : MonoBehaviour
     {
         [Header("Cấu hình & Tham chiếu")]
         [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private PlayerController _playerController;
-        [SerializeField] private LayerMask _targetableLayerMask = ~0; // Quét tất cả Layer có mục tiêu (Default, Enemy, Buildings...)
+        [SerializeField] private LayerMask _targetableLayerMask = ~0;
 
         private bool _isSelectionEnabled = true;
+        private bool _isHoldingRepeatInteract;
+        private float _nextHoldInteractTime;
 
-        // Thông tin mục tiêu đơn hiện đang khóa (Script chiến đấu / khai thác đọc thẳng từ đây)
         public GameObject CurrentTargetObject { get; private set; }
         public Collider2D CurrentTargetCollider { get; private set; }
         public IDamageable CurrentDamageable { get; private set; }
@@ -29,7 +31,6 @@ namespace SurvivalGame.Gameplay.Player
         public IRepairable CurrentRepairable { get; private set; }
         public IDismantlable CurrentDismantlable { get; private set; }
 
-        // Phát sự kiện khi mục tiêu đơn thay đổi (hoặc về null khi đi xa / quay mặt đi)
         public event Action<GameObject, Collider2D> OnTargetChanged;
 
         private void Awake()
@@ -42,6 +43,7 @@ namespace SurvivalGame.Gameplay.Player
         {
             if (!_isSelectionEnabled)
             {
+                _isHoldingRepeatInteract = false;
                 ClearTarget();
                 return;
             }
@@ -50,13 +52,14 @@ namespace SurvivalGame.Gameplay.Player
             HandleRightClickInteract();
         }
 
-        /// <summary>
-        /// Cho phép tạm tắt khóa mục tiêu (ví dụ khi đang mở chế độ đặt công trình Build Mode).
-        /// </summary>
         public void SetSelectionEnabled(bool isEnabled)
         {
             _isSelectionEnabled = isEnabled;
-            if (!isEnabled) ClearTarget();
+            if (!isEnabled)
+            {
+                _isHoldingRepeatInteract = false;
+                ClearTarget();
+            }
         }
 
         private void UpdateSingleTargetSelection()
@@ -68,7 +71,6 @@ namespace SurvivalGame.Gameplay.Player
             Vector2 playerPos = transform.position;
             Vector2 facingDir = _playerController != null ? _playerController.FacingDirection : Vector2.up;
 
-            // Quét rộng thêm 0.75m rồi lọc chính xác khoảng cách tới MÉP gần nhất của Collider (ClosestPoint)
             Collider2D[] hits = Physics2D.OverlapCircleAll(playerPos, range + 0.75f, _targetableLayerMask);
 
             GameObject bestObj = null;
@@ -83,27 +85,20 @@ namespace SurvivalGame.Gameplay.Player
             {
                 if (col == null || col.transform.root == transform.root) continue;
 
-                // Kiểm tra đối tượng có thuộc nhóm mục tiêu hợp lệ không (Zombie/Tài nguyên/Thú/Công trình)
                 IDamageable damageable = FindInterface<IDamageable>(col);
                 IInteractable interactable = FindInterface<IInteractable>(col);
 
-                // Bỏ qua vật thể trang trí không thể đánh cũng không thể tương tác
                 if (damageable == null && interactable == null) continue;
-
-                // Bỏ qua kẻ địch hoặc tài nguyên đã cạn máu chờ hủy
                 if (damageable != null && damageable.CurrentHP <= 0f && interactable == null) continue;
 
-                // 1. Đo khoảng cách từ nhân vật tới MÉP gần nhất của vật thể (chuẩn 1m)
                 Vector2 closestPoint = col.ClosestPoint(playerPos);
                 float distToEdge = Vector2.Distance(playerPos, closestPoint);
                 if (distToEdge > range) continue;
 
-                // 2. Kiểm tra hướng nhìn của nhân vật có đang hướng về vật thể không
                 Vector2 dirToTarget = ((Vector2)col.bounds.center - playerPos).normalized;
                 float dot = Vector2.Dot(facingDir, dirToTarget);
                 if (dot < minDot) continue;
 
-                // 3. Chọn duy nhất 1 mục tiêu thẳng hướng nhìn & gần nhất
                 float score = (dot * 2f) - (distToEdge / Mathf.Max(0.01f, range));
                 if (score > bestScore)
                 {
@@ -125,17 +120,53 @@ namespace SurvivalGame.Gameplay.Player
         private void HandleRightClickInteract()
         {
             var mouse = Mouse.current;
-            if (mouse == null || !mouse.rightButton.wasPressedThisFrame) return;
+            if (mouse == null) return;
 
-            if (InteractionUIEvents.IsAnyModalOpen || InteractionUIEvents.LastModalClosedFrame == Time.frameCount)
-                return;
-
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-                return;
-
-            if (CurrentInteractable != null)
+            if (!mouse.rightButton.isPressed)
             {
+                _isHoldingRepeatInteract = false;
+                return;
+            }
+
+            if (Time.timeScale <= 0f ||
+                (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked)) ||
+                InteractionUIEvents.IsAnyModalOpen ||
+                InteractionUIEvents.LastModalClosedFrame == Time.frameCount ||
+                (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+            {
+                _isHoldingRepeatInteract = false;
+                return;
+            }
+
+            if (CurrentInteractable == null)
+            {
+                _isHoldingRepeatInteract = false;
+                return;
+            }
+
+            float repeatInterval = _worldConfig != null ? _worldConfig.holdInteractRepeatInterval : 0.35f;
+
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                bool allowHold = CurrentInteractable is BaseBuilding b && b.CanHoldRepeatInteract(gameObject);
                 CurrentInteractable.Interact(gameObject);
+
+                _isHoldingRepeatInteract = allowHold;
+                _nextHoldInteractTime = Time.time + repeatInterval;
+                return;
+            }
+
+            if (_isHoldingRepeatInteract && Time.time >= _nextHoldInteractTime)
+            {
+                if (CurrentInteractable is BaseBuilding b && b.CanHoldRepeatInteract(gameObject))
+                {
+                    CurrentInteractable.Interact(gameObject);
+                    _nextHoldInteractTime = Time.time + repeatInterval;
+                }
+                else
+                {
+                    _isHoldingRepeatInteract = false;
+                }
             }
         }
 
@@ -158,6 +189,7 @@ namespace SurvivalGame.Gameplay.Player
 
             if (changed)
             {
+                _isHoldingRepeatInteract = false;
                 OnTargetChanged?.Invoke(CurrentTargetObject, CurrentTargetCollider);
             }
         }

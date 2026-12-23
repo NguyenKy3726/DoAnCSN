@@ -13,22 +13,20 @@ namespace SurvivalGame.Gameplay.Buildings
     public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable
     {
         [Header("Dữ liệu Flyweight (ScriptableObjects)")]
-        [SerializeField] protected BuildingDataSO _data;        // Hồ sơ thông số riêng của công trình này
-        [SerializeField] protected WorldConfigSO _worldConfig;  // Luật chung toàn thế giới (thời gian reset tháo dỡ...)
+        [SerializeField] protected BuildingDataSO _data;
+        [SerializeField] protected WorldConfigSO _worldConfig;
 
         [Header("Trạng thái Runtime (Chỉ để theo dõi trong Inspector)")]
-        [SerializeField] protected float _currentHp;            // Máu hiện tại
-        [SerializeField] protected float _maxHp;                // Máu tối đa (đọc từ _data.maxHP)
+        [SerializeField] protected float _currentHp;
+        [SerializeField] protected float _maxHp;
 
-        // Trạng thái nội bộ
-        private Vector2Int _cellPosition;      // Tọa độ ô lưới đang đứng
-        private GridSystem _gridSystem;        // Tham chiếu GridSystem để tự gỡ ô khi bị phá/tháo dỡ
-        private float _dismantleProgress;      // Điểm tháo dỡ đã tích lũy
-        private int _hammerHitsCount;          // Số nhát búa đã đập
-        private float _lastDismantleHitTime;   // Thời điểm đập tháo dỡ gần nhất
-        private bool _isInitialized;           // Tránh gọi Initialize bị ghi đè 2 lần
+        private Vector2Int _cellPosition;
+        private GridSystem _gridSystem;
+        private float _dismantleProgress;
+        private int _hammerHitsCount;
+        private float _lastDismantleHitTime;
+        private bool _isInitialized;
 
-        // Thuộc tính công khai đọc thẳng từ dữ liệu SO
         public BuildingDataSO Data => _data;
         public WorldConfigSO WorldConfig => _worldConfig;
         public Vector2Int CellPosition => _cellPosition;
@@ -37,7 +35,6 @@ namespace SurvivalGame.Gameplay.Buildings
         public bool HasHealth => _data == null || _data.hasHealth;
         public virtual bool CanUpgrade => _data != null && _data.nextUpgrade != null && _data.nextUpgrade.prefab != null;
 
-        // Sự kiện Observer (MVP: tách hoàn toàn Logic khỏi UI)
         public event Action<BaseBuilding, float, float> OnHealthChanged;
         public event Action<BaseBuilding, float> OnDismantled;
         public event Action<BaseBuilding> OnDestroyed;
@@ -97,9 +94,7 @@ namespace SurvivalGame.Gameplay.Buildings
             Debug.Log($"[BaseBuilding] {name} nhận {info.Amount} sát thương -> HP còn: {_currentHp}/{_maxHp}");
 
             if (_currentHp <= 0f)
-            {
                 HandleDestroyed();
-            }
         }
 
         public virtual void ApplyDismantleHit(float progressOrHits, bool isHammer)
@@ -113,9 +108,7 @@ namespace SurvivalGame.Gameplay.Buildings
                 Debug.Log($"[BaseBuilding] Tháo dỡ bằng Búa: {_hammerHitsCount}/{hitsRequired} nhát");
 
                 if (_hammerHitsCount >= hitsRequired)
-                {
                     HandleDismantled();
-                }
             }
             else
             {
@@ -124,9 +117,7 @@ namespace SurvivalGame.Gameplay.Buildings
                 Debug.Log($"[BaseBuilding] Tháo dỡ thường: {_dismantleProgress}/{threshold} điểm");
 
                 if (_dismantleProgress >= threshold)
-                {
                     HandleDismantled();
-                }
             }
         }
 
@@ -167,6 +158,12 @@ namespace SurvivalGame.Gameplay.Buildings
             InteractionUIEvents.RaiseUpgradePanelRequested(this, interactor);
         }
 
+        /// <summary>
+        /// Mặc định công trình chỉ tương tác 1 lần mỗi cú click (mở UI, đi Toilet...).
+        /// Công trình nào hỗ trợ giữ chuột phải lặp thao tác (VD: Campfire nướng Thịt sống) sẽ override trả về true.
+        /// </summary>
+        public virtual bool CanHoldRepeatInteract(GameObject interactor) => false;
+
         public virtual BaseBuilding UpgradeInPlace()
         {
             if (!CanUpgrade)
@@ -183,11 +180,8 @@ namespace SurvivalGame.Gameplay.Buildings
             GameObject newObj = Instantiate(nextData.prefab, transform.position, transform.rotation, transform.parent);
             newObj.name = $"{nextData.buildingId}_{_cellPosition.x}_{_cellPosition.y}";
 
-            BaseBuilding newBuilding = newObj.GetComponent<BaseBuilding>();
-            if (newBuilding != null)
-            {
+            if (newObj.TryGetComponent(out BaseBuilding newBuilding))
                 newBuilding.Initialize(nextData, _cellPosition, _gridSystem, _worldConfig, hpRatio: 1f);
-            }
 
             if (_gridSystem != null)
             {
@@ -201,6 +195,7 @@ namespace SurvivalGame.Gameplay.Buildings
                     BlocksMovement = !nextData.zombiePassThrough
                 });
             }
+
             AudioEvents.RaiseSfx(SfxType.BuildingUpgrade);
             Destroy(gameObject);
             return newBuilding;
@@ -229,9 +224,7 @@ namespace SurvivalGame.Gameplay.Buildings
         protected void ReleaseGridCell()
         {
             if (_gridSystem != null)
-            {
                 _gridSystem.UnregisterCell(_cellPosition);
-            }
         }
     }
 }

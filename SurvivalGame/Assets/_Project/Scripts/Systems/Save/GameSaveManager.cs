@@ -17,9 +17,8 @@ namespace SurvivalGame.Systems.Save
 {
     /// <summary>
     /// Điều phối Save / Load JSON trong Scene 02_Gameplay:
-    /// - Auto-save kèm bản backup mỗi mốc 05:00 (GameEvents.OnDawnReached).
-    /// - Lưu tay từ Menu Pause & tự lưu khi còn sống thoát ứng dụng.
-    /// - Khôi phục toàn bộ Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet và Công trình (gồm Campfire 7 ngày, Purifier D-19 & Sapling).
+    /// Lưu & khôi phục Ngày/Giờ, Thời tiết, Player, Túi 32 ô + 2 ô Trang bị, Ví SP, Pet,
+    /// Công trình (Campfire 7 ngày, Purifier D-19, Sapling) và trạng thái mực nước từng Hồ.
     /// </summary>
     [DefaultExecutionOrder(50)]
     public class GameSaveManager : MonoBehaviour
@@ -33,6 +32,7 @@ namespace SurvivalGame.Systems.Save
         [SerializeField] private TimeManager _timeManager;
         [SerializeField] private WeatherManager _weatherManager;
         [SerializeField] private GridSystem _gridSystem;
+        [SerializeField] private LakeWaterManager _lakeWaterManager;
         [SerializeField] private BuildingFactory _buildingFactory;
         [SerializeField] private PlayerSurvivalController _playerSurvival;
         [SerializeField] private PlayerInventoryController _playerInventory;
@@ -114,7 +114,7 @@ namespace SurvivalGame.Systems.Save
             bool ok = JsonSaveService.Save(data, alsoWriteDawnBackup);
             if (ok)
             {
-                Debug.Log($"[Save] Đã lưu JSON ({data.activeMatch.buildings.Count} công trình, {data.activeMatch.inventorySlots.Count} ô túi) tại: {JsonSaveService.PrimarySavePath}");
+                Debug.Log($"[Save] Đã lưu JSON ({data.activeMatch.buildings.Count} công trình, {data.activeMatch.lakes.Count} hồ vơi, {data.activeMatch.inventorySlots.Count} ô túi).");
             }
             return ok;
         }
@@ -205,6 +205,7 @@ namespace SurvivalGame.Systems.Save
                 }
             }
 
+            // Lưu công trình trên lưới 1x1
             BaseBuilding[] allBuildings = FindObjectsByType<BaseBuilding>(FindObjectsSortMode.None);
             HashSet<Vector2Int> savedCells = new HashSet<Vector2Int>();
 
@@ -244,6 +245,24 @@ namespace SurvivalGame.Systems.Save
                 m.buildings.Add(bd);
             }
 
+            // Chỉ lưu các hồ đang vơi/cạn để file JSON gọn nhẹ
+            if (_lakeWaterManager != null && _lakeWaterManager.Model != null)
+            {
+                IReadOnlyList<LakeBody> allLakes = _lakeWaterManager.Model.AllLakes;
+                for (int i = 0; i < allLakes.Count; i++)
+                {
+                    LakeBody lake = allLakes[i];
+                    if (lake != null && lake.CurrentUnits < lake.MaxUnits)
+                    {
+                        m.lakes.Add(new LakeSaveData
+                        {
+                            lakeId = lake.LakeId,
+                            currentUnits = lake.CurrentUnits
+                        });
+                    }
+                }
+            }
+
             return m;
         }
 
@@ -276,9 +295,7 @@ namespace SurvivalGame.Systems.Save
                     SlotSaveData s = m.inventorySlots[i];
                     ItemDataSO item = _saveCatalog.FindItem(s.itemId);
                     if (item != null)
-                    {
                         inv.SetSlotDirect(s.slotIndex, item, s.quantity, s.currentDurability);
-                    }
                 }
 
                 if (m.equippedArmor != null && !string.IsNullOrEmpty(m.equippedArmor.itemId))
@@ -298,7 +315,7 @@ namespace SurvivalGame.Systems.Save
                 inv.RestoreSelectedHotbar(m.selectedHotbarIndex);
             }
 
-            // 3. Khôi phục vị trí & 5 chỉ số Player (đã đồng bộ MaxHP từ Giáp)
+            // 3. Khôi phục vị trí & 5 chỉ số Player
             if (_playerSurvival != null)
             {
                 Vector3 pos = new Vector3(m.playerX, m.playerY, 0f);
@@ -313,10 +330,21 @@ namespace SurvivalGame.Systems.Save
                     m.currentHP, m.currentHunger, m.currentThirst, m.currentTemperature, m.currentHygiene);
             }
 
-            // 4. Dọn sạch công trình mặc định trong Scene rồi dựng lại nguyên vẹn căn cứ đã lưu
+            // 4. Khôi phục toàn bộ công trình
             RestoreAllBuildings(m.buildings);
 
-            Debug.Log($"[Load] Khôi phục thành công Ngày {m.currentDay} ({m.buildings.Count} công trình, {m.inventorySlots.Count} ô túi)!");
+            // 5. Khôi phục mực nước từng Hồ
+            if (_lakeWaterManager != null)
+            {
+                _lakeWaterManager.RefillAllLakes();
+                if (m.lakes != null)
+                {
+                    for (int i = 0; i < m.lakes.Count; i++)
+                        _lakeWaterManager.RestoreLakeUnits(m.lakes[i].lakeId, m.lakes[i].currentUnits);
+                }
+            }
+
+            Debug.Log($"[Load] Khôi phục thành công Ngày {m.currentDay} ({m.buildings.Count} công trình, {m.lakes?.Count ?? 0} hồ vơi)!");
             return true;
         }
 
@@ -375,6 +403,7 @@ namespace SurvivalGame.Systems.Save
             if (_timeManager == null) _timeManager = FindFirstObjectByType<TimeManager>();
             if (_weatherManager == null) _weatherManager = FindFirstObjectByType<WeatherManager>();
             if (_gridSystem == null) _gridSystem = FindFirstObjectByType<GridSystem>();
+            if (_lakeWaterManager == null) _lakeWaterManager = FindFirstObjectByType<LakeWaterManager>();
             if (_buildingFactory == null) _buildingFactory = FindFirstObjectByType<BuildingFactory>();
             if (_playerSurvival == null) _playerSurvival = FindFirstObjectByType<PlayerSurvivalController>();
             if (_playerInventory == null) _playerInventory = FindFirstObjectByType<PlayerInventoryController>();

@@ -12,13 +12,12 @@ namespace SurvivalGame.Gameplay.Buildings
     /// <summary>
     /// Công trình Lửa trại & Đuốc (FS-17, FS-18, FS-20):
     /// - Đuốc (isPermanentLight = true): cháy vĩnh viễn, không cần nhiên liệu, không nướng thịt.
-    /// - Lửa trại: cháy tối đa 7 ngày (đọc từ BuildingDataSO), hết giờ tự tắt; nạp 1 Gỗ đầy lại 7 ngày kể cả khi đã tắt;
-    ///   đứng cạnh lửa đang cháy chuột phải khi cầm Thịt sống sẽ nướng chín tức thì (0s) và rơi Thịt chín tự hút (~0.5s).
-    /// - Cơn mưa KHÔNG làm tắt Lửa trại hay Đuốc.
+    /// - Lửa trại: cháy tối đa 7 ngày, hết giờ tự tắt; nạp 1 Gỗ đầy lại 7 ngày kể cả khi đã tắt;
+    ///   nhấn hoặc GIỮ chuột phải khi cầm Thịt sống sẽ nướng chín tức thì (0s) và rơi Thịt chín tự hút (~0.5s).
     /// </summary>
     public class CampfireBuilding : BaseBuilding
     {
-        private const float SecondsPerGameDay = 86400f; // 24 giờ * 3600 giây game
+        private const float SecondsPerGameDay = 86400f;
 
         private static readonly HashSet<CampfireBuilding> _activeLitSources = new HashSet<CampfireBuilding>();
         public static IReadOnlyCollection<CampfireBuilding> ActiveLitSources => _activeLitSources;
@@ -78,7 +77,6 @@ namespace SurvivalGame.Gameplay.Buildings
             _playerSurvival = FindFirstObjectByType<PlayerSurvivalController>();
             CacheLightBaseline();
 
-            // Chỉ khởi tạo mặc định nếu chưa qua Initialize hoặc RestoreCampfireState (tránh ghi đè lúc Load JSON)
             if (!_stateInitialized)
             {
                 if (IsPermanentLight)
@@ -116,9 +114,6 @@ namespace SurvivalGame.Gameplay.Buildings
             ReleaseHeatFromPlayer();
         }
 
-        /// <summary>
-        /// Khôi phục trạng thái Lửa trại từ Save JSON (tương thích cả file save cũ chưa có campfireRemainingDays).
-        /// </summary>
         public void RestoreCampfireState(bool lit, float savedRemainingDays)
         {
             CacheLightBaseline();
@@ -139,6 +134,20 @@ namespace SurvivalGame.Gameplay.Buildings
             }
 
             _stateInitialized = true;
+        }
+
+        public override bool CanHoldRepeatInteract(GameObject interactor)
+        {
+            if (!_isLit || IsPermanentLight || interactor == null || _data == null || _data.campfireRawFoodItem == null)
+                return false;
+
+            if (!interactor.TryGetComponent(out PlayerInventoryController inv))
+                inv = interactor.GetComponentInParent<PlayerInventoryController>();
+
+            if (inv == null || inv.Model == null) return false;
+
+            InventorySlot held = inv.Model.SelectedSlot;
+            return held != null && !held.IsEmpty && held.item == _data.campfireRawFoodItem;
         }
 
         public override string GetPromptText()
@@ -179,7 +188,6 @@ namespace SurvivalGame.Gameplay.Buildings
                                   && _data.campfireRawFoodItem != null
                                   && heldSlot.item == _data.campfireRawFoodItem;
 
-            // 1. Ưu tiên nướng tức thì (0s) khi lửa đang cháy & nhân vật cầm Thịt sống trên Hotbar (FS-20 / AC-042)
             if (holdingRawFood)
             {
                 if (!_isLit)
@@ -192,7 +200,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 return;
             }
 
-            // 2. Nạp 1 Gỗ để mồi lại lửa đang tắt HOẶC làm đầy lại trần 7 ngày cháy (FS-18 / AC-037, AC-038, AC-076)
             TryRefuelCampfire(model);
         }
 
@@ -231,7 +238,6 @@ namespace SurvivalGame.Gameplay.Buildings
             if (!invModel.ConsumeFromSlot(invModel.SelectedHotbarIndex, 1))
                 return;
 
-            // Rơi xuống đất dạng ItemDropPickup -> tự hút vào túi trong ~0.35s-0.5s (túi đầy giữ nguyên trên đất)
             SpawnCookedMeatDrop(cookedItem, collector, invModel);
 
             AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.85f);
@@ -258,7 +264,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 }
             }
 
-            // Dự phòng nếu Prefab Campfire chưa gán _itemDropPrefab
             fallbackInv?.AddItem(cookedItem, 1);
         }
 
@@ -273,7 +278,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 return;
             }
 
-            // Đang cháy đầy trần 7 ngày -> nhắc cách nướng thịt, tránh lãng phí Gỗ
             if (_isLit && _remainingBurnDays >= MaxBurnDays - 0.001f)
             {
                 string rawName = _data.campfireRawFoodItem != null ? _data.campfireRawFoodItem.displayName : "Thịt sống";
@@ -281,8 +285,7 @@ namespace SurvivalGame.Gameplay.Buildings
                 return;
             }
 
-            // Ưu tiên trừ trên ô Hotbar nếu đang cầm Gỗ, ngược lại trừ trong túi
-            bool consumed = false;
+            bool consumed;
             InventorySlot held = invModel.SelectedSlot;
             if (held != null && !held.IsEmpty && held.item == fuelItem && held.quantity >= fuelCost)
                 consumed = invModel.ConsumeFromSlot(invModel.SelectedHotbarIndex, fuelCost);
@@ -295,7 +298,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 return;
             }
 
-            // Nạp 1 Gỗ làm đầy lại đúng trần MaxBurnDays (7 ngày, clamp phần dư theo AC-038)
             _remainingBurnDays = MaxBurnDays;
             SetLit(true);
 

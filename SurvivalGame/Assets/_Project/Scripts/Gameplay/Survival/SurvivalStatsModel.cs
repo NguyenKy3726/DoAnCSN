@@ -33,14 +33,13 @@ namespace SurvivalGame.Gameplay.Survival
             CurrentHunger = MaxStat;
             CurrentThirst = MaxStat;
             CurrentTemperature = MaxStat;
-            CurrentHygiene = 0f; // Khởi tạo 0/150 theo thiết kế (FS-07)
+            CurrentHygiene = 0f;
             _dotTimer = 0f;
             BroadcastAll();
         }
 
         /// <summary>
         /// Cập nhật thưởng Max HP từ Áo giáp đang mặc (FS-07 / FS-29).
-        /// Khi mặc giáp mới tăng trần Max HP (giữ nguyên HP hoặc cộng thêm phần chênh tùy cấu hình), tháo giáp clamp về Max HP mới.
         /// </summary>
         public void SetBonusMaxHP(float bonusMaxHP)
         {
@@ -51,19 +50,18 @@ namespace SurvivalGame.Gameplay.Survival
             _bonusMaxHP = clampedBonus;
             float newMax = MaxHP;
 
-            // Khi mặc giáp mới -> cộng thêm phần Max HP tăng lên để người chơi thấy hiệu quả ngay, tháo giáp thì clamp lại
             if (newMax > prevMax && !IsDead)
-            {
                 CurrentHP = Mathf.Min(newMax, CurrentHP + (newMax - prevMax));
-            }
             else
-            {
                 CurrentHP = Mathf.Clamp(CurrentHP, 0f, newMax);
-            }
 
             GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
         }
 
+        /// <summary>
+        /// Cập nhật chỉ số sinh tồn mỗi khung hình.
+        /// Ràng buộc loại trừ cứng D-17: Trong vùng lửa -> TẮT tụt nhiệt hoàn toàn (kể cả khi đã 150/150) & chỉ hồi nhiệt.
+        /// </summary>
         public void Tick(
             float deltaTime,
             float hungerDrainPerSec,
@@ -71,7 +69,9 @@ namespace SurvivalGame.Gameplay.Survival
             float hygieneIncreasePerSec,
             bool isNearHeatSource,
             bool isColdNight,
-            float tempChangePerSec)
+            float tempDayDrainPerSec,
+            float tempNightDrainPerSec,
+            float tempHeatRegenPerSec)
         {
             if (IsDead) return;
 
@@ -79,13 +79,19 @@ namespace SurvivalGame.Gameplay.Survival
             ModifyThirst(-thirstDrainPerSec * deltaTime);
             ModifyHygiene(hygieneIncreasePerSec * deltaTime);
 
+            // Ràng buộc loại trừ cứng (D-17 / AC-099)
             if (isNearHeatSource)
             {
-                ModifyTemperature(tempChangePerSec * deltaTime);
+                if (CurrentTemperature < MaxStat)
+                    ModifyTemperature(tempHeatRegenPerSec * deltaTime);
             }
             else if (isColdNight)
             {
-                ModifyTemperature(-tempChangePerSec * deltaTime);
+                ModifyTemperature(-tempNightDrainPerSec * deltaTime);
+            }
+            else
+            {
+                ModifyTemperature(-tempDayDrainPerSec * deltaTime);
             }
 
             int criticalCount = 0;
@@ -118,9 +124,7 @@ namespace SurvivalGame.Gameplay.Survival
             GameEvents.RaiseHealthChanged(CurrentHP, MaxHP);
 
             if (IsDead)
-            {
                 GameEvents.RaisePlayerDied();
-            }
         }
 
         public void Heal(float amount)

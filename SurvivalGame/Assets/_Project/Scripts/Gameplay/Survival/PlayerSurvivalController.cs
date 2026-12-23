@@ -23,14 +23,17 @@ namespace SurvivalGame.Gameplay.Survival
         [SerializeField] private float _debugThirst;
         [SerializeField] private float _debugTemp;
         [SerializeField] private float _debugHygiene;
+        [SerializeField] private bool _debugNightColdExposed;
 
         private readonly HashSet<object> _activeHeatSources = new HashSet<object>();
         private PlayerInventoryController _playerInventory;
         private PlayerController _playerController;
+        private bool _lastNightColdExposed;
 
         public SurvivalStatsModel Model { get; private set; }
         public float CurrentHP => Model != null ? Model.CurrentHP : 0f;
         public float MaxHP => Model != null ? Model.MaxHP : 150f;
+        public bool IsNightColdExposed => !_isNearHeatSource && _isColdNight;
 
         private void Awake()
         {
@@ -55,11 +58,13 @@ namespace SurvivalGame.Gameplay.Survival
         private void Start()
         {
             SyncEquipmentBonuses();
+            NotifyColdExposureIfChanged(forceBroadcast: true);
         }
 
         private void HandleTimePhaseChanged(TimePhase phase)
         {
             _isColdNight = (phase == TimePhase.Night);
+            NotifyColdExposureIfChanged(forceBroadcast: false);
         }
 
         private void Update()
@@ -69,7 +74,10 @@ namespace SurvivalGame.Gameplay.Survival
             float hungerPerSec = (_worldConfig != null ? _worldConfig.hungerDrainPerMin : 6.25f) / 60f;
             float thirstPerSec = (_worldConfig != null ? _worldConfig.thirstDrainPerMin : 6.25f) / 60f;
             float hygienePerSec = (_worldConfig != null ? _worldConfig.hygieneDrainPerMin : 3.125f) / 60f;
-            float tempPerSec = (_worldConfig != null ? _worldConfig.tempChangePerMin : 10f) / 60f;
+
+            float tempDayDrainPerSec = (_worldConfig != null ? _worldConfig.tempDayDrainPerMin : 6.25f) / 60f;
+            float tempNightDrainPerSec = (_worldConfig != null ? _worldConfig.tempNightDrainPerMin : 12.5f) / 60f;
+            float tempHeatRegenPerSec = (_worldConfig != null ? _worldConfig.tempHeatRegenPerMin : 18.75f) / 60f;
 
             Model.Tick(
                 Time.deltaTime,
@@ -78,8 +86,11 @@ namespace SurvivalGame.Gameplay.Survival
                 hygienePerSec,
                 _isNearHeatSource,
                 _isColdNight,
-                tempPerSec);
+                tempDayDrainPerSec,
+                tempNightDrainPerSec,
+                tempHeatRegenPerSec);
 
+            NotifyColdExposureIfChanged(forceBroadcast: false);
             SyncDebugFields();
         }
 
@@ -158,13 +169,18 @@ namespace SurvivalGame.Gameplay.Survival
             Debug.Log($"[PlayerSurvival] Player nhận {info.Amount:F1} sát thương -> HP còn: {CurrentHP:F1}/{MaxHP:F1}");
         }
 
-        public void SetNearHeatSource(bool value) => _isNearHeatSource = value;
+        public void SetNearHeatSource(bool value)
+        {
+            _isNearHeatSource = value;
+            NotifyColdExposureIfChanged(forceBroadcast: false);
+        }
 
         public void RegisterHeatSource(object source)
         {
             if (source == null) return;
             _activeHeatSources.Add(source);
             _isNearHeatSource = _activeHeatSources.Count > 0;
+            NotifyColdExposureIfChanged(forceBroadcast: false);
         }
 
         public void UnregisterHeatSource(object source)
@@ -172,16 +188,32 @@ namespace SurvivalGame.Gameplay.Survival
             if (source == null) return;
             _activeHeatSources.Remove(source);
             _isNearHeatSource = _activeHeatSources.Count > 0;
+            NotifyColdExposureIfChanged(forceBroadcast: false);
         }
 
-        public void SetColdNight(bool value) => _isColdNight = value;
+        public void SetColdNight(bool value)
+        {
+            _isColdNight = value;
+            NotifyColdExposureIfChanged(forceBroadcast: false);
+        }
 
         public void RestoreSurvivalStats(float hp, float hunger, float thirst, float temperature, float hygiene)
         {
             if (Model == null) return;
             SyncEquipmentBonuses();
             Model.RestoreState(hp, hunger, thirst, temperature, hygiene);
+            NotifyColdExposureIfChanged(forceBroadcast: true);
             SyncDebugFields();
+        }
+
+        private void NotifyColdExposureIfChanged(bool forceBroadcast)
+        {
+            bool exposed = IsNightColdExposed;
+            if (!forceBroadcast && exposed == _lastNightColdExposed) return;
+
+            _lastNightColdExposed = exposed;
+            _debugNightColdExposed = exposed;
+            GameEvents.RaiseColdExposureChanged(exposed);
         }
 
         private void SyncDebugFields()
@@ -193,6 +225,7 @@ namespace SurvivalGame.Gameplay.Survival
             _debugThirst = Model.CurrentThirst;
             _debugTemp = Model.CurrentTemperature;
             _debugHygiene = Model.CurrentHygiene;
+            _debugNightColdExposed = IsNightColdExposed;
         }
 
         [ContextMenu("Test: Nhận 40 Sát thương")]
@@ -208,6 +241,15 @@ namespace SurvivalGame.Gameplay.Survival
             Model?.ModifyHygiene(30f);
             SyncDebugFields();
             Debug.Log($"[Survival] Nhu cầu Vệ sinh: {_debugHygiene:F1}/150");
+        }
+
+        [ContextMenu("Test 12.4b: Đặt Nhiệt độ xuống 20/150 (Xem viền sương giá & hồi trong lửa)")]
+        private void TestLowTemperature()
+        {
+            if (Model == null) return;
+            Model.ModifyTemperature(20f - Model.CurrentTemperature);
+            SyncDebugFields();
+            Debug.Log($"[Survival Test] Nhiệt độ hiện tại: {_debugTemp:F1}/150");
         }
     }
 }

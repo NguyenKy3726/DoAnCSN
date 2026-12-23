@@ -9341,6 +9341,30 @@ CompositeCollider2D:
         Y: 0
       - X: 140000000
         Y: 0
+    - - X: -30000000
+        Y: 0
+      - X: -20000000
+        Y: 0
+      - X: -20000000
+        Y: 10000000
+      - X: -30000000
+        Y: 10000000
+      - X: -30000000
+        Y: 20000000
+      - X: -40000000
+        Y: 20000000
+      - X: -40000000
+        Y: 10000000
+      - X: -50000000
+        Y: 10000000
+      - X: -50000000
+        Y: 0
+      - X: -40000000
+        Y: 0
+      - X: -40000000
+        Y: -10000000
+      - X: -30000000
+        Y: -10000000
     - - X: 310000000
         Y: -250000000
       - X: 320000000
@@ -9471,6 +9495,18 @@ CompositeCollider2D:
       - {x: 8.00003, y: 1}
       - {x: 9, y: 0.9999706}
       - {x: 9.00003, y: 0}
+    - - {x: -3.0000293, y: -1}
+      - {x: -2.9999707, y: 0}
+      - {x: -2, y: 0.000029300001}
+      - {x: -2.0000293, y: 1}
+      - {x: -3, y: 1.0000294}
+      - {x: -3.0000293, y: 2}
+      - {x: -4, y: 1.9999708}
+      - {x: -4.0000296, y: 1}
+      - {x: -5, y: 0.99997073}
+      - {x: -4.999971, y: 0}
+      - {x: -4, y: -0.0000294}
+      - {x: -3.999971, y: -1}
     - - {x: 30.999971, y: -26}
       - {x: 31.000029, y: -25}
       - {x: 32, y: -24.999971}
@@ -10816,6 +10852,46 @@ Tilemap:
       m_TileObjectToInstantiateIndex: 65535
       dummyAlignment: 0
       m_AllTileFlags: 1073741825
+  - first: {x: -4, y: -1, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 0
+      m_TileSpriteIndex: 0
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: -5, y: 0, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 0
+      m_TileSpriteIndex: 0
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: -4, y: 0, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 0
+      m_TileSpriteIndex: 0
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: -3, y: 0, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 0
+      m_TileSpriteIndex: 0
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
   - first: {x: 9, y: 0, z: 0}
     second:
       serializedVersion: 2
@@ -10857,6 +10933,16 @@ Tilemap:
       dummyAlignment: 0
       m_AllTileFlags: 1073741825
   - first: {x: 13, y: 0, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 0
+      m_TileSpriteIndex: 0
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: -4, y: 1, z: 0}
     second:
       serializedVersion: 2
       m_TileIndex: 0
@@ -13888,17 +13974,17 @@ Tilemap:
       m_AllTileFlags: 1073741825
   m_AnimatedTiles: {}
   m_TileAssetArray:
-  - m_RefCount: 394
+  - m_RefCount: 399
     m_Data: {fileID: 11400000, guid: 907c7b8bcfbf0f748afbbaeb55fbbeff, type: 2}
   - m_RefCount: 31
     m_Data: {fileID: 11400000, guid: 4bc56c146ff82754d9f4d4610cd90e16, type: 2}
   m_TileSpriteArray:
-  - m_RefCount: 394
+  - m_RefCount: 399
     m_Data: {fileID: 7482667652216324306, guid: ffc6a8b902fd3aa46ba5195f0ac43bfb, type: 3}
   - m_RefCount: 31
     m_Data: {fileID: 21300000, guid: e3ca9ee63e702894b9984e064f534b24, type: 3}
   m_TileMatrixArray:
-  - m_RefCount: 425
+  - m_RefCount: 430
     m_Data:
       e00: 1
       e01: 0
@@ -13917,7 +14003,7 @@ Tilemap:
       e32: 0
       e33: 1
   m_TileColorArray:
-  - m_RefCount: 394
+  - m_RefCount: 399
     m_Data: {r: 0.15643285, g: 0.19669516, b: 0.6528301, a: 1}
   - m_RefCount: 31
     m_Data: {r: 1, g: 1, b: 1, a: 1}
@@ -220102,6 +220188,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2129453639}
   - {fileID: 1381372487}
   - {fileID: 2010110643}
   - {fileID: 938954128}
@@ -228951,6 +229038,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   _debugIsNightWaveActive: 0
+  _debugCurrentSubWave: 0
+  _debugTotalSubWaves: 0
+  _debugUnlockedToSpawn: 0
   _debugSpawnedCount: 0
   _debugTotalToSpawn: 0
   _debugAliveCount: 0
@@ -248254,6 +248344,55 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5162704277328115315, guid: f0eb7b32ead42974f8f2bbfae6122f91, type: 3}
   m_PrefabInstance: {fileID: 1112565321}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1113253859
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1113253861}
+  - component: {fileID: 1113253860}
+  m_Layer: 0
+  m_Name: RainVfxSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1113253860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113253859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 122dcd9cafebdc949ac5ed2e31480ee4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Vfx.RainVfxController
+  _vfxConfig: {fileID: 11400000, guid: 3bdad09034ea5d74cb156fd5b90c74bf, type: 2}
+  _rainMaterial: {fileID: 2100000, guid: 46ad8c237f18c764fb41bf0dfbffcd48, type: 2}
+  _rainStreakSprite: {fileID: 21300000, guid: 86f0bc3714890324cb6b965da414e67d, type: 3}
+  _mainCamera: {fileID: 1524183029}
+  _weatherManager: {fileID: 1934936175}
+--- !u!4 &1113253861
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1113253859}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1113891343
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -503117,6 +503256,58 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1091266766525633990, guid: 8c7ea4b54a5f27b4d8055e443054b24a, type: 3}
   m_PrefabInstance: {fileID: 1582221477}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1583700664
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1583700666}
+  - component: {fileID: 1583700665}
+  m_Layer: 0
+  m_Name: LakeWaterManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1583700665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1583700664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0f0a45ce61d6db41992c9446b7e55c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Grid.LakeWaterManager
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _terrainConfig: {fileID: 11400000, guid: 4cd18cd80acdd034ba0bdc1f3458f50c, type: 2}
+  _gridSystem: {fileID: 311641264}
+  _waterTilemap: {fileID: 215827823}
+  _wetWaterTile: {fileID: 11400000, guid: 907c7b8bcfbf0f748afbbaeb55fbbeff, type: 2}
+  _dryWaterTile: {fileID: 11400000, guid: 73e0a2cc6664edf4a9653e6951200fed, type: 2}
+  _debugTotalLakes: 0
+  _debugTotalWaterTiles: 0
+--- !u!4 &1583700666
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1583700664}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1586952745
 GameObject:
   m_ObjectHideFlags: 0
@@ -508103,6 +508294,7 @@ MonoBehaviour:
   _timeManager: {fileID: 1934936177}
   _weatherManager: {fileID: 1934936175}
   _gridSystem: {fileID: 311641264}
+  _lakeWaterManager: {fileID: 1583700665}
   _buildingFactory: {fileID: 311641266}
   _playerSurvival: {fileID: 1900024233666431685}
   _playerInventory: {fileID: 1900024233666431683}
@@ -518633,13 +518825,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Time.DayNightLightController
   _globalLight: {fileID: 608959646}
   _playerNightLight: {fileID: 658654367}
+  _timeManager: {fileID: 1934936177}
   _transitionSpeed: 1.5
   _dawnColor: {r: 1, g: 0.85, b: 0.72, a: 1}
   _dawnIntensity: 0.75
   _dayColor: {r: 1, g: 1, b: 1, a: 1}
   _dayIntensity: 1
-  _duskColor: {r: 1, g: 0.62, b: 0.42, a: 1}
-  _duskIntensity: 0.6
+  _duskStage1Color: {r: 1, g: 0.82, b: 0.5, a: 1}
+  _duskStage1Intensity: 0.78
+  _duskStage2Color: {r: 0.95, g: 0.52, b: 0.32, a: 1}
+  _duskStage2Intensity: 0.58
+  _duskStage3Color: {r: 0.38, g: 0.36, b: 0.64, a: 1}
+  _duskStage3Intensity: 0.46
   _nightColor: {r: 0.22, g: 0.28, b: 0.55, a: 1}
   _nightIntensity: 0.42
 --- !u!114 &1934936177
@@ -518659,6 +518856,7 @@ MonoBehaviour:
   _currentHour: 7
   _currentMinute: 0
   _currentPhase: 1
+  _currentDuskStage: 0
 --- !u!4 &1934936178
 Transform:
   m_ObjectHideFlags: 0
@@ -521446,6 +521644,13 @@ MonoBehaviour:
     fillImage: {fileID: 186374555}
     warningRing: {fileID: 1431348764}
     valueText: {fileID: 0}
+  _frostOverlayImage: {fileID: 2129453637}
+  _frostNightColor: {r: 0.68, g: 0.88, b: 1, a: 1}
+  _frostCriticalColor: {r: 0.46, g: 0.78, b: 1, a: 1}
+  _frostNightAlpha: 0.36
+  _frostMaxAlpha: 0.78
+  _frostLowTempRatio: 0.3
+  _frostFadeSpeed: 2.2
   _normalRingColor: {r: 1, g: 1, b: 1, a: 1}
   _dangerRingColor: {r: 1, g: 0.22, b: 0.22, a: 1}
 --- !u!224 &2010110643
@@ -526704,6 +526909,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2128906541}
   m_CullTransparentMesh: 1
+--- !u!1 &2129453636
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2129453639}
+  - component: {fileID: 2129453638}
+  - component: {fileID: 2129453637}
+  m_Layer: 5
+  m_Name: FrostVignette
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2129453637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129453636}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.68, g: 0.88, b: 1, a: 0}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 5a50b3490362bca4093dbb477aba9788, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &2129453638
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129453636}
+  m_CullTransparentMesh: 1
+--- !u!224 &2129453639
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129453636}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 670990842}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &2131357346
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -527878,6 +528158,7 @@ MonoBehaviour:
   _playerSurvival: {fileID: 1900024233666431685}
   _targetSelector: {fileID: 1900024233666431680}
   _gridSystem: {fileID: 311641264}
+  _lakeWaterManager: {fileID: 1583700665}
   _placementController: {fileID: 311641267}
   _mainCamera: {fileID: 1524183029}
 --- !u!1660057539 &9223372036854775807
@@ -527905,3 +528186,5 @@ SceneRoots:
   - {fileID: 1824575837}
   - {fileID: 1346262974}
   - {fileID: 1490979781}
+  - {fileID: 1113253861}
+  - {fileID: 1583700666}

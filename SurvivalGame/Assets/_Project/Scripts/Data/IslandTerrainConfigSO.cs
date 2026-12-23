@@ -17,6 +17,7 @@ namespace SurvivalGame.Data
         public TileBase darkRockTile;
         public TileBase dirtPathTile;
         public TileBase waterTile;
+        public TileBase dryWaterTile; // Tile đáy hồ khi nước tại ô đó đã cạn
         public TileBase hillTile;
         public TileBase oceanTile;
 

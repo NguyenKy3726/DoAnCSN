@@ -43,6 +43,7 @@ namespace SurvivalGame.UI
             GameEvents.OnHungerChanged += HandleHungerChanged;
             GameEvents.OnThirstChanged += HandleThirstChanged;
             GameEvents.OnTemperatureChanged += HandleTemperatureChanged;
+            GameEvents.OnColdExposureChanged += HandleColdExposureChanged;
             GameEvents.OnHygieneChanged += HandleHygieneChanged;
 
             GameEvents.OnTimeChanged += HandleTimeChanged;
@@ -61,6 +62,7 @@ namespace SurvivalGame.UI
             GameEvents.OnHungerChanged -= HandleHungerChanged;
             GameEvents.OnThirstChanged -= HandleThirstChanged;
             GameEvents.OnTemperatureChanged -= HandleTemperatureChanged;
+            GameEvents.OnColdExposureChanged -= HandleColdExposureChanged;
             GameEvents.OnHygieneChanged -= HandleHygieneChanged;
 
             GameEvents.OnTimeChanged -= HandleTimeChanged;
@@ -90,6 +92,7 @@ namespace SurvivalGame.UI
                 HandleHungerChanged(m.CurrentHunger, m.MaxStat);
                 HandleThirstChanged(m.CurrentThirst, m.MaxStat);
                 HandleTemperatureChanged(m.CurrentTemperature, m.MaxStat);
+                HandleColdExposureChanged(_playerSurvival.IsNightColdExposed);
                 HandleHygieneChanged(m.CurrentHygiene, m.MaxStat);
             }
 
@@ -117,6 +120,7 @@ namespace SurvivalGame.UI
         private void HandleHungerChanged(float current, float max) => _survivalView?.SetHunger(current, max);
         private void HandleThirstChanged(float current, float max) => _survivalView?.SetThirst(current, max);
         private void HandleTemperatureChanged(float current, float max) => _survivalView?.SetTemperature(current, max);
+        private void HandleColdExposureChanged(bool isNightChilled) => _survivalView?.SetColdExposure(isNightChilled);
         private void HandleHygieneChanged(float current, float max) => _survivalView?.SetHygiene(current, max);
 
         private void HandleTimeChanged(int day, int hour, int minute) => _worldStatusView?.SetDayTime(day, hour, minute);

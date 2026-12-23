@@ -19,17 +19,25 @@ MonoBehaviour:
   hungerDrainPerMin: 6.25
   thirstDrainPerMin: 6.25
   hygieneDrainPerMin: 3.125
-  tempChangePerMin: 10
+  tempChangePerMin: 6.25
+  tempDayDrainPerMin: 6.25
+  tempNightDrainPerMin: 12.5
+  tempHeatRegenPerMin: 18.75
   rawFoodHpPenaltyPercent: 0.05
   rawFoodStunSeconds: 5
   waterScoopRange: 1.6
-  waterScoopCooldown: 0.5
+  waterScoopCooldown: 0.35
+  consumeRepeatInterval: 0.35
+  holdInteractRepeatInterval: 0.35
+  waterUnitsPerTile: 2
   dirtyWaterItem: {fileID: 11400000, guid: 1d67f157327f21145a4dfcd136ee03c7, type: 2}
   timeScale: 120
   dawnHour: 5
-  dayHour: 7
+  dayHour: 6
   duskHour: 17.5
-  nightHour: 20
+  duskStage2Hour: 18.5
+  duskStage3Hour: 20
+  nightHour: 22
   rainDurationSeconds: 60
   minDaysBetweenRain: 4
   maxDaysBetweenRain: 5
@@ -45,3 +53,8 @@ MonoBehaviour:
   dismantleResetSeconds: 5
   wrenchRepairPercent: 0.15
   mechanicPetRepairPercent: 0.05
+  playerPushClearanceRadius: 0.35
+  playerPushSearchRings: 2
+  resourceRespawnMinPlayerDistance: 3.5
+  resourceRespawnMaxAttempts: 50
+  resourceRespawnRespectBiomeZones: 1

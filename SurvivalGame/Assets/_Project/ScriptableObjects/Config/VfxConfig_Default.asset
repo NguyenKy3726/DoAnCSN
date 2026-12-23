@@ -43,3 +43,12 @@ MonoBehaviour:
     prefab: {fileID: 2578469168632869469, guid: 6eaa836d7235bfc4a8bd85668336aab7, type: 3}
     fallbackLifetime: 0.75
     prewarmCount: 10
+  rainEmissionRate: 180
+  rainMaxParticles: 450
+  rainFallSpeed: 16
+  rainHorizontalDrift: -3.2
+  rainDropSize: {x: 0.08, y: 0.55}
+  rainDropColor: {r: 0.76, g: 0.89, b: 1, a: 0.55}
+  rainSpawnPaddingX: 10
+  rainSpawnOffsetY: 2.5
+  rainSortingOrder: 510

@@ -8,7 +8,7 @@ namespace SurvivalGame.Systems.Time
 {
     /// <summary>
     /// Điều khiển lớp Sương mù Ban đêm che tuyệt đối công trình & tài nguyên ngoài tầm nhìn.
-    /// Chỉ mở vòng nhìn rõ quanh Player và các Lửa trại / Đuốc đang cháy; tự bám theo Camera chính.
+    /// Dày dần theo 3 bậc Hoàng hôn (17:30 / 18:30 / 20:00) và đặc 100% từ 22:00 đến 05:00.
     /// </summary>
     public class NightFogController : MonoBehaviour
     {
@@ -40,6 +40,8 @@ namespace SurvivalGame.Systems.Time
         private Material _runtimeMaterial;
         private readonly Vector4[] _circleBuffer = new Vector4[MaxRevealCircles];
 
+        private TimePhase _currentPhase = TimePhase.Dawn;
+        private int _currentDuskStage;
         private float _currentOpacity;
         private float _targetOpacity;
 
@@ -52,18 +54,22 @@ namespace SurvivalGame.Systems.Time
         private void OnEnable()
         {
             GameEvents.OnTimePhaseChanged += HandleTimePhaseChanged;
+            GameEvents.OnDuskStageChanged += HandleDuskStageChanged;
         }
 
         private void OnDisable()
         {
             GameEvents.OnTimePhaseChanged -= HandleTimePhaseChanged;
+            GameEvents.OnDuskStageChanged -= HandleDuskStageChanged;
         }
 
         private void Start()
         {
             if (_timeManager != null)
             {
-                _targetOpacity = GetTargetOpacityForPhase(_timeManager.CurrentPhase);
+                _currentPhase = _timeManager.CurrentPhase;
+                _currentDuskStage = _timeManager.CurrentDuskStage;
+                _targetOpacity = GetTargetOpacityForState(_currentPhase, _currentDuskStage);
                 _currentOpacity = _targetOpacity;
                 ApplyStaticConfigToMaterial();
                 UpdateRendererVisibility();
@@ -96,10 +102,21 @@ namespace SurvivalGame.Systems.Time
 
         private void HandleTimePhaseChanged(TimePhase phase)
         {
-            _targetOpacity = GetTargetOpacityForPhase(phase);
+            _currentPhase = phase;
+            _currentDuskStage = (phase == TimePhase.Dusk && _timeManager != null)
+                ? Mathf.Max(1, _timeManager.CurrentDuskStage)
+                : 0;
+            _targetOpacity = GetTargetOpacityForState(_currentPhase, _currentDuskStage);
         }
 
-        private float GetTargetOpacityForPhase(TimePhase phase)
+        private void HandleDuskStageChanged(int stage)
+        {
+            if (_currentPhase != TimePhase.Dusk) return;
+            _currentDuskStage = stage;
+            _targetOpacity = GetTargetOpacityForState(_currentPhase, _currentDuskStage);
+        }
+
+        private float GetTargetOpacityForState(TimePhase phase, int duskStage)
         {
             if (_config == null) return 0f;
 
@@ -107,7 +124,10 @@ namespace SurvivalGame.Systems.Time
             {
                 case TimePhase.Dawn: return _config.dawnFogOpacity;
                 case TimePhase.Day: return _config.dayFogOpacity;
-                case TimePhase.Dusk: return _config.duskFogOpacity;
+                case TimePhase.Dusk:
+                    if (duskStage >= 3) return _config.duskStage3FogOpacity;
+                    if (duskStage == 2) return _config.duskStage2FogOpacity;
+                    return _config.duskFogOpacity;
                 case TimePhase.Night: return _config.nightFogOpacity;
                 default: return 0f;
             }
@@ -132,7 +152,6 @@ namespace SurvivalGame.Systems.Time
             _fogRenderer = overlay.AddComponent<SpriteRenderer>();
             _fogRenderer.sprite = _whitePixelSprite;
 
-            // Chọn lớp hiển thị cao nhất trong thế giới 2D để che tuyệt đối 100% công trình, tài nguyên, thực thể & VFX
             SortingLayer[] layers = SortingLayer.layers;
             if (layers != null && layers.Length > 0)
                 _fogRenderer.sortingLayerID = layers[layers.Length - 1].id;
@@ -185,14 +204,12 @@ namespace SurvivalGame.Systems.Time
 
             int count = 0;
 
-            // 1. Vòng nhìn rõ quanh Nhân vật
             if (_playerTransform != null)
             {
                 Vector3 p = _playerTransform.position;
                 _circleBuffer[count++] = new Vector4(p.x, p.y, _config.playerClearRadius, _config.playerFadeRadius);
             }
 
-            // 2. Các vòng xua sương của Lửa trại & Đuốc đang cháy gần Camera
             Vector2 camPos = _mainCamera != null ? (Vector2)_mainCamera.transform.position : Vector2.zero;
             float cullDistSqr = _mainCamera != null
                 ? Mathf.Pow(_mainCamera.orthographicSize * (_mainCamera.aspect + 1f) + 10f, 2f)

@@ -13,21 +13,31 @@ namespace SurvivalGame.Data
         public float hungerDrainPerMin = 6.25f;
         public float thirstDrainPerMin = 6.25f;
         public float hygieneDrainPerMin = 3.125f;
-        public float tempChangePerMin = 10f;
 
-        [Header("Phạt đồ sống / nước bẩn & Múc nước hồ")]
+        [Header("Nhiệt độ chuẩn D-17 (Loại trừ cứng hồi vs tụt)")]
+        public float tempChangePerMin = 6.25f;
+        public float tempDayDrainPerMin = 6.25f;
+        public float tempNightDrainPerMin = 12.5f;
+        public float tempHeatRegenPerMin = 18.75f;
+
+        [Header("Phạt đồ sống / nước bẩn, Giữ chuột liên tục & Hồ nước theo vòng")]
         [Range(0f, 0.5f)] public float rawFoodHpPenaltyPercent = 0.05f;
         [Min(0f)] public float rawFoodStunSeconds = 5f;
         [Min(0.5f)] public float waterScoopRange = 1.6f;
-        [Min(0.1f)] public float waterScoopCooldown = 0.5f;
+        [Min(0.1f)] public float waterScoopCooldown = 0.35f;        // Nhịp múc nước khi giữ chuột phải
+        [Min(0.1f)] public float consumeRepeatInterval = 0.35f;     // Nhịp ăn đồ ăn / uống nước / băng gạc khi giữ chuột phải hoặc phím F
+        [Min(0.1f)] public float holdInteractRepeatInterval = 0.35f;// Nhịp giữ chuột phải nướng thịt liên tục tại Lửa trại
+        [Min(1)] public int waterUnitsPerTile = 2;                  // 1 ô Tile nước = 2 đv (1 Xô = 2 đv, 1 Chai = 1 đv)
         public ItemDataSO dirtyWaterItem;
 
-        [Header("Chu kỳ Ngày/Đêm & Thời tiết")]
+        [Header("Chu kỳ Ngày/Đêm chuẩn D-15 (12 phút thực = 24h game)")]
         public float timeScale = 120f;
         public int dawnHour = 5;
-        public int dayHour = 7;
+        public int dayHour = 6;
         public float duskHour = 17.5f;
-        public int nightHour = 20;
+        public float duskStage2Hour = 18.5f;
+        public float duskStage3Hour = 20f;
+        public int nightHour = 22;
         public float rainDurationSeconds = 60f;
         public int minDaysBetweenRain = 4;
         public int maxDaysBetweenRain = 5;
@@ -54,8 +64,8 @@ namespace SurvivalGame.Data
         [Range(1, 4)] public int playerPushSearchRings = 2;
 
         [Header("Tái tạo Tài nguyên ngẫu nhiên sau mưa (FS-36 - Zero-Hardcode)")]
-        [Min(1f)] public float resourceRespawnMinPlayerDistance = 3.5f; // Không mọc sát ngay mặt Player
-        [Min(5)] public int resourceRespawnMaxAttempts = 50;            // Số lần thử tìm ô hợp lệ mỗi mỏ
-        public bool resourceRespawnRespectBiomeZones = true;            // Tôn trọng vòng sinh thái từ WorldMapPopulationConfigSO
+        [Min(1f)] public float resourceRespawnMinPlayerDistance = 3.5f;
+        [Min(5)] public int resourceRespawnMaxAttempts = 50;
+        public bool resourceRespawnRespectBiomeZones = true;
     }
 }

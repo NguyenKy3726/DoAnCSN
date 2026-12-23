@@ -47,6 +47,9 @@ namespace SurvivalGame.Systems.Save
 
         // Toàn bộ công trình đã xây trên lưới 1x1
         public List<BuildingSaveData> buildings = new List<BuildingSaveData>();
+
+        // Dung lượng nước còn lại của từng hồ đang vơi/cạn
+        public List<LakeSaveData> lakes = new List<LakeSaveData>();
     }
 
     [Serializable]
@@ -68,11 +71,18 @@ namespace SurvivalGame.Systems.Save
 
         // Trạng thái riêng cho Campfire, WaterPurifier & Sapling
         public bool isCampfireLit = true;
-        public float campfireRemainingDays = -1f; // < 0: tương thích file save cũ
+        public float campfireRemainingDays = -1f;
         public int purifierPendingInput;
         public int purifierCompletedOutput;
         public float purifierTimer;
         public bool purifierWaitingForDrain;
         public int saplingDaysGrown;
+    }
+
+    [Serializable]
+    public class LakeSaveData
+    {
+        public string lakeId;
+        public int currentUnits;
     }
 }
