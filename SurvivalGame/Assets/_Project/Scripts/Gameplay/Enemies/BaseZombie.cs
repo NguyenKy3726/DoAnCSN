@@ -17,6 +17,7 @@ namespace SurvivalGame.Gameplay.Enemies
     {
         [Header("Dữ liệu Flyweight (Bắt buộc)")]
         [SerializeField] private EntityStatsSO _stats;
+        [SerializeField] private WorldConfigSO _worldConfig;
 
         [Header("Cấu hình Pool & Vật phẩm rơi")]
         [SerializeField] private string _poolKey = "Zombie_Normal";
@@ -73,6 +74,9 @@ namespace SurvivalGame.Gameplay.Enemies
 
         public float EffectiveMoveSpeed => _stats != null ? _stats.moveSpeed * _speedMultiplier : 0f;
         public float EffectiveAttackDamage => _stats != null ? _stats.attackDamage * _powerMultiplier : 0f;
+        public float EffectiveAttackCooldown => _stats != null ? _stats.attackCooldown / Mathf.Max(0.2f, _speedMultiplier) : 1f;
+        public float BuildingSwitchDistRatio => _worldConfig != null ? _worldConfig.zombieBuildingSwitchDistRatio : 0.5f;
+        public float NearbyBuildingScanRadius => _worldConfig != null ? _worldConfig.zombieNearbyBuildingScanRadius : 8f;
         public float SpeedMultiplier => _speedMultiplier;
         public float PowerMultiplier => _powerMultiplier;
 
@@ -290,13 +294,13 @@ namespace SurvivalGame.Gameplay.Enemies
             BaseBuilding closest = null;
             float bestDist = float.MaxValue;
 
-            foreach (Collider2D col in hits)
+            for (int i = 0; i < hits.Length; i++)
             {
-                BaseBuilding building = col.GetComponent<BaseBuilding>()
-                                     ?? col.GetComponentInParent<BaseBuilding>();
+                Collider2D col = hits[i];
+                if (col == null) continue;
 
-                if (building == null || !building.HasHealth || building.CurrentHP <= 0f) continue;
-                if (building.Data != null && building.Data.zombiePassThrough) continue;
+                BaseBuilding building = ResolveBuilding(col);
+                if (!IsValidAttackableBuilding(building)) continue;
 
                 Vector2 toBuilding = ((Vector2)building.transform.position - (Vector2)transform.position).normalized;
                 if (Vector2.Dot(moveDir, toBuilding) < 0.2f) continue;
@@ -310,6 +314,51 @@ namespace SurvivalGame.Gameplay.Enemies
             }
 
             return closest;
+        }
+
+        /// <summary>
+        /// Tìm công trình hợp lệ gần nhất thỏa d(công trình) <= maxAllowedDistance (FS-24 / D-06 / AC-057).
+        /// Tự động bỏ qua Campfire, Torch, Sapling (zombiePassThrough / !HasHealth).
+        /// </summary>
+        public BaseBuilding FindNearestBuildingWithinDistance(float maxAllowedDistance)
+        {
+            if (maxAllowedDistance <= 0f) return null;
+
+            float scanRadius = Mathf.Min(NearbyBuildingScanRadius, maxAllowedDistance + 0.75f);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, scanRadius, _buildingLayerMask);
+            BaseBuilding closest = null;
+            float bestDist = maxAllowedDistance;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider2D col = hits[i];
+                if (col == null) continue;
+
+                BaseBuilding building = ResolveBuilding(col);
+                if (!IsValidAttackableBuilding(building)) continue;
+
+                float dist = GetDistanceToBuilding(building);
+                if (dist <= bestDist)
+                {
+                    bestDist = dist;
+                    closest = building;
+                }
+            }
+
+            return closest;
+        }
+
+        private static BaseBuilding ResolveBuilding(Collider2D col)
+        {
+            if (col.TryGetComponent(out BaseBuilding direct)) return direct;
+            return col.GetComponentInParent<BaseBuilding>();
+        }
+
+        private static bool IsValidAttackableBuilding(BaseBuilding building)
+        {
+            if (building == null || !building.HasHealth || building.CurrentHP <= 0f) return false;
+            if (building.Data != null && building.Data.zombiePassThrough) return false;
+            return true;
         }
 
         public float GetDistanceToBuilding(BaseBuilding building)

@@ -59,6 +59,8 @@ namespace SurvivalGame.Data
         [Header("Thông số Hào quang (Aura Tower)")]
         public AuraType auraType = AuraType.None;
         public float auraEffectValue;
+        [Min(0f)] public float auraPlayerHealPerPulse = 3f;
+        [Min(0f)] public float auraBuildingFlatHealPerPulse = 15f;
 
         [Header("Nâng cấp tại chỗ")]
         public BuildingDataSO nextUpgrade;
@@ -104,6 +106,9 @@ namespace SurvivalGame.Data
         [Min(1)] public int saplingHitsToReclaim = 2;
         public ItemDataSO saplingFertilizerItem;
         public GameObject saplingGrownTreePrefab;
+
+        [Header("Thời gian giữ chuột đặt công trình (Zero-Hardcode)")]
+        [Min(0f)] public float buildDurationSeconds = 2.5f;
 
         [Header("Vật phẩm hoàn trả khi tháo dỡ (Zero-Hardcode)")]
         public ItemDataSO returnItemOnDismantle;

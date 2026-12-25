@@ -36,17 +36,30 @@ MonoBehaviour:
   reflectDamage: 0
   auraType: 0
   auraEffectValue: 0
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
   heatRadius: 3.5
+  isPermanentLight: 0
+  campfireMaxBurnDays: 7
+  campfireFuelItem: {fileID: 0}
+  campfireFuelCost: 1
+  campfireRawFoodItem: {fileID: 0}
+  campfireCookedFoodItem: {fileID: 0}
+  campfireCookDropScatter: 0.35
   hygieneRestoreAmount: 150
   utilityCooldownSeconds: 3
+  toiletUseDurationSeconds: 1
+  toiletRewardItem: {fileID: 0}
+  toiletRewardAmount: 1
+  storageCapacity: 20
+  storageDropScatter: 0.55
   purifierInputItem: {fileID: 11400000, guid: 1d67f157327f21145a4dfcd136ee03c7, type: 2}
   purifierOutputItem: {fileID: 11400000, guid: c4d29e9426f7cc14eaa12906fb549e8c, type: 2}
   purifierMaxQueue: 5
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
-  toiletUseDurationSeconds: 1
   purifierBottleEmptyItem: {fileID: 11400000, guid: 513210795051a234c9608b37c8a5016c, type: 2}
   purifierBottleDirtyItem: {fileID: 11400000, guid: 1d67f157327f21145a4dfcd136ee03c7, type: 2}
   purifierBottleCleanItem: {fileID: 11400000, guid: c4d29e9426f7cc14eaa12906fb549e8c, type: 2}
@@ -59,4 +72,5 @@ MonoBehaviour:
   saplingHitsToReclaim: 2
   saplingFertilizerItem: {fileID: 0}
   saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 5
   returnItemOnDismantle: {fileID: 11400000, guid: 7479986f2fedf1641a0007f221f896c4, type: 2}

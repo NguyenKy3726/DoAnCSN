@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c91bb84d2e9b75e409c71c293d6560b3, type: 3}
+  m_Name: Kit_TeslaTower_T6
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
+  itemId: kit_tesla_t6
+  displayName: "Th\xE1p \u0110i\u1EC7n Kim C\u01B0\u01A1ng (T6)"
+  category: 6
+  icon: {fileID: 21300000, guid: bb78efa451f888c408b2def85eb3e196, type: 3}
+  maxStack: 1
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
+    (10.0s) \u0111\u1EC3 \u0111\u1EB7t Th\xE1p \u0110i\u1EC7n Kim C\u01B0\u01A1ng
+    (T6)."
+  hpRestore: 0
+  hpRestoreMaxHpPercent: 0
+  hungerRestore: 0
+  thirstRestore: 0
+  hygieneChange: 0
+  causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
+  buildingToPlace: {fileID: 11400000, guid: ca7e0a8999b991349bf971aa4a57227b, type: 2}

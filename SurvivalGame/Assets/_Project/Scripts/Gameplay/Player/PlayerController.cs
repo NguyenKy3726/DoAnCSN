@@ -9,16 +9,27 @@ namespace SurvivalGame.Gameplay.Player
     {
         [Header("Dữ liệu & Tham chiếu")]
         [SerializeField] private EntityStatsSO _stats;
+        [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private Transform _visualRoot;
+        [SerializeField] private Transform _leftHand;
+        [SerializeField] private Transform _rightHand;
         [SerializeField] private Camera _mainCamera;
 
         [Header("Trạng thái Runtime (Chỉ đọc)")]
         [SerializeField] private float _stunTimer;
         [SerializeField] private float _bonusMoveSpeed;
+        [SerializeField] private bool _isConstructingWave;
 
         private Rigidbody2D _rb;
         private Vector2 _moveInput;
         private bool _isMovementLocked;
+
+        private Vector3 _leftHandRestPos;
+        private Vector3 _rightHandRestPos;
+        private bool _hasLeftHand;
+        private bool _hasRightHand;
+        private float _constructWavePhase;
+        private Vector3 _constructTargetWorldPos;
 
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
         public bool IsStunned => _stunTimer > 0f;
@@ -30,6 +41,13 @@ namespace SurvivalGame.Gameplay.Player
         {
             _rb = GetComponent<Rigidbody2D>();
             if (_mainCamera == null) _mainCamera = Camera.main;
+
+            CacheHandTransforms();
+        }
+
+        private void OnDisable()
+        {
+            ResetConstructWaveImmediate();
         }
 
         private void Update()
@@ -42,11 +60,22 @@ namespace SurvivalGame.Gameplay.Player
             if (IsStunned || _isMovementLocked)
             {
                 _moveInput = Vector2.zero;
+                if (_isConstructingWave)
+                    ResetConstructWaveImmediate();
                 return;
             }
 
             ReadMoveInput();
-            RotateVisualTowardMouse();
+
+            if (_isConstructingWave)
+            {
+                RotateVisualTowardWorldPoint(_constructTargetWorldPos);
+                AnimateBuildingHandsWave(Time.deltaTime);
+            }
+            else
+            {
+                RotateVisualTowardMouse();
+            }
         }
 
         private void FixedUpdate()
@@ -72,6 +101,7 @@ namespace SurvivalGame.Gameplay.Player
             {
                 _moveInput = Vector2.zero;
                 if (_rb != null) _rb.linearVelocity = Vector2.zero;
+                ResetConstructWaveImmediate();
             }
         }
 
@@ -82,8 +112,73 @@ namespace SurvivalGame.Gameplay.Player
             _stunTimer = Mathf.Max(_stunTimer, durationSeconds);
             _moveInput = Vector2.zero;
             if (_rb != null) _rb.linearVelocity = Vector2.zero;
+            ResetConstructWaveImmediate();
 
             Debug.Log($"[Player] Bị CHOÁNG trong {_stunTimer:F1} giây!");
+        }
+
+        /// <summary>
+        /// Bật/tắt hiệu ứng 2 tay nhân vật vẩy lắp ráp hướng về ô lưới đang nhấn giữ xây dựng.
+        /// </summary>
+        public void SetBuildingConstructWave(bool active, Vector3 targetWorldPos)
+        {
+            if (!active)
+            {
+                ResetConstructWaveImmediate();
+                return;
+            }
+
+            if (!_hasLeftHand && !_hasRightHand)
+                CacheHandTransforms();
+
+            if (!_isConstructingWave)
+                _constructWavePhase = 0f;
+
+            _isConstructingWave = true;
+            _constructTargetWorldPos = targetWorldPos;
+        }
+
+        private void CacheHandTransforms()
+        {
+            if (_visualRoot != null)
+            {
+                if (_leftHand == null) _leftHand = _visualRoot.Find("LeftHand");
+                if (_rightHand == null) _rightHand = _visualRoot.Find("RightHand");
+            }
+
+            _hasLeftHand = _leftHand != null;
+            _hasRightHand = _rightHand != null;
+
+            if (_hasLeftHand) _leftHandRestPos = _leftHand.localPosition;
+            if (_hasRightHand) _rightHandRestPos = _rightHand.localPosition;
+        }
+
+        private void AnimateBuildingHandsWave(float deltaTime)
+        {
+            float freq = _worldConfig != null ? Mathf.Max(2f, _worldConfig.buildHandWaveFrequency) : 14f;
+            float amp = _worldConfig != null ? Mathf.Max(0.02f, _worldConfig.buildHandWaveAmplitude) : 0.14f;
+
+            _constructWavePhase += deltaTime * freq;
+            float forwardWave = Mathf.Sin(_constructWavePhase) * amp;
+            float sideWave = Mathf.Cos(_constructWavePhase * 2f) * (amp * 0.4f);
+
+            if (_hasLeftHand && _leftHand != null)
+                _leftHand.localPosition = _leftHandRestPos + new Vector3(sideWave, forwardWave, 0f);
+
+            if (_hasRightHand && _rightHand != null)
+                _rightHand.localPosition = _rightHandRestPos + new Vector3(-sideWave, -forwardWave, 0f);
+        }
+
+        private void ResetConstructWaveImmediate()
+        {
+            if (!_isConstructingWave) return;
+            _isConstructingWave = false;
+
+            if (_hasLeftHand && _leftHand != null)
+                _leftHand.localPosition = _leftHandRestPos;
+
+            if (_hasRightHand && _rightHand != null)
+                _rightHand.localPosition = _rightHandRestPos;
         }
 
         private void ReadMoveInput()
@@ -107,8 +202,14 @@ namespace SurvivalGame.Gameplay.Player
 
             Vector2 mouseScreen = Mouse.current.position.ReadValue();
             Vector3 mouseWorld = _mainCamera.ScreenToWorldPoint(new Vector3(mouseScreen.x, mouseScreen.y, -_mainCamera.transform.position.z));
-            Vector2 dir = (Vector2)mouseWorld - (Vector2)transform.position;
+            RotateVisualTowardWorldPoint(mouseWorld);
+        }
 
+        private void RotateVisualTowardWorldPoint(Vector3 worldPoint)
+        {
+            if (_visualRoot == null) return;
+
+            Vector2 dir = (Vector2)worldPoint - (Vector2)transform.position;
             if (dir.sqrMagnitude > 0.001f)
             {
                 FacingDirection = dir.normalized;

@@ -42,7 +42,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _attackTimer -= deltaTime;
             if (_attackTimer <= 0f)
             {
-                _attackTimer = _zombie.Stats.attackCooldown;
+                _attackTimer = _zombie.EffectiveAttackCooldown;
 
                 _zombie.PlayerDamageable.TakeDamage(new DamageInfo
                 {

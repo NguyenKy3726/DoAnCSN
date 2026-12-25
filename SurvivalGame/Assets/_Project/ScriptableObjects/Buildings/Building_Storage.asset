@@ -36,6 +36,8 @@ MonoBehaviour:
   reflectDamage: 0
   auraType: 0
   auraEffectValue: 0
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
   heatRadius: 3.5
@@ -70,4 +72,5 @@ MonoBehaviour:
   saplingHitsToReclaim: 2
   saplingFertilizerItem: {fileID: 0}
   saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 4
   returnItemOnDismantle: {fileID: 11400000, guid: f004a4f7a999eb0468d365b6e0176864, type: 2}

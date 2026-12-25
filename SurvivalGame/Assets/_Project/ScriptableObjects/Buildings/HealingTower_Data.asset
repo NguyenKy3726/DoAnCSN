@@ -21,7 +21,7 @@ MonoBehaviour:
   gridSize: {x: 1, y: 1}
   hasHealth: 1
   maxHP: 750
-  defenseCapCost: 120
+  defenseCapCost: 0
   defenseCapBonus: 0
   countsAsBoundary: 1
   zombiePassThrough: 0
@@ -29,22 +29,48 @@ MonoBehaviour:
   doorOpenRadius: 1.6
   hammerHitsRequired: 4
   attackDamage: 0
-  attackRange: 5
+  attackRange: 6
   aoeRadius: 0
-  attackInterval: 2
+  attackInterval: 1
   maxChainTargets: 2
   reflectDamage: 0
   auraType: 3
   auraEffectValue: 0.05
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
   heatRadius: 3.5
+  isPermanentLight: 0
+  campfireMaxBurnDays: 7
+  campfireFuelItem: {fileID: 0}
+  campfireFuelCost: 1
+  campfireRawFoodItem: {fileID: 0}
+  campfireCookedFoodItem: {fileID: 0}
+  campfireCookDropScatter: 0.35
   hygieneRestoreAmount: 150
   utilityCooldownSeconds: 3
+  toiletUseDurationSeconds: 1
+  toiletRewardItem: {fileID: 0}
+  toiletRewardAmount: 1
+  storageCapacity: 20
+  storageDropScatter: 0.55
   purifierInputItem: {fileID: 0}
   purifierOutputItem: {fileID: 0}
   purifierMaxQueue: 5
   purifierDurationSeconds: 4
   purifierDirectThirstRestore: 45
-  toiletUseDurationSeconds: 1
+  purifierBottleEmptyItem: {fileID: 0}
+  purifierBottleDirtyItem: {fileID: 0}
+  purifierBottleCleanItem: {fileID: 0}
+  purifierBucketEmptyItem: {fileID: 0}
+  purifierBucketDirtyItem: {fileID: 0}
+  purifierBucketCleanItem: {fileID: 0}
+  purifierBatchSize: 10
+  purifierUnitsPerSecond: 2
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 9
   returnItemOnDismantle: {fileID: 11400000, guid: 563fd6258bd75b846aee4e7c11937db5, type: 2}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c91bb84d2e9b75e409c71c293d6560b3, type: 3}
+  m_Name: Kit_PowerTower_P4
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.ItemDataSO
+  itemId: kit_power_tower_p4
+  displayName: "Th\xE1p N\u0103ng L\u01B0\u1EE3ng (P4)"
+  category: 6
+  icon: {fileID: 21300000, guid: a1762a19a6279a447a805d5bc6a38b7d, type: 3}
+  maxStack: 1
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
+    (8.5s) \u0111\u1EC3 \u0111\u1EB7t Th\xE1p N\u0103ng L\u01B0\u1EE3ng (P4)."
+  hpRestore: 0
+  hpRestoreMaxHpPercent: 0
+  hungerRestore: 0
+  thirstRestore: 0
+  hygieneChange: 0
+  causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
+  buildingToPlace: {fileID: 11400000, guid: b76e448eeda61e642b9abdc9749a532e, type: 2}

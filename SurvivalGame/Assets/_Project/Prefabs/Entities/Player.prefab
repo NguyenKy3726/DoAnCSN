@@ -331,8 +331,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.PlayerController
   _stats: {fileID: 11400000, guid: e0fbfa78066c870429ed1def4ad0b8ff, type: 2}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _visualRoot: {fileID: 6351067768534902334}
+  _leftHand: {fileID: 89793926689305687}
+  _rightHand: {fileID: 1550401254365469706}
   _mainCamera: {fileID: 0}
+  _stunTimer: 0
+  _bonusMoveSpeed: 0
+  _isConstructingWave: 0
 --- !u!114 &1658642153488794644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -346,17 +352,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Survival.PlayerSurvivalController
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
-  _hungerDrainPerMin: 6.25
-  _thirstDrainPerMin: 6.25
-  _hygieneDrainPerMin: 3.125
-  _tempChangePerMin: 10
   _isNearHeatSource: 0
   _isColdNight: 0
   _debugHP: 0
+  _debugMaxHP: 0
   _debugHunger: 0
   _debugThirst: 0
   _debugTemp: 0
   _debugHygiene: 0
+  _debugNightColdExposed: 0
 --- !u!114 &5411644062191476651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -370,11 +374,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.CombatSwing
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _targetSelector: {fileID: 0}
+  _playerInventory: {fileID: 0}
+  _playerController: {fileID: 0}
+  _placementController: {fileID: 0}
   _equippedTool: {fileID: 0}
-  _visualRoot: {fileID: 6351067768534902334}
   _rightHand: {fileID: 1550401254365469706}
-  _attackOffset: 0.85
-  _attackRadius: 0.7
 --- !u!114 &1415243060307644573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -387,6 +392,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b2ad9894503e5d4a9ed948cca7efbca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Inventory.PlayerInventoryController
+  _itemDropPrefab: {fileID: 0}
   _selectedHotbarIndex: 0
   _debugSlots: []
 --- !u!114 &7037378627812969442

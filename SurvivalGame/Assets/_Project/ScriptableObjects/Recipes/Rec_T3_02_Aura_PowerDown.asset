@@ -19,7 +19,7 @@ MonoBehaviour:
     amount: 3
   - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
     amount: 4
-  spCost: 50
+  spCost: 200
   outputItem: {fileID: 11400000, guid: 029b7823a5c31fe4b846df5c184ad690, type: 2}
   outputAmount: 1
   outputBuilding: {fileID: 11400000, guid: 7d965bfcb229cf243ac0dc8007ee5e13, type: 2}

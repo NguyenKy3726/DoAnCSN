@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Building_TeslaTower_T4
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: tesla_t4
+  displayName: "Th\xE1p \u0110i\u1EC7n B\u1EA1c (T4)"
+  category: 8
+  tier: 4
+  icon: {fileID: 21300000, guid: 1fb8767ce13fae74099824af01785da5, type: 3}
+  prefab: {fileID: 1277829763909213773, guid: 001b029ecb8511d4bbfe23c4ab5f9a6d, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 900
+  defenseCapCost: 45
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 0
+  doorOpenRadius: 1.6
+  hammerHitsRequired: 4
+  attackDamage: 64
+  attackRange: 7.5
+  aoeRadius: 3.2
+  attackInterval: 0.95
+  maxChainTargets: 3
+  reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
+  nextUpgrade: {fileID: 11400000, guid: 8ff9ee5305f7204478f16761fe981488, type: 2}
+  upgradeIngredients:
+  - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
+    amount: 8
+  - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: aec3e2cda0a408e41a47035466b5f4ee, type: 2}
+    amount: 6
+  heatRadius: 5
+  isPermanentLight: 0
+  campfireMaxBurnDays: 7
+  campfireFuelItem: {fileID: 0}
+  campfireFuelCost: 1
+  campfireRawFoodItem: {fileID: 0}
+  campfireCookedFoodItem: {fileID: 0}
+  campfireCookDropScatter: 0.35
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  toiletUseDurationSeconds: 1
+  toiletRewardItem: {fileID: 0}
+  toiletRewardAmount: 1
+  storageCapacity: 20
+  storageDropScatter: 0.55
+  purifierInputItem: {fileID: 0}
+  purifierOutputItem: {fileID: 0}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45
+  purifierBottleEmptyItem: {fileID: 0}
+  purifierBottleDirtyItem: {fileID: 0}
+  purifierBottleCleanItem: {fileID: 0}
+  purifierBucketEmptyItem: {fileID: 0}
+  purifierBucketDirtyItem: {fileID: 0}
+  purifierBucketCleanItem: {fileID: 0}
+  purifierBatchSize: 10
+  purifierUnitsPerSecond: 2
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 8.5
+  returnItemOnDismantle: {fileID: 11400000, guid: 96976d0f1d2f32c4aa969258cc9c6020, type: 2}

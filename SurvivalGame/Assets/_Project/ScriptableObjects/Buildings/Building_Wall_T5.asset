@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dde485ae18c65df40921f2515513f9c7, type: 3}
+  m_Name: Building_Wall_T5
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.BuildingDataSO
+  buildingId: wall_t5
+  displayName: "T\u01B0\u1EDDng V\xE0ng (T5)"
+  category: 2
+  tier: 5
+  icon: {fileID: 21300000, guid: 6526bb82a1494e34ab04fb3a8c342821, type: 3}
+  prefab: {fileID: 6605714712996434083, guid: ac229a870db157649bda39897a74acc9, type: 3}
+  gridSize: {x: 1, y: 1}
+  hasHealth: 1
+  maxHP: 1500
+  defenseCapCost: 0
+  defenseCapBonus: 0
+  countsAsBoundary: 1
+  zombiePassThrough: 0
+  autoOpenForPlayer: 0
+  doorOpenRadius: 1.6
+  hammerHitsRequired: 4
+  attackDamage: 0
+  attackRange: 0
+  aoeRadius: 0
+  attackInterval: 1
+  maxChainTargets: 2
+  reflectDamage: 0
+  auraType: 0
+  auraEffectValue: 0
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
+  nextUpgrade: {fileID: 11400000, guid: eb7ac0046720c824eb3f255b118521a5, type: 2}
+  upgradeIngredients:
+  - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
+    amount: 2
+  heatRadius: 5
+  isPermanentLight: 0
+  campfireMaxBurnDays: 7
+  campfireFuelItem: {fileID: 0}
+  campfireFuelCost: 1
+  campfireRawFoodItem: {fileID: 0}
+  campfireCookedFoodItem: {fileID: 0}
+  campfireCookDropScatter: 0.35
+  hygieneRestoreAmount: 150
+  utilityCooldownSeconds: 3
+  toiletUseDurationSeconds: 1
+  toiletRewardItem: {fileID: 0}
+  toiletRewardAmount: 1
+  storageCapacity: 20
+  storageDropScatter: 0.55
+  purifierInputItem: {fileID: 0}
+  purifierOutputItem: {fileID: 0}
+  purifierMaxQueue: 5
+  purifierDurationSeconds: 4
+  purifierDirectThirstRestore: 45
+  purifierBottleEmptyItem: {fileID: 0}
+  purifierBottleDirtyItem: {fileID: 0}
+  purifierBottleCleanItem: {fileID: 0}
+  purifierBucketEmptyItem: {fileID: 0}
+  purifierBucketDirtyItem: {fileID: 0}
+  purifierBucketCleanItem: {fileID: 0}
+  purifierBatchSize: 10
+  purifierUnitsPerSecond: 2
+  saplingGrowDays: 2
+  saplingHitsToReclaim: 2
+  saplingFertilizerItem: {fileID: 0}
+  saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 6.2
+  returnItemOnDismantle: {fileID: 11400000, guid: 37934485dca08c64a97702aafea53d78, type: 2}

@@ -58,6 +58,10 @@ namespace SurvivalGame.Data
         public float dismantleResetSeconds = 5f;
         public float wrenchRepairPercent = 0.15f;
         public float mechanicPetRepairPercent = 0.05f;
+        [Range(0.1f, 1f)] public float zombieBuildingSwitchDistRatio = 0.5f;
+        [Min(1f)] public float zombieNearbyBuildingScanRadius = 8f;
+        [Min(2f)] public float buildHandWaveFrequency = 14f;
+        [Min(0.02f)] public float buildHandWaveAmplitude = 0.14f;
 
         [Header("Đẩy người chơi khi đặt công trình cứng trúng vị trí đứng")]
         [Min(0.15f)] public float playerPushClearanceRadius = 0.35f;

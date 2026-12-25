@@ -17,11 +17,16 @@ MonoBehaviour:
   category: 6
   icon: {fileID: 21300000, guid: bb66ae6f8d25f694e9e501a05ded01b8, type: 3}
   maxStack: 99
-  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
-    Ph\xF2ng th\xED nghi\u1EC7m (T3)."
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
+    (8.0s) \u0111\u1EC3 \u0111\u1EB7t Ph\xF2ng th\xED nghi\u1EC7m (T3)."
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 11400000, guid: 3b5c6b683e1d55f439833f9ca01fa70f, type: 2}

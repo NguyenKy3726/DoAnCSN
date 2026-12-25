@@ -53,6 +53,10 @@ MonoBehaviour:
   dismantleResetSeconds: 5
   wrenchRepairPercent: 0.15
   mechanicPetRepairPercent: 0.05
+  zombieBuildingSwitchDistRatio: 0.5
+  zombieNearbyBuildingScanRadius: 8
+  buildHandWaveFrequency: 14
+  buildHandWaveAmplitude: 0.14
   playerPushClearanceRadius: 0.35
   playerPushSearchRings: 2
   resourceRespawnMinPlayerDistance: 3.5

@@ -36,6 +36,8 @@ MonoBehaviour:
   reflectDamage: 0
   auraType: 0
   auraEffectValue: 0
+  auraPlayerHealPerPulse: 3
+  auraBuildingFlatHealPerPulse: 15
   nextUpgrade: {fileID: 0}
   upgradeIngredients: []
   heatRadius: 2
@@ -51,6 +53,8 @@ MonoBehaviour:
   toiletUseDurationSeconds: 1
   toiletRewardItem: {fileID: 0}
   toiletRewardAmount: 1
+  storageCapacity: 20
+  storageDropScatter: 0.55
   purifierInputItem: {fileID: 0}
   purifierOutputItem: {fileID: 0}
   purifierMaxQueue: 5
@@ -68,4 +72,5 @@ MonoBehaviour:
   saplingHitsToReclaim: 2
   saplingFertilizerItem: {fileID: 0}
   saplingGrownTreePrefab: {fileID: 0}
+  buildDurationSeconds: 1.5
   returnItemOnDismantle: {fileID: 11400000, guid: 1fdeb850ea8c8604da5ebe96a174d009, type: 2}

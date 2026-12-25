@@ -36,11 +36,11 @@ namespace SurvivalGame.Gameplay.Enemies
                 return;
             }
 
-            // Kiểm tra khoảng cách đến mép công trình
+            // Kiểm tra khoảng cách đến mép công trình: nếu bị đẩy lùi nhẹ thì giữ nguyên CurrentBuildingTarget
+            // và chuyển sang ChaseState để bước lại sát công trình đang khóa (AC-058)
             float dist = _zombie.GetDistanceToBuilding(target);
             if (dist > _zombie.Stats.attackRange * 1.25f)
             {
-                _zombie.SetBuildingTarget(null);
                 _zombie.FSM.ChangeState(_zombie.ChaseState);
                 return;
             }
@@ -48,7 +48,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _attackTimer -= deltaTime;
             if (_attackTimer <= 0f)
             {
-                _attackTimer = _zombie.Stats.attackCooldown;
+                _attackTimer = _zombie.EffectiveAttackCooldown;
 
                 // IsPlayerAttack = false để TrapBuilding tự kích hoạt phản sát thương chuẩn 1 lần
                 target.TakeDamage(new DamageInfo

@@ -112,9 +112,15 @@ namespace SurvivalGame.Gameplay.Buildings
             }
             else
             {
-                float threshold = _worldConfig != null ? _worldConfig.dismantleThreshold : 100f;
+                // Chuẩn FS-34 / D-14 / AC-095: Tích 40 điểm/nhát vào ngưỡng MaxHP (⌈MaxHP / 40⌉ nhát);
+                // riêng công trình không có thanh máu dùng hammerHitsRequired * 40 (Torch = 1 nhát, Campfire = 4 nhát).
+                float pointsPerHit = _worldConfig != null ? Mathf.Max(1f, _worldConfig.dismantlePointsPerHit) : 40f;
+                float threshold = HasHealth
+                    ? Mathf.Max(pointsPerHit, _maxHp)
+                    : ((_data != null ? Mathf.Max(1, _data.hammerHitsRequired) : 4) * pointsPerHit);
+
                 _dismantleProgress += progressOrHits;
-                Debug.Log($"[BaseBuilding] Tháo dỡ thường: {_dismantleProgress}/{threshold} điểm");
+                Debug.Log($"[BaseBuilding] Tháo dỡ thường: {_dismantleProgress:F0}/{threshold:F0} điểm");
 
                 if (_dismantleProgress >= threshold)
                     HandleDismantled();
@@ -141,6 +147,14 @@ namespace SurvivalGame.Gameplay.Buildings
             OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
 
             Debug.Log($"[BaseBuilding] Đã sửa {name} (+{healAmount:F1} HP) -> HP hiện tại: {_currentHp}/{_maxHp}");
+        }
+
+        public virtual void RepairFlat(float flatAmount)
+        {
+            if (!NeedsRepair() || flatAmount <= 0f) return;
+
+            _currentHp = Mathf.Min(_maxHp, _currentHp + flatAmount);
+            OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
         }
 
         public virtual string GetPromptText()

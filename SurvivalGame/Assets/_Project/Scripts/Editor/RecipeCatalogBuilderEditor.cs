@@ -205,10 +205,10 @@ namespace SurvivalGame.EditorTools
             AddRecipe(allRecipes, "Rec_T2_06_CannonTower_T1", 2, kitCannonT1, 1, 0, (stone, 8), (iron, 8), (coal, 6));
             AddRecipe(allRecipes, "Rec_T2_07_Laboratory", 2, kitLab, 1, 0, (silver, 6), (gold, 4), (diamond, 2));
 
-            // --- TIER 3: LABORATORY (3 Tháp Đá) ---
-            AddRecipe(allRecipes, "Rec_T3_01_Aura_SpeedDown", 3, kitAuraBlue, 1, 50, (magicBlue, 3), (silver, 4));
-            AddRecipe(allRecipes, "Rec_T3_02_Aura_PowerDown", 3, kitAuraRed, 1, 50, (magicRed, 3), (gold, 4));
-            AddRecipe(allRecipes, "Rec_T3_03_Aura_Healing", 3, kitAuraYellow, 1, 50, (magicYellow, 3), (diamond, 2));
+            // --- TIER 3: LABORATORY (3 Tháp Đá — 200 SP theo File 1 v14 FS-33) ---
+            AddRecipe(allRecipes, "Rec_T3_01_Aura_SpeedDown", 3, kitAuraBlue, 1, 200, (magicBlue, 3), (silver, 4));
+            AddRecipe(allRecipes, "Rec_T3_02_Aura_PowerDown", 3, kitAuraRed, 1, 200, (magicRed, 3), (gold, 4));
+            AddRecipe(allRecipes, "Rec_T3_03_Aura_Healing", 3, kitAuraYellow, 1, 200, (magicYellow, 3), (diamond, 2));
 
             // --- TIER 4: ANVIL ---
             AddRecipe(allRecipes, "Rec_T4_01_Wall_T2", 4, kitWallT2, 1, 0, (stone, 6), (iron, 2));

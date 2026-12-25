@@ -17,11 +17,16 @@ MonoBehaviour:
   category: 6
   icon: {fileID: 0}
   maxStack: 1
-  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 Click tr\xE1i \u0111\u1EC3 \u0111\u1EB7t
-    Healing Tower."
+  description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
+    (9.0s) \u0111\u1EC3 \u0111\u1EB7t Healing Tower."
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 11400000, guid: 41a643c753b5c294bb26fa2a251f794d, type: 2}
