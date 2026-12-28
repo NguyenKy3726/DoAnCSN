@@ -64,6 +64,8 @@ MonoBehaviour:
   resourceRespawnMinPlayerDistance: 3.5
   resourceRespawnMaxAttempts: 50
   resourceRespawnRespectBiomeZones: 1
+  animalRespawnMinPlayerDistance: 7.5
+  animalRespawnMaxAttempts: 50
   hudToastDurationSeconds: 2.2
   dawnDayBannerDurationSeconds: 2.6
   floatingPickupDurationSeconds: 1.1

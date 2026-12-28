@@ -2,10 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Animals;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Pets;
+using SurvivalGame.Gameplay.Resources;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Factories;
 using SurvivalGame.Systems.Grid;
@@ -27,6 +29,7 @@ namespace SurvivalGame.Systems.Save
         [SerializeField] private TimeManager _timeManager;
         [SerializeField] private WeatherManager _weatherManager;
         [SerializeField] private GridSystem _gridSystem;
+        [SerializeField] private TerritoryFloodFill _territoryFloodFill;
         [SerializeField] private LakeWaterManager _lakeWaterManager;
         [SerializeField] private BuildingFactory _buildingFactory;
         [SerializeField] private PlayerSurvivalController _playerSurvival;
@@ -107,7 +110,7 @@ namespace SurvivalGame.Systems.Save
             bool ok = JsonSaveService.Save(data, alsoWriteDawnBackup);
             if (ok)
             {
-                Debug.Log($"[Save] Đã lưu JSON ({data.activeMatch.buildings.Count} công trình, {data.activeMatch.lakes.Count} hồ vơi, {data.activeMatch.inventorySlots.Count} ô túi).");
+                Debug.Log($"[Save] Đã lưu JSON ({data.activeMatch.buildings.Count} công trình, {data.activeMatch.resourceNodes.Count} mỏ, {data.activeMatch.animals.Count} thú, {data.activeMatch.lakes.Count} hồ vơi).");
             }
             return ok;
         }
@@ -246,6 +249,50 @@ namespace SurvivalGame.Systems.Save
                 }
             }
 
+            // Lưu trạng thái toàn bộ Mỏ tài nguyên (gồm cây trồng từ Sapling) & 70 Động vật trên Đảo 12x
+            m.hasWorldEntitiesSnapshot = true;
+
+            ResourceNode[] allNodes = FindObjectsByType<ResourceNode>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allNodes.Length; i++)
+            {
+                ResourceNode node = allNodes[i];
+                if (node == null || node.NodeData == null || string.IsNullOrEmpty(node.NodeData.nodeId))
+                    continue;
+
+                Vector2Int cell = _gridSystem != null
+                    ? _gridSystem.WorldToCell(node.transform.position)
+                    : new Vector2Int(Mathf.FloorToInt(node.transform.position.x), Mathf.FloorToInt(node.transform.position.y));
+
+                bool depleted = node.IsDepleted;
+                m.resourceNodes.Add(new ResourceNodeSaveData
+                {
+                    nodeId = node.NodeData.nodeId,
+                    cellX = cell.x,
+                    cellY = cell.y,
+                    isDepleted = depleted,
+                    hpRatio = depleted ? 0f : node.GetHpRatio()
+                });
+            }
+
+            BaseAnimal[] allAnimals = FindObjectsByType<BaseAnimal>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allAnimals.Length; i++)
+            {
+                BaseAnimal animal = allAnimals[i];
+                if (animal == null || animal.Data == null || string.IsNullOrEmpty(animal.Data.animalId))
+                    continue;
+
+                bool dead = animal.IsDeadOrInactive;
+                Vector3 aPos = animal.transform.position;
+                m.animals.Add(new AnimalSaveData
+                {
+                    animalId = animal.Data.animalId,
+                    posX = aPos.x,
+                    posY = aPos.y,
+                    isDead = dead,
+                    hpRatio = dead ? 0f : animal.GetHpRatio()
+                });
+            }
+
             return m;
         }
 
@@ -314,6 +361,7 @@ namespace SurvivalGame.Systems.Save
             }
 
             RestoreAllBuildings(m.buildings);
+            RestoreWorldResourcesAndAnimals(m);
 
             if (_lakeWaterManager != null)
             {
@@ -410,6 +458,189 @@ namespace SurvivalGame.Systems.Save
                 savedPrimaryTent.SetAsPrimaryHomeTent();
         }
 
+        private void RestoreWorldResourcesAndAnimals(MatchSaveData m)
+        {
+            if (m == null) return;
+
+            ResourceNode[] sceneNodes = FindObjectsByType<ResourceNode>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            BaseAnimal[] sceneAnimals = FindObjectsByType<BaseAnimal>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+            // Tương thích ngược với các file lưu cũ (trước Bước 12.5c chưa có snapshot tài nguyên/thú):
+            // Tự động ẩn mọi cây/đá gốc nằm trùng ô công trình hoặc nằm trong sân căn cứ đã bo kín BFS
+            if (!m.hasWorldEntitiesSnapshot)
+            {
+                CleanupLegacyEnclosedResourcesAndAnimals(sceneNodes, sceneAnimals);
+                return;
+            }
+
+            // 1. Khôi phục toàn bộ Mỏ tài nguyên (tái sử dụng Pool có sẵn trên Scene + sinh bù cây mới mọc từ Sapling nếu có)
+            GameObject resRootObj = GameObject.Find("WorldResources");
+            Transform resParent = resRootObj != null ? resRootObj.transform : null;
+
+            Dictionary<string, Queue<ResourceNode>> nodePools = new Dictionary<string, Queue<ResourceNode>>();
+            for (int i = 0; i < sceneNodes.Length; i++)
+            {
+                ResourceNode n = sceneNodes[i];
+                if (n == null || n.NodeData == null || string.IsNullOrEmpty(n.NodeData.nodeId)) continue;
+
+                if (!nodePools.TryGetValue(n.NodeData.nodeId, out Queue<ResourceNode> q))
+                {
+                    q = new Queue<ResourceNode>();
+                    nodePools[n.NodeData.nodeId] = q;
+                }
+                q.Enqueue(n);
+            }
+
+            if (m.resourceNodes != null)
+            {
+                for (int i = 0; i < m.resourceNodes.Count; i++)
+                {
+                    ResourceNodeSaveData rs = m.resourceNodes[i];
+                    if (rs == null || string.IsNullOrEmpty(rs.nodeId)) continue;
+
+                    Vector2Int cell = new Vector2Int(rs.cellX, rs.cellY);
+                    Vector3 worldPos = _gridSystem != null
+                        ? _gridSystem.CellToWorldCenter(cell)
+                        : new Vector3(cell.x + 0.5f, cell.y + 0.5f, 0f);
+
+                    // Không bao giờ cho phép mỏ tài nguyên sống đè lên cùng 1 ô với công trình đã xây
+                    bool overlapsBuilding = _gridSystem != null && _gridSystem.TryGetCellData(cell, out _);
+                    bool finalDepleted = rs.isDepleted || overlapsBuilding;
+
+                    ResourceNode targetNode = null;
+                    if (nodePools.TryGetValue(rs.nodeId, out Queue<ResourceNode> q) && q.Count > 0)
+                    {
+                        targetNode = q.Dequeue();
+                    }
+                    else if (_saveCatalog != null)
+                    {
+                        GameObject prefab = _saveCatalog.FindResourcePrefab(rs.nodeId);
+                        if (prefab != null)
+                        {
+                            GameObject spawned = Instantiate(prefab, worldPos, Quaternion.identity, resParent);
+                            spawned.name = $"{prefab.name}_Saved_{cell.x}_{cell.y}";
+                            spawned.TryGetComponent(out targetNode);
+                        }
+                    }
+
+                    if (targetNode != null)
+                    {
+                        float ratio = rs.hpRatio > 0.001f ? rs.hpRatio : 1f;
+                        targetNode.RestoreSavedState(worldPos, finalDepleted, ratio);
+                    }
+                }
+            }
+
+            // Ẩn các mỏ dư thừa không có trong bản lưu
+            foreach (Queue<ResourceNode> leftoverQueue in nodePools.Values)
+            {
+                while (leftoverQueue.Count > 0)
+                {
+                    ResourceNode extra = leftoverQueue.Dequeue();
+                    if (extra != null)
+                        extra.RestoreSavedState(extra.transform.position, depleted: true, hpRatio: 0f);
+                }
+            }
+
+            // 2. Khôi phục toàn bộ 70 Động vật hoang dã (vị trí, máu hiện tại hoặc trạng thái đã bị săn chờ mưa sau)
+            GameObject aniRootObj = GameObject.Find("WorldAnimals");
+            Transform aniParent = aniRootObj != null ? aniRootObj.transform : null;
+
+            Dictionary<string, Queue<BaseAnimal>> animalPools = new Dictionary<string, Queue<BaseAnimal>>();
+            for (int i = 0; i < sceneAnimals.Length; i++)
+            {
+                BaseAnimal a = sceneAnimals[i];
+                if (a == null || a.Data == null || string.IsNullOrEmpty(a.Data.animalId)) continue;
+
+                if (!animalPools.TryGetValue(a.Data.animalId, out Queue<BaseAnimal> q))
+                {
+                    q = new Queue<BaseAnimal>();
+                    animalPools[a.Data.animalId] = q;
+                }
+                q.Enqueue(a);
+            }
+
+            if (m.animals != null)
+            {
+                for (int i = 0; i < m.animals.Count; i++)
+                {
+                    AnimalSaveData ans = m.animals[i];
+                    if (ans == null || string.IsNullOrEmpty(ans.animalId)) continue;
+
+                    BaseAnimal targetAnimal = null;
+                    if (animalPools.TryGetValue(ans.animalId, out Queue<BaseAnimal> q) && q.Count > 0)
+                    {
+                        targetAnimal = q.Dequeue();
+                    }
+                    else if (_saveCatalog != null)
+                    {
+                        GameObject prefab = _saveCatalog.FindAnimalPrefab(ans.animalId);
+                        if (prefab != null)
+                        {
+                            GameObject spawned = Instantiate(prefab, new Vector3(ans.posX, ans.posY, 0f), Quaternion.identity, aniParent);
+                            spawned.TryGetComponent(out targetAnimal);
+                        }
+                    }
+
+                    if (targetAnimal != null)
+                    {
+                        if (ans.isDead)
+                            targetAnimal.SetDeadForSaveLoad();
+                        else
+                            targetAnimal.RespawnAt(new Vector3(ans.posX, ans.posY, 0f), ans.hpRatio > 0.001f ? ans.hpRatio : 1f);
+                    }
+                }
+            }
+
+            foreach (Queue<BaseAnimal> leftoverQueue in animalPools.Values)
+            {
+                while (leftoverQueue.Count > 0)
+                {
+                    BaseAnimal extra = leftoverQueue.Dequeue();
+                    if (extra != null)
+                        extra.SetDeadForSaveLoad();
+                }
+            }
+
+            Physics2D.SyncTransforms();
+        }
+
+        private void CleanupLegacyEnclosedResourcesAndAnimals(ResourceNode[] sceneNodes, BaseAnimal[] sceneAnimals)
+        {
+            if (_gridSystem == null) return;
+
+            HashSet<Vector2Int> enclosedCells = new HashSet<Vector2Int>();
+            if (_territoryFloodFill != null)
+            {
+                Vector2Int playerCell = _playerSurvival != null
+                    ? _gridSystem.WorldToCell(_playerSurvival.transform.position)
+                    : Vector2Int.zero;
+                _territoryFloodFill.CollectAllEnclosedCells(playerCell, enclosedCells);
+            }
+
+            for (int i = 0; i < sceneNodes.Length; i++)
+            {
+                ResourceNode n = sceneNodes[i];
+                if (n == null || n.IsDepleted) continue;
+
+                Vector2Int cell = _gridSystem.WorldToCell(n.transform.position);
+                if (_gridSystem.TryGetCellData(cell, out _) || enclosedCells.Contains(cell))
+                    n.RestoreSavedState(n.transform.position, depleted: true, hpRatio: 0f);
+            }
+
+            for (int i = 0; i < sceneAnimals.Length; i++)
+            {
+                BaseAnimal a = sceneAnimals[i];
+                if (a == null || a.IsDeadOrInactive) continue;
+
+                Vector2Int cell = _gridSystem.WorldToCell(a.transform.position);
+                if (enclosedCells.Contains(cell))
+                    a.SetDeadForSaveLoad();
+            }
+
+            Physics2D.SyncTransforms();
+        }
+
         private static SlotSaveData BuildSlotSaveData(int index, InventorySlot slot)
         {
             return new SlotSaveData
@@ -428,6 +659,7 @@ namespace SurvivalGame.Systems.Save
             if (_timeManager == null) _timeManager = FindFirstObjectByType<TimeManager>();
             if (_weatherManager == null) _weatherManager = FindFirstObjectByType<WeatherManager>();
             if (_gridSystem == null) _gridSystem = FindFirstObjectByType<GridSystem>();
+            if (_territoryFloodFill == null) _territoryFloodFill = FindFirstObjectByType<TerritoryFloodFill>();
             if (_lakeWaterManager == null) _lakeWaterManager = FindFirstObjectByType<LakeWaterManager>();
             if (_buildingFactory == null) _buildingFactory = FindFirstObjectByType<BuildingFactory>();
             if (_playerSurvival == null) _playerSurvival = FindFirstObjectByType<PlayerSurvivalController>();

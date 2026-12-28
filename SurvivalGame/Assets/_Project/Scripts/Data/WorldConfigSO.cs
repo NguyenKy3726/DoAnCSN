@@ -69,10 +69,12 @@ namespace SurvivalGame.Data
         [Min(0.15f)] public float playerPushClearanceRadius = 0.35f;
         [Range(1, 4)] public int playerPushSearchRings = 2;
 
-        [Header("Tái tạo Tài nguyên ngẫu nhiên sau mưa (FS-36 - Zero-Hardcode)")]
+        [Header("Tái tạo Tài nguyên & Động vật ngẫu nhiên sau mưa (FS-36 - Zero-Hardcode)")]
         [Min(1f)] public float resourceRespawnMinPlayerDistance = 3.5f;
         [Min(5)] public int resourceRespawnMaxAttempts = 50;
         public bool resourceRespawnRespectBiomeZones = true;
+        [Min(3f)] public float animalRespawnMinPlayerDistance = 7.5f; // Xa hơn tầm phát hiện 5.5m của Sói/Gấu
+        [Min(5)] public int animalRespawnMaxAttempts = 50;
 
         [Header("Phản hồi HUD, Chữ nổi & La bàn Lều (Zero-Hardcode - Bước 12.5b)")]
         [Min(0.5f)] public float hudToastDurationSeconds = 2.2f;

@@ -133,7 +133,7 @@ namespace SurvivalGame.UI
         {
             if (_view == null) return;
             float dur = _worldConfig != null ? _worldConfig.hudToastDurationSeconds : 2.2f;
-            _view.ShowToast("Mưa đã tạnh — Toàn bộ hồ nước đầy 100% & tài nguyên đã mọc lại!", isWarning: false, dur);
+            _view.ShowToast("Mưa đã tạnh — Hồ nước đầy 100%, tài nguyên & thú hoang đã tái sinh!", isWarning: false, dur);
         }
 
         private void UpdateStunOverhead()

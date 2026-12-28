@@ -42,6 +42,11 @@ namespace SurvivalGame.Systems.Save
 
         public List<BuildingSaveData> buildings = new List<BuildingSaveData>();
         public List<LakeSaveData> lakes = new List<LakeSaveData>();
+
+        // Trạng thái Mỏ tài nguyên (gồm cây trồng từ Sapling) & 70 Động vật trên Đảo 12x (Bước 12.5c)
+        public bool hasWorldEntitiesSnapshot;
+        public List<ResourceNodeSaveData> resourceNodes = new List<ResourceNodeSaveData>();
+        public List<AnimalSaveData> animals = new List<AnimalSaveData>();
     }
 
     [Serializable]
@@ -81,5 +86,25 @@ namespace SurvivalGame.Systems.Save
     {
         public string lakeId;
         public int currentUnits;
+    }
+
+    [Serializable]
+    public class ResourceNodeSaveData
+    {
+        public string nodeId;
+        public int cellX;
+        public int cellY;
+        public bool isDepleted;
+        public float hpRatio = 1f;
+    }
+
+    [Serializable]
+    public class AnimalSaveData
+    {
+        public string animalId;
+        public float posX;
+        public float posY;
+        public bool isDead;
+        public float hpRatio = 1f;
     }
 }

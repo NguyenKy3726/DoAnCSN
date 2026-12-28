@@ -75,6 +75,44 @@ namespace SurvivalGame.Gameplay.Resources
             CurrentHP = MaxHP;
         }
 
+        public float GetHpRatio()
+        {
+            return MaxHP > 0f ? Mathf.Clamp01(CurrentHP / MaxHP) : 1f;
+        }
+
+        /// <summary>
+        /// Khôi phục chính xác vị trí và trạng thái còn/cạn của mỏ tài nguyên từ file lưu JSON.
+        /// </summary>
+        public void RestoreSavedState(Vector3 savedWorldPosition, bool depleted, float hpRatio)
+        {
+            if (_shakeRoutine != null)
+            {
+                StopCoroutine(_shakeRoutine);
+                _shakeRoutine = null;
+            }
+
+            savedWorldPosition.z = 0f;
+            transform.position = savedWorldPosition;
+
+            if (_visualTransform == null) _visualTransform = transform;
+            _originalVisualPos = _visualTransform.localPosition;
+
+            _allNodes.Add(this);
+
+            if (depleted)
+            {
+                CurrentHP = 0f;
+                if (gameObject.activeSelf)
+                    gameObject.SetActive(false);
+            }
+            else
+            {
+                CurrentHP = Mathf.Clamp(MaxHP * Mathf.Clamp(hpRatio, 0.01f, 1f), 1f, MaxHP);
+                if (!gameObject.activeSelf)
+                    gameObject.SetActive(true);
+            }
+        }
+
         public void TakeDamage(DamageInfo info)
         {
             if (info.IsPlayerAttack && CurrentHP > 0f)

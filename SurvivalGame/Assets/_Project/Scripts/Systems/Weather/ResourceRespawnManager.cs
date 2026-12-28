@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay.Animals;
 using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Gameplay.Resources;
 using SurvivalGame.Systems.Grid;
@@ -32,8 +33,10 @@ namespace SurvivalGame.Systems.Weather
 
         private readonly List<Vector2Int> _cachedLandCells = new List<Vector2Int>(24000);
         private readonly Dictionary<string, ResourceSpawnRule> _ruleByNodeId = new Dictionary<string, ResourceSpawnRule>();
+        private readonly Dictionary<string, AnimalSpawnRule> _ruleByAnimalId = new Dictionary<string, AnimalSpawnRule>();
         private readonly HashSet<Vector2Int> _enclosedCellsBuffer = new HashSet<Vector2Int>();
         private readonly HashSet<Vector2Int> _occupiedResourceCells = new HashSet<Vector2Int>();
+        private readonly List<Vector2> _activeAnimalPositionsBuffer = new List<Vector2>(96);
 
         private Vector2Int _islandOriginCell;
         private bool _isLandCacheReady;
@@ -74,6 +77,7 @@ namespace SurvivalGame.Systems.Weather
         private void HandleRainEnded()
         {
             RespawnDepletedResourcesRandomly();
+            RespawnHuntedAnimalsRandomly();
         }
 
         /// <summary>
@@ -180,6 +184,164 @@ namespace SurvivalGame.Systems.Weather
             Debug.Log($"[ResourceRespawn] Hết mưa -> Đã mọc lại ngẫu nhiên {respawnedCount}/{depletedNodes.Count} mỏ tài nguyên (khít lưới 1x1, tránh {_enclosedCellsBuffer.Count} ô lãnh địa bo kín)!");
         }
 
+        /// <summary>
+        /// Tái sinh đồng loạt toàn bộ Động vật hoang dã đã bị săn sau khi hết cơn mưa:
+        /// Tôn trọng 3 vòng sinh thái (Gần/Trung/Xa), khoảng cách tối thiểu tới Player (> detectRange của Sói/Gấu)
+        /// và tuyệt đối không sinh bên trong vùng lãnh địa bo kín BFS của người chơi.
+        /// </summary>
+        public void RespawnHuntedAnimalsRandomly()
+        {
+            ResolveReferences();
+            if (_gridSystem == null) return;
+
+            if (!_isLandCacheReady)
+                CacheWalkableLandCells();
+
+            if (_cachedLandCells.Count == 0) return;
+
+            _enclosedCellsBuffer.Clear();
+            Vector2 playerPos = _playerTransform != null ? (Vector2)_playerTransform.position : Vector2.zero;
+            Vector2Int playerCell = _gridSystem.WorldToCell(playerPos);
+
+            if (_territoryFloodFill != null)
+                _territoryFloodFill.CollectAllEnclosedCells(playerCell, _enclosedCellsBuffer);
+
+            _occupiedResourceCells.Clear();
+            foreach (ResourceNode node in ResourceNode.AllNodes)
+            {
+                if (node != null && !node.IsDepleted)
+                    _occupiedResourceCells.Add(_gridSystem.WorldToCell(node.transform.position));
+            }
+
+            _activeAnimalPositionsBuffer.Clear();
+            List<BaseAnimal> huntedAnimals = new List<BaseAnimal>();
+
+            foreach (BaseAnimal animal in BaseAnimal.AllAnimals)
+            {
+                if (animal == null || animal.Data == null) continue;
+
+                if (animal.IsDeadOrInactive)
+                {
+                    huntedAnimals.Add(animal);
+                }
+                else
+                {
+                    animal.RestoreFullHpInPlace();
+                    _activeAnimalPositionsBuffer.Add(animal.transform.position);
+                }
+            }
+
+            if (huntedAnimals.Count == 0) return;
+
+            float minPlayerDist = _worldConfig != null ? _worldConfig.animalRespawnMinPlayerDistance : 7.5f;
+            int maxAttempts = _worldConfig != null ? Mathf.Max(5, _worldConfig.animalRespawnMaxAttempts) : 50;
+            bool respectRings = _worldConfig == null || _worldConfig.resourceRespawnRespectBiomeZones;
+            float minSpacing = _populationConfig != null ? Mathf.Max(1.5f, _populationConfig.minAnimalSpacing * 0.7f) : 3.5f;
+
+            float rX = _terrainConfig != null ? Mathf.Max(12f, _terrainConfig.islandRadiusX) : 97f;
+            float rY = _terrainConfig != null ? Mathf.Max(12f, _terrainConfig.islandRadiusY) : 76f;
+
+            int respawnedAnimals = 0;
+
+            for (int i = 0; i < huntedAnimals.Count; i++)
+            {
+                BaseAnimal animal = huntedAnimals[i];
+                _ruleByAnimalId.TryGetValue(animal.Data.animalId ?? string.Empty, out AnimalSpawnRule rule);
+
+                bool found = false;
+                Vector2Int chosenCell = default;
+
+                // Vòng 1: Đúng vòng sinh thái (Gần/Trung/Xa) & giữ khoảng cách giữa các thú
+                if (respectRings && rule != null)
+                {
+                    found = TryFindValidAnimalCell(
+                        rule, strictRingAndSpacing: true, maxAttempts,
+                        playerPos, minPlayerDist, minSpacing, rX, rY, out chosenCell);
+                }
+
+                // Vòng 2 (dự phòng): Nới lỏng vòng sinh thái nhưng VẪN khóa cứng ngoài vùng bo kín & cách xa Player
+                if (!found)
+                {
+                    found = TryFindValidAnimalCell(
+                        rule: null, strictRingAndSpacing: false, maxAttempts,
+                        playerPos, minPlayerDist, 1.5f, rX, rY, out chosenCell);
+                }
+
+                if (found)
+                {
+                    Vector3 worldCenter = _gridSystem.CellToWorldCenter(chosenCell);
+                    animal.RespawnAt(worldCenter, hpRatio: 1f);
+                    _activeAnimalPositionsBuffer.Add(worldCenter);
+                    respawnedAnimals++;
+                }
+            }
+
+            Physics2D.SyncTransforms();
+            Debug.Log($"[AnimalRespawn] Hết mưa -> Đã tái sinh đồng loạt {respawnedAnimals}/{huntedAnimals.Count} Động vật hoang dã ngoài vùng bo kín!");
+        }
+
+        private bool TryFindValidAnimalCell(
+            AnimalSpawnRule rule,
+            bool strictRingAndSpacing,
+            int maxAttempts,
+            Vector2 playerPos,
+            float minPlayerDist,
+            float minAnimalSpacing,
+            float rX,
+            float rY,
+            out Vector2Int chosenCell)
+        {
+            int totalLand = _cachedLandCells.Count;
+            float minSpacingSqr = minAnimalSpacing * minAnimalSpacing;
+
+            for (int attempt = 0; attempt < maxAttempts; attempt++)
+            {
+                Vector2Int candidate = _cachedLandCells[Random.Range(0, totalLand)];
+
+                if (_enclosedCellsBuffer.Contains(candidate))
+                    continue;
+
+                if (_occupiedResourceCells.Contains(candidate))
+                    continue;
+
+                if (strictRingAndSpacing && rule != null)
+                {
+                    float dx = (candidate.x - _islandOriginCell.x) / rX;
+                    float dy = (candidate.y - _islandOriginCell.y) / rY;
+                    float normDist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (normDist < rule.minNormalizedRadius || normDist > rule.maxNormalizedRadius)
+                        continue;
+                }
+
+                Vector3 worldCenter = _gridSystem.CellToWorldCenter(candidate);
+                if (Vector2.Distance(worldCenter, playerPos) < minPlayerDist)
+                    continue;
+
+                if (strictRingAndSpacing)
+                {
+                    bool tooClose = false;
+                    for (int a = 0; a < _activeAnimalPositionsBuffer.Count; a++)
+                    {
+                        if (((Vector2)worldCenter - _activeAnimalPositionsBuffer[a]).sqrMagnitude < minSpacingSqr)
+                        {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                    if (tooClose) continue;
+                }
+
+                if (!_gridSystem.CanPlaceAt(candidate, checkPhysicsObstacles: true, ignorePlayer: false))
+                    continue;
+
+                chosenCell = candidate;
+                return true;
+            }
+
+            chosenCell = default;
+            return false;
+        }
+
         private bool TryFindValidRandomCell(
             ResourceSpawnRule rule,
             bool checkBiomeStrict,
@@ -248,11 +410,12 @@ namespace SurvivalGame.Systems.Weather
 
             if (_groundTilemap == null || _gridSystem == null) return;
 
-            _islandOriginCell = _playerTransform != null
-                ? _gridSystem.WorldToCell(_playerTransform.position)
-                : Vector2Int.zero;
-
             BoundsInt bounds = _groundTilemap.cellBounds;
+            // Tâm hình học cố định của hòn đảo (không bị lệch khi Load game lúc Player đang đứng ở bờ biển)
+            _islandOriginCell = new Vector2Int(
+                Mathf.RoundToInt(bounds.center.x),
+                Mathf.RoundToInt(bounds.center.y));
+
             for (int y = bounds.yMin; y < bounds.yMax; y++)
             {
                 for (int x = bounds.xMin; x < bounds.xMax; x++)
@@ -273,17 +436,38 @@ namespace SurvivalGame.Systems.Weather
         private void BuildRuleLookup()
         {
             _ruleByNodeId.Clear();
-            if (_populationConfig == null || _populationConfig.resourceRules == null) return;
+            _ruleByAnimalId.Clear();
+            if (_populationConfig == null) return;
 
-            for (int i = 0; i < _populationConfig.resourceRules.Count; i++)
+            if (_populationConfig.resourceRules != null)
             {
-                ResourceSpawnRule rule = _populationConfig.resourceRules[i];
-                if (rule == null || rule.prefab == null) continue;
-
-                ResourceNode prefabNode = rule.prefab.GetComponent<ResourceNode>();
-                if (prefabNode != null && prefabNode.NodeData != null && !string.IsNullOrEmpty(prefabNode.NodeData.nodeId))
+                for (int i = 0; i < _populationConfig.resourceRules.Count; i++)
                 {
-                    _ruleByNodeId[prefabNode.NodeData.nodeId] = rule;
+                    ResourceSpawnRule rule = _populationConfig.resourceRules[i];
+                    if (rule == null || rule.prefab == null) continue;
+
+                    if (rule.prefab.TryGetComponent(out ResourceNode prefabNode) &&
+                        prefabNode.NodeData != null &&
+                        !string.IsNullOrEmpty(prefabNode.NodeData.nodeId))
+                    {
+                        _ruleByNodeId[prefabNode.NodeData.nodeId] = rule;
+                    }
+                }
+            }
+
+            if (_populationConfig.animalRules != null)
+            {
+                for (int i = 0; i < _populationConfig.animalRules.Count; i++)
+                {
+                    AnimalSpawnRule rule = _populationConfig.animalRules[i];
+                    if (rule == null || rule.prefab == null) continue;
+
+                    if (rule.prefab.TryGetComponent(out BaseAnimal prefabAnimal) &&
+                        prefabAnimal.Data != null &&
+                        !string.IsNullOrEmpty(prefabAnimal.Data.animalId))
+                    {
+                        _ruleByAnimalId[prefabAnimal.Data.animalId] = rule;
+                    }
                 }
             }
         }
@@ -309,6 +493,9 @@ namespace SurvivalGame.Systems.Weather
 #if UNITY_EDITOR
         [ContextMenu("Test: Mọc lại ngẫu nhiên toàn bộ Tài nguyên đã khai thác ngay")]
         private void DebugRespawnNow() => RespawnDepletedResourcesRandomly();
+
+        [ContextMenu("Test 12.5c: Tái sinh toàn bộ Thú hoang đã bị săn ngay")]
+        private void DebugRespawnAnimalsNow() => RespawnHuntedAnimalsRandomly();
 #endif
     }
 }

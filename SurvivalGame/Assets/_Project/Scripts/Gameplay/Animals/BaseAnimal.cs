@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
@@ -14,6 +15,9 @@ namespace SurvivalGame.Gameplay.Animals
     [RequireComponent(typeof(Collider2D))]
     public class BaseAnimal : MonoBehaviour, IDamageable
     {
+        private static readonly HashSet<BaseAnimal> _allAnimals = new HashSet<BaseAnimal>();
+        public static IReadOnlyCollection<BaseAnimal> AllAnimals => _allAnimals;
+
         [Header("Dữ liệu Flyweight (Bắt buộc)")]
         [SerializeField] private AnimalDataSO _data;
         [SerializeField] private WorldConfigSO _worldConfig;
@@ -47,37 +51,64 @@ namespace SurvivalGame.Gameplay.Animals
 
         public float CurrentHP => _currentHp;
         public float MaxHP => _data != null ? _data.maxHP : 50f;
+        public bool IsDeadOrInactive => _isDead || !gameObject.activeSelf || _currentHp <= 0f;
         public StateMachine FSM => _fsm;
 
         private void Awake()
         {
-            _rb = GetComponent<Rigidbody2D>();
-            _rb.bodyType = RigidbodyType2D.Dynamic;
-            _rb.gravityScale = 0f;
-            _rb.freezeRotation = true;
+            EnsureInitializedComponents();
+            _allAnimals.Add(this);
+        }
+
+        private void OnDestroy()
+        {
+            _allAnimals.Remove(this);
+        }
+
+        private void EnsureInitializedComponents()
+        {
+            if (_rb == null)
+            {
+                _rb = GetComponent<Rigidbody2D>();
+                if (_rb != null)
+                {
+                    _rb.bodyType = RigidbodyType2D.Dynamic;
+                    _rb.gravityScale = 0f;
+                    _rb.freezeRotation = true;
+                }
+            }
 
             if (_spriteRenderer == null)
                 _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
-            if (_spriteRenderer != null)
-                _originalColor = _spriteRenderer.color;
+            if (_fsm == null)
+            {
+                if (_spriteRenderer != null)
+                    _originalColor = _spriteRenderer.color;
 
-            _baseScale = transform.localScale;
-            _homePosition = transform.position;
-            _currentHp = MaxHP;
+                _baseScale = transform.localScale;
+                if (Mathf.Abs(_baseScale.x) < 0.001f)
+                    _baseScale = Vector3.one;
+                else
+                    _baseScale.x = Mathf.Abs(_baseScale.x);
 
-            _fsm = new StateMachine();
-            WanderState = new AnimalWanderState(this);
-            FleeState = new AnimalFleeState(this);
-            CombatState = new AnimalCombatState(this);
+                _homePosition = transform.position;
+                _currentHp = MaxHP;
+
+                _fsm = new StateMachine();
+                WanderState = new AnimalWanderState(this);
+                FleeState = new AnimalFleeState(this);
+                CombatState = new AnimalCombatState(this);
+            }
         }
 
         private void Start()
         {
+            if (_isDead) return;
+            if (_currentHp <= 0f) _currentHp = MaxHP;
             _homePosition = transform.position;
-            _currentHp = MaxHP;
-            _isDead = false;
-            _fsm.Initialize(WanderState);
+            if (_fsm.CurrentState == null)
+                _fsm.Initialize(WanderState);
         }
 
         private void Update()
@@ -198,8 +229,74 @@ namespace SurvivalGame.Gameplay.Animals
             SpawnLoot(_data.leatherDropItem, _data.leatherDropAmount, collector);
             SpawnLoot(_data.boneDropItem, _data.boneDropAmount, collector);
 
-            Debug.Log($"[Animal] Đã săn được {_data.displayName}!");
-            Destroy(gameObject);
+            Debug.Log($"[Animal] Đã săn được {_data.displayName}! (Sẽ tái sinh ngoài vùng bo kín sau cơn mưa tiếp theo)");
+            SetDeadForSaveLoad();
+        }
+
+        public float GetHpRatio()
+        {
+            return MaxHP > 0f ? Mathf.Clamp01(_currentHp / MaxHP) : 1f;
+        }
+
+        public void RestoreFullHpInPlace()
+        {
+            if (IsDeadOrInactive) return;
+            _currentHp = MaxHP;
+            WorldHealthBar2D.HideIfPresent(transform);
+        }
+
+        /// <summary>
+        /// Tái sinh thú hoang tại vị trí mới ngoài vùng bo kín (sau cơn mưa hoặc khi khôi phục Save JSON).
+        /// </summary>
+        public void RespawnAt(Vector3 newWorldPosition, float hpRatio = 1f)
+        {
+            EnsureInitializedComponents();
+            _allAnimals.Add(this);
+
+            newWorldPosition.z = 0f;
+            transform.position = newWorldPosition;
+            _homePosition = newWorldPosition;
+
+            if (_rb != null)
+            {
+                _rb.position = new Vector2(newWorldPosition.x, newWorldPosition.y);
+                _rb.linearVelocity = Vector2.zero;
+            }
+
+            _isDead = false;
+            _flashTimer = 0f;
+            ClearThreat();
+            _currentHp = Mathf.Clamp(MaxHP * Mathf.Clamp(hpRatio, 0.01f, 1f), 1f, MaxHP);
+
+            if (_spriteRenderer != null)
+                _spriteRenderer.color = _originalColor;
+
+            transform.localScale = _baseScale;
+            WorldHealthBar2D.HideIfPresent(transform);
+
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+
+            _fsm.Initialize(WanderState);
+        }
+
+        /// <summary>
+        /// Đưa thú về trạng thái ẩn chờ tái sinh (không Destroy để 0 GC & giữ nguyên danh sách 70 cá thể).
+        /// </summary>
+        public void SetDeadForSaveLoad()
+        {
+            EnsureInitializedComponents();
+            _allAnimals.Add(this);
+
+            _isDead = true;
+            _currentHp = 0f;
+            _flashTimer = 0f;
+            ClearThreat();
+            StopMovement();
+            WorldHealthBar2D.HideIfPresent(transform);
+
+            if (gameObject.activeSelf)
+                gameObject.SetActive(false);
         }
 
         private void SpawnLoot(ItemDataSO item, int amount, Transform collector)
