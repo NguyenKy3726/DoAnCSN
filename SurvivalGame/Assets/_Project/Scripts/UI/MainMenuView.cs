@@ -42,8 +42,25 @@ namespace SurvivalGame.UI
         [SerializeField] private GameObject _helpPanelRoot;
         [SerializeField] private Button _closeHelpButton;
 
+        [Header("Hộp Xác nhận Chơi Mới (Tránh bấm nhầm mất ván lưu dở)")]
+        [SerializeField] private GameObject _confirmNewGamePanelRoot;
+        [SerializeField] private TMP_Text _confirmNewGameBodyText;
+        [SerializeField] private Button _confirmNewGameAcceptButton;
+        [SerializeField] private Button _confirmNewGameCancelButton;
+
+        [Header("Hộp Thông báo Khôi phục / Hỏng Local Save (AC-101)")]
+        [SerializeField] private GameObject _saveNoticePanelRoot;
+        [SerializeField] private TMP_Text _saveNoticeTitleText;
+        [SerializeField] private TMP_Text _saveNoticeBodyText;
+        [SerializeField] private Button _saveNoticeConfirmButton;
+        [SerializeField] private TMP_Text _saveNoticeConfirmLabel;
+
         public bool IsSettingsOpen => _settingsPanelRoot != null && _settingsPanelRoot.activeSelf;
         public bool IsHelpOpen => _helpPanelRoot != null && _helpPanelRoot.activeSelf;
+        public bool IsConfirmNewGameOpen => _confirmNewGamePanelRoot != null && _confirmNewGamePanelRoot.activeSelf;
+        public bool IsSaveNoticeOpen => _saveNoticePanelRoot != null && _saveNoticePanelRoot.activeSelf;
+        public bool HasConfirmNewGamePanel => _confirmNewGamePanelRoot != null;
+        public bool HasSaveNoticePanel => _saveNoticePanelRoot != null;
 
         public event Action OnPlayClicked;
         public event Action OnContinueClicked;
@@ -53,6 +70,9 @@ namespace SurvivalGame.UI
         public event Action OnQuitClicked;
         public event Action OnCloseSettingsClicked;
         public event Action OnCloseHelpClicked;
+        public event Action OnConfirmNewGameAccepted;
+        public event Action OnConfirmNewGameCancelled;
+        public event Action OnSaveNoticeConfirmed;
 
         public event Action<float> OnMasterVolumeChanged;
         public event Action<float> OnBgmVolumeChanged;
@@ -68,6 +88,9 @@ namespace SurvivalGame.UI
             if (_quitButton != null) _quitButton.onClick.AddListener(() => OnQuitClicked?.Invoke());
             if (_closeSettingsButton != null) _closeSettingsButton.onClick.AddListener(() => OnCloseSettingsClicked?.Invoke());
             if (_closeHelpButton != null) _closeHelpButton.onClick.AddListener(() => OnCloseHelpClicked?.Invoke());
+            if (_confirmNewGameAcceptButton != null) _confirmNewGameAcceptButton.onClick.AddListener(() => OnConfirmNewGameAccepted?.Invoke());
+            if (_confirmNewGameCancelButton != null) _confirmNewGameCancelButton.onClick.AddListener(() => OnConfirmNewGameCancelled?.Invoke());
+            if (_saveNoticeConfirmButton != null) _saveNoticeConfirmButton.onClick.AddListener(() => OnSaveNoticeConfirmed?.Invoke());
 
             if (_masterSlider != null) _masterSlider.onValueChanged.AddListener(v => OnMasterVolumeChanged?.Invoke(v));
             if (_bgmSlider != null) _bgmSlider.onValueChanged.AddListener(v => OnBgmVolumeChanged?.Invoke(v));
@@ -75,6 +98,8 @@ namespace SurvivalGame.UI
 
             SetSettingsVisible(false);
             SetHelpVisible(false);
+            SetConfirmNewGameVisible(false);
+            HideSaveNotice();
         }
 
         public void RenderLobbySummary(int currentSP, string selectedPetName, Sprite selectedPetSprite, bool canContinueSave)
@@ -107,6 +132,28 @@ namespace SurvivalGame.UI
         public void SetHelpVisible(bool visible)
         {
             if (_helpPanelRoot != null) _helpPanelRoot.SetActive(visible);
+        }
+
+        public void SetConfirmNewGameVisible(bool visible, string message = null)
+        {
+            if (_confirmNewGameBodyText != null && !string.IsNullOrEmpty(message))
+                _confirmNewGameBodyText.text = message;
+
+            if (_confirmNewGamePanelRoot != null)
+                _confirmNewGamePanelRoot.SetActive(visible);
+        }
+
+        public void ShowSaveNotice(string title, string body, string buttonLabel)
+        {
+            if (_saveNoticeTitleText != null) _saveNoticeTitleText.text = title;
+            if (_saveNoticeBodyText != null) _saveNoticeBodyText.text = body;
+            if (_saveNoticeConfirmLabel != null) _saveNoticeConfirmLabel.text = buttonLabel;
+            if (_saveNoticePanelRoot != null) _saveNoticePanelRoot.SetActive(true);
+        }
+
+        public void HideSaveNotice()
+        {
+            if (_saveNoticePanelRoot != null) _saveNoticePanelRoot.SetActive(false);
         }
 
         public void SyncVolumeSliders(float master, float bgm, float sfx)

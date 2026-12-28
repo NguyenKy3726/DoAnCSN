@@ -214,6 +214,7 @@ namespace SurvivalGame.Systems.Save
                 else if (b is TentBuilding tent)
                 {
                     bd.isPrimaryTent = tent.IsPrimaryHomeTent;
+                    bd.isTentBeaconActive = tent.IsBeaconActive;
                 }
                 else if (b is StorageBuilding storage && storage.Model != null)
                 {
@@ -379,6 +380,7 @@ namespace SurvivalGame.Systems.Save
                 }
                 else if (spawned is TentBuilding tent)
                 {
+                    tent.RestoreTentState(bd.isPrimaryTent, bd.isTentBeaconActive);
                     if (bd.isPrimaryTent) savedPrimaryTent = tent;
                 }
                 else if (spawned is StorageBuilding storage && storage.Model != null && bd.storageSlots != null)

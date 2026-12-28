@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Resources;
 
@@ -34,6 +35,12 @@ namespace SurvivalGame.Core
         public static event Action<int, int> OnDefenseCapChanged;      // used, maxCap
         public static event Action<BaseBuilding, float> OnBuildingDismantled; // building, savedHpRatio
 
+        // --- Phản hồi HUD trực quan (Strict MVP — Bước 12.5b) ---
+        public static event Action<string, int, Vector3> OnItemPickedUp; // itemDisplayName, amount, worldPos
+        public static event Action<string, bool> OnHudToastRequested;    // message, isWarning
+        public static event Action<float> OnPlayerStunned;               // durationSeconds
+        public static event Action OnHomeFootArrowRequested;             // Nhấn nút La bàn -> bật mũi tên dưới chân 5s
+
         // --- Hàm phát sự kiện (Raise) ---
         public static void RaiseTimeChanged(int day, int hour, int minute) => OnTimeChanged?.Invoke(day, hour, minute);
         public static void RaiseTimePhaseChanged(TimePhase phase) => OnTimePhaseChanged?.Invoke(phase);
@@ -59,6 +66,11 @@ namespace SurvivalGame.Core
         public static void RaiseDefenseCapChanged(int used, int maxCap) => OnDefenseCapChanged?.Invoke(used, maxCap);
         public static void RaiseBuildingDismantled(BaseBuilding building, float savedHpRatio) => OnBuildingDismantled?.Invoke(building, savedHpRatio);
 
+        public static void RaiseItemPickedUp(string itemName, int amount, Vector3 worldPos) => OnItemPickedUp?.Invoke(itemName, amount, worldPos);
+        public static void RaiseHudToast(string message, bool isWarning = true) => OnHudToastRequested?.Invoke(message, isWarning);
+        public static void RaisePlayerStunned(float durationSeconds) => OnPlayerStunned?.Invoke(durationSeconds);
+        public static void RaiseHomeFootArrowRequested() => OnHomeFootArrowRequested?.Invoke();
+
         // Gọi khi chuyển Scene để tránh rò rỉ bộ nhớ từ các listener cũ
         public static void ClearAll()
         {
@@ -82,6 +94,10 @@ namespace SurvivalGame.Core
             OnEquipmentChanged = null;
             OnDefenseCapChanged = null;
             OnBuildingDismantled = null;
+            OnItemPickedUp = null;
+            OnHudToastRequested = null;
+            OnPlayerStunned = null;
+            OnHomeFootArrowRequested = null;
         }
     }
 }

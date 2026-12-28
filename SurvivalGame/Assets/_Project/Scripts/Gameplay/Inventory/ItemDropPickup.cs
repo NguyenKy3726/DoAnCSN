@@ -13,6 +13,8 @@ namespace SurvivalGame.Gameplay.Inventory
         [SerializeField] private float _magnetRadius = 2.5f;
         [SerializeField] private float _flySpeed = 8f;
 
+        private static float _nextFullBagToastTime;
+
         private ItemDataSO _itemData;
         private int _amount;
         private int _savedDurability = -1;
@@ -70,6 +72,8 @@ namespace SurvivalGame.Gameplay.Inventory
         private void Collect()
         {
             int pickedAmount = _amount;
+            string itemName = _itemData != null ? _itemData.displayName : "Vật phẩm";
+            Vector3 feedbackPos = _playerTarget != null ? _playerTarget.position : transform.position;
 
             if (_playerTarget != null && _playerTarget.TryGetComponent(out PlayerInventoryController inventory))
             {
@@ -81,17 +85,31 @@ namespace SurvivalGame.Gameplay.Inventory
                     _savedCampfireUnlit);
 
                 pickedAmount = _amount - leftover;
-                if (pickedAmount <= 0) return;
+                if (pickedAmount <= 0)
+                {
+                    if (Time.time >= _nextFullBagToastTime)
+                    {
+                        _nextFullBagToastTime = Time.time + 1.8f;
+                        GameEvents.RaiseHudToast("Hòm đồ đã đầy!", isWarning: true);
+                    }
+                    return;
+                }
 
                 if (leftover > 0)
                 {
                     _amount = leftover;
-                    Debug.Log($"[Pickup] Đã nhặt một phần: +{pickedAmount} {_itemData.displayName} (còn dư {leftover} trên đất)");
+                    GameEvents.RaiseItemPickedUp(itemName, pickedAmount, feedbackPos);
+                    if (Time.time >= _nextFullBagToastTime)
+                    {
+                        _nextFullBagToastTime = Time.time + 1.8f;
+                        GameEvents.RaiseHudToast("Hòm đồ đã đầy!", isWarning: true);
+                    }
+                    Debug.Log($"[Pickup] Đã nhặt một phần: +{pickedAmount} {itemName} (còn dư {leftover} trên đất)");
                     return;
                 }
             }
 
-            string itemName = _itemData != null ? _itemData.displayName : "Vật phẩm";
+            GameEvents.RaiseItemPickedUp(itemName, pickedAmount, feedbackPos);
             Debug.Log($"[Pickup] Đã nạp vào túi: +{pickedAmount} {itemName}");
 
             if (ObjectPoolManager.Instance != null)

@@ -192,6 +192,7 @@ namespace SurvivalGame.Gameplay.Buildings
             {
                 if (!_isLit)
                 {
+                    GameEvents.RaiseHudToast("Lửa trại đang tắt! Hãy nạp 1 Gỗ để mồi lửa trước.", isWarning: true);
                     Debug.Log("[Campfire] Lửa trại đang tắt, không thể nướng thịt! Hãy nạp 1 Gỗ để mồi lửa trước.");
                     return;
                 }
@@ -281,6 +282,7 @@ namespace SurvivalGame.Gameplay.Buildings
             if (_isLit && _remainingBurnDays >= MaxBurnDays - 0.001f)
             {
                 string rawName = _data.campfireRawFoodItem != null ? _data.campfireRawFoodItem.displayName : "Thịt sống";
+                GameEvents.RaiseHudToast($"Lửa trại đang đầy {MaxBurnDays:F0} ngày! Cầm {rawName} chuột phải để nướng.", isWarning: false);
                 Debug.Log($"[Campfire] Lửa trại đang đầy ({_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày). Cầm {rawName} rồi chuột phải để nướng chín tức thì!");
                 return;
             }
@@ -294,6 +296,7 @@ namespace SurvivalGame.Gameplay.Buildings
 
             if (!consumed)
             {
+                GameEvents.RaiseHudToast($"Cần {fuelCost} {fuelItem.displayName} để nạp/mồi lại Lửa trại!", isWarning: true);
                 Debug.Log($"[Campfire] Cần {fuelCost} {fuelItem.displayName} để nạp/mồi lại lửa trại (Hiện còn: {_remainingBurnDays:F2}/{MaxBurnDays:F0} ngày).");
                 return;
             }
@@ -302,6 +305,7 @@ namespace SurvivalGame.Gameplay.Buildings
             SetLit(true);
 
             AudioEvents.RaiseSfx(SfxType.BuildPlace, 0.85f);
+            GameEvents.RaiseHudToast($"Đã nạp {fuelCost} {fuelItem.displayName} — Lửa trại cháy đủ {MaxBurnDays:F0} ngày!", isWarning: false);
             Debug.Log($"[Campfire] Đã nạp {fuelCost} {fuelItem.displayName} -> Lửa trại cháy đầy {_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày!");
         }
 

@@ -73,5 +73,12 @@ namespace SurvivalGame.Data
         [Min(1f)] public float resourceRespawnMinPlayerDistance = 3.5f;
         [Min(5)] public int resourceRespawnMaxAttempts = 50;
         public bool resourceRespawnRespectBiomeZones = true;
+
+        [Header("Phản hồi HUD, Chữ nổi & La bàn Lều (Zero-Hardcode - Bước 12.5b)")]
+        [Min(0.5f)] public float hudToastDurationSeconds = 2.2f;
+        [Min(1f)] public float dawnDayBannerDurationSeconds = 2.6f;
+        [Min(0.4f)] public float floatingPickupDurationSeconds = 1.1f;
+        [Min(0.4f)] public float homeFootArrowRadius = 1.0f;          // Khoảng cách mũi tên dưới chân tới nhân vật (1m)
+        [Min(1f)] public float homeFootArrowDurationSeconds = 5.0f;   // Thời gian mũi tên dưới chân tự tắt (5s)
     }
 }

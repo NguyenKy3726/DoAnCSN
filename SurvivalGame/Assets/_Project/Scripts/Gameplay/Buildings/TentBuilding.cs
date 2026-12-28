@@ -7,20 +7,62 @@ using SurvivalGame.Systems.Grid;
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Công trình Lều (Tent — FS-30 / AC-082):
-    /// - Đặt tại căn cứ làm mốc định vị nhà & điểm đáp cho Đá Dịch Chuyển (Item_Hearthstone).
-    /// - Chuột phải vào Lều để đặt Lều đó làm điểm đáp chính (nếu người chơi xây nhiều Lều trên Đảo 12x).
-    /// - Tuyệt đối KHÔNG phải điểm hồi sinh khi HP về 0 (vẫn Game Over & kết toán SP theo FS-01).
+    /// Công trình Lều (Tent — FS-30 / AC-082 + Định vị La bàn Bật/Tắt):
+    /// - Chuột phải vào Lều để BẬT / TẮT tín hiệu định vị dẫn đường về nhà:
+    ///   + Khi BẬT: hiện nút La bàn trên HUD (nhấn La bàn sẽ hiện mũi tên cách chân nhân vật 1m trong 5s chỉ thẳng về Lều).
+    ///   + Khi TẮT: ẩn hoàn toàn La bàn và mũi tên dẫn đường.
+    /// - Cũng là điểm đáp cho Đá Dịch Chuyển (Item_Hearthstone); tuyệt đối KHÔNG phải điểm hồi sinh khi HP về 0.
     /// </summary>
     public class TentBuilding : BaseBuilding
     {
         private static readonly List<TentBuilding> _activeTents = new List<TentBuilding>();
         private static TentBuilding _primaryTent;
 
+        [Header("Trạng thái Định vị Dẫn đường (Bật / Tắt)")]
+        [SerializeField] private SpriteRenderer _visualRenderer;
+        [SerializeField] private bool _isBeaconActive = true;
+        [SerializeField] private Color _beaconOnColor = Color.white;
+        [SerializeField] private Color _beaconOffColor = new Color(0.62f, 0.64f, 0.68f, 1f);
+
+        /// <summary>
+        /// Lều đang BẬT định vị dùng cho La bàn HUD & Mũi tên dưới chân nhân vật.
+        /// Nếu mọi Lều trên đảo đều đang TẮT (hoặc chưa đặt Lều) -> trả về null (ẩn La bàn & Mũi tên).
+        /// </summary>
+        public static TentBuilding ActiveBeaconTent
+        {
+            get
+            {
+                if (_primaryTent != null && _primaryTent.isActiveAndEnabled && _primaryTent._isBeaconActive)
+                    return _primaryTent;
+
+                for (int i = _activeTents.Count - 1; i >= 0; i--)
+                {
+                    TentBuilding t = _activeTents[i];
+                    if (t == null)
+                    {
+                        _activeTents.RemoveAt(i);
+                        continue;
+                    }
+
+                    if (t.isActiveAndEnabled && t._isBeaconActive)
+                        return t;
+                }
+
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Lều chính dùng cho Đá Dịch Chuyển (ưu tiên Lều đang Bật định vị nếu có).
+        /// </summary>
         public static TentBuilding PrimaryTent
         {
             get
             {
+                TentBuilding activeBeacon = ActiveBeaconTent;
+                if (activeBeacon != null)
+                    return activeBeacon;
+
                 if (_primaryTent != null && _primaryTent.isActiveAndEnabled)
                     return _primaryTent;
 
@@ -38,7 +80,18 @@ namespace SurvivalGame.Gameplay.Buildings
             }
         }
 
-        public bool IsPrimaryHomeTent => PrimaryTent == this;
+        public bool IsPrimaryHomeTent => _primaryTent == this;
+        public bool IsBeaconActive => _isBeaconActive;
+
+        private void Awake()
+        {
+            if (_visualRenderer == null)
+            {
+                if (!TryGetComponent(out _visualRenderer))
+                    _visualRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+            ApplyVisualState();
+        }
 
         private void OnEnable()
         {
@@ -46,6 +99,7 @@ namespace SurvivalGame.Gameplay.Buildings
                 _activeTents.Add(this);
 
             _primaryTent = this;
+            ApplyVisualState();
         }
 
         private void OnDisable()
@@ -67,19 +121,47 @@ namespace SurvivalGame.Gameplay.Buildings
             _primaryTent = this;
         }
 
+        public void SetBeaconActive(bool active)
+        {
+            _isBeaconActive = active;
+            if (_isBeaconActive)
+                _primaryTent = this;
+
+            ApplyVisualState();
+        }
+
+        public void RestoreTentState(bool isPrimary, bool beaconActive)
+        {
+            _isBeaconActive = beaconActive;
+            if (isPrimary)
+                _primaryTent = this;
+
+            ApplyVisualState();
+        }
+
         public override string GetPromptText()
         {
             string display = _data != null ? _data.displayName : "Lều";
-            return IsPrimaryHomeTent
-                ? $"{display} (Điểm dịch chuyển chính của Hearthstone)"
-                : $"Chuột phải: Chọn {display} làm điểm dịch chuyển chính";
+            return _isBeaconActive
+                ? $"{display} (Định vị: ĐANG BẬT) | Chuột phải: TẮT định vị La bàn"
+                : $"{display} (Định vị: ĐANG TẮT) | Chuột phải: BẬT định vị La bàn";
         }
 
         public override void Interact(GameObject interactor)
         {
-            SetAsPrimaryHomeTent();
+            SetBeaconActive(!_isBeaconActive);
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.85f);
-            Debug.Log($"[Tent] Đã đặt Lều tại ô {CellPosition} làm điểm dịch chuyển về nhà cho Đá Dịch Chuyển (Hearthstone)!");
+
+            if (_isBeaconActive)
+            {
+                GameEvents.RaiseHudToast("Đã BẬT định vị Lều — Nhấn vào La bàn để hiện mũi tên chỉ đường (5s)!", isWarning: false);
+                Debug.Log($"[Tent] Đã BẬT định vị Lều tại ô {CellPosition}!");
+            }
+            else
+            {
+                GameEvents.RaiseHudToast("Đã TẮT định vị Lều — Đã ẩn La bàn dẫn đường!", isWarning: true);
+                Debug.Log($"[Tent] Đã TẮT định vị Lều tại ô {CellPosition}!");
+            }
         }
 
         /// <summary>
@@ -95,6 +177,12 @@ namespace SurvivalGame.Gameplay.Buildings
             }
 
             return new Vector3(transform.position.x, transform.position.y - 1f, 0f);
+        }
+
+        private void ApplyVisualState()
+        {
+            if (_visualRenderer != null)
+                _visualRenderer.color = _isBeaconActive ? _beaconOnColor : _beaconOffColor;
         }
     }
 }

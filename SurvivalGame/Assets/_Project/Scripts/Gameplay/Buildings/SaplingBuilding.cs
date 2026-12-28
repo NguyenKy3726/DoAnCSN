@@ -82,10 +82,12 @@ namespace SurvivalGame.Gameplay.Buildings
 
             if (!inv.Model.RemoveItem(fertilizer, 1))
             {
+                GameEvents.RaiseHudToast($"Cần 1 {fertilizer.displayName} (từ Nhà vệ sinh) để kích Mầm cây lớn ngay!", isWarning: true);
                 Debug.Log($"[Sapling] Cần 1 {fertilizer.displayName} để kích lớn ngay (Hiện tại: {_daysGrown}/{RequiredGrowDays} ngày).");
                 return;
             }
 
+            GameEvents.RaiseHudToast("Đã bón Phân — Mầm cây lớn thành Cây Gỗ ngay!", isWarning: false);
             Debug.Log($"[Sapling] Đã bón 1 {fertilizer.displayName} -> Mầm cây lớn thành Cây Gỗ ngay lập tức!");
             GrowIntoTree();
         }

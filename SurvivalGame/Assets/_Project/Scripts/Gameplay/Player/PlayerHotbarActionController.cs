@@ -196,6 +196,7 @@ namespace SurvivalGame.Gameplay.Player
             // D. Click vào Hồ mà không cầm Chai/Xô rỗng -> nhắc người chơi
             if (TryGetPointedWaterPos(mouse, out _))
             {
+                GameEvents.RaiseHudToast("Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước hồ!", isWarning: true);
                 Debug.Log("[HotbarAction] Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước từ hồ!");
                 _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
@@ -253,6 +254,7 @@ namespace SurvivalGame.Gameplay.Player
             TentBuilding targetTent = TentBuilding.PrimaryTent;
             if (targetTent == null)
             {
+                GameEvents.RaiseHudToast("Chưa có Lều (Tent) nào trên đảo để dịch chuyển về!", isWarning: true);
                 Debug.LogWarning("[Hearthstone] Chưa có Lều (Tent) nào được đặt trên đảo để dịch chuyển về!");
                 return false;
             }
@@ -275,6 +277,7 @@ namespace SurvivalGame.Gameplay.Player
 
             VfxEvents.Raise(VfxType.ElectricSpark, arrivalPos, 1.25f);
             AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.95f);
+            GameEvents.RaiseHudToast("Đã dịch chuyển an toàn về Lều!", isWarning: false);
             Debug.Log($"[Hearthstone] Đã dịch chuyển tức thì về Lều tại ô {targetTent.CellPosition}!");
             return true;
         }
@@ -322,6 +325,7 @@ namespace SurvivalGame.Gameplay.Player
             LakeWaterManager lakeMgr = _lakeWaterManager != null ? _lakeWaterManager : LakeWaterManager.Instance;
             if (lakeMgr != null && !lakeMgr.HasWaterAvailableAtWorldPos(waterWorldPos))
             {
+                GameEvents.RaiseHudToast("Hồ nước này đã cạn sạch! Hãy chờ cơn mưa hoặc tìm hồ khác.", isWarning: true);
                 Debug.Log("[HotbarAction] Hồ nước này đã cạn sạch! Hãy tìm hồ khác hoặc chờ cơn mưa để hồ đầy lại.");
                 return false;
             }
@@ -337,6 +341,7 @@ namespace SurvivalGame.Gameplay.Player
             if (leftover > 0)
             {
                 inv.AddItem(emptyContainer, 1);
+                GameEvents.RaiseHudToast("Hòm đồ đã đầy, không thể múc thêm nước!", isWarning: true);
                 Debug.LogWarning("[HotbarAction] Túi đồ đã đầy, không thể múc thêm nước!");
                 return false;
             }

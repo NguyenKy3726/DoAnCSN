@@ -110,6 +110,7 @@ namespace SurvivalGame.Gameplay.Survival
             // Tránh tiêu hao lãng phí Băng gạc khi HP đã đầy 100%
             if (isPureHealItem && Model.CurrentHP >= Model.MaxHP - 0.001f)
             {
+                GameEvents.RaiseHudToast("Máu đã đầy 100%!", isWarning: false);
                 Debug.Log($"[Survival] Máu đã đầy ({Model.CurrentHP:F0}/{Model.MaxHP:F0}), không cần dùng {item.displayName}.");
                 return false;
             }
@@ -130,6 +131,11 @@ namespace SurvivalGame.Gameplay.Survival
 
                 PlayerController ctrl = playerController != null ? playerController : _playerController;
                 ctrl?.ApplyStun(stunDuration);
+
+                int slowPct = Mathf.RoundToInt((_worldConfig != null ? _worldConfig.stunSlowPercent : 0.40f) * 100f);
+                GameEvents.RaiseHudToast(
+                    $"Thực phẩm/nước chưa chế biến gây ngộ độc! (-{penaltyDmg:F0} HP, -{slowPct}% tốc trong {stunDuration:F0}s)",
+                    isWarning: true);
 
                 Debug.Log($"[Survival] Dùng {item.displayName} (Đồ sống/Bẩn) -> -{penaltyDmg:F1} HP & Choáng {stunDuration:F1}s!");
             }

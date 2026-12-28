@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using SurvivalGame.Core;
 using SurvivalGame.Data;
 
 namespace SurvivalGame.Gameplay.Player
@@ -138,6 +139,7 @@ namespace SurvivalGame.Gameplay.Player
 
             _stunTimer = Mathf.Max(_stunTimer, durationSeconds);
             UpdateStunVisualTint();
+            GameEvents.RaisePlayerStunned(_stunTimer);
 
             float slowPct = (_worldConfig != null ? _worldConfig.stunSlowPercent : 0.40f) * 100f;
             Debug.Log($"[Player] Bị CHOÁNG trong {_stunTimer:F1}s -> Giảm {slowPct:F0}% tốc độ di chuyển, đánh & tương tác!");

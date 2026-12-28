@@ -154,3 +154,7 @@ MonoBehaviour:
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _currentHp: 0
   _maxHp: 0
+  _visualRenderer: {fileID: 6406583027590896323}
+  _isBeaconActive: 1
+  _beaconOnColor: {r: 1, g: 1, b: 1, a: 1}
+  _beaconOffColor: {r: 0.62, g: 0.64, b: 0.68, a: 1}

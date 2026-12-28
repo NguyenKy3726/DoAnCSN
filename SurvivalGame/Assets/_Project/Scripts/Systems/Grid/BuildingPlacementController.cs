@@ -68,6 +68,7 @@ namespace SurvivalGame.Systems.Grid
         private float _constructionElapsed;
         private float _constructionDuration;
         private float _nextConstructTapSfxTime;
+        private float _nextBlockedToastTime;
         private bool _waitForLeftReleaseAfterFinish;
 
         public bool IsBuildModeActive => _isBuildMode;
@@ -193,17 +194,25 @@ namespace SurvivalGame.Systems.Grid
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            if (mouse.leftButton.wasPressedThisFrame && _canPlaceCurrentCell)
+            if (mouse.leftButton.wasPressedThisFrame)
             {
-                float duration = _selectedData != null ? Mathf.Max(0f, _selectedData.buildDurationSeconds) : 0f;
-                if (duration <= 0.01f)
+                if (_canPlaceCurrentCell)
                 {
-                    _waitForLeftReleaseAfterFinish = true;
-                    TryPlaceSelectedBuildingAtCell(_currentCell);
+                    float duration = _selectedData != null ? Mathf.Max(0f, _selectedData.buildDurationSeconds) : 0f;
+                    if (duration <= 0.01f)
+                    {
+                        _waitForLeftReleaseAfterFinish = true;
+                        TryPlaceSelectedBuildingAtCell(_currentCell);
+                    }
+                    else
+                    {
+                        StartConstruction(_currentCell, duration);
+                    }
                 }
-                else
+                else if (UnityEngine.Time.time >= _nextBlockedToastTime)
                 {
-                    StartConstruction(_currentCell, duration);
+                    _nextBlockedToastTime = UnityEngine.Time.time + 0.85f;
+                    RaiseInvalidPlacementToast(_currentCell);
                 }
             }
         }
@@ -470,6 +479,29 @@ namespace SurvivalGame.Systems.Grid
             }
 
             return true;
+        }
+
+        private void RaiseInvalidPlacementToast(Vector2Int cellPos)
+        {
+            if (_gridSystem == null || _selectedData == null) return;
+
+            Vector3 snappedCenter = _gridSystem.CellToWorldCenter(cellPos);
+            float maxRange = _worldConfig != null ? _worldConfig.maxBuildRange : 1f;
+            if (_playerTransform != null && Vector2.Distance(_playerTransform.position, snappedCenter) > maxRange + 0.55f)
+            {
+                GameEvents.RaiseHudToast("Vị trí quá xa tầm tay đặt công trình!", isWarning: true);
+                return;
+            }
+
+            if (_selectedData.defenseCapCost > 0 &&
+                DefenseCapManager.Instance != null &&
+                !DefenseCapManager.Instance.Model.CanAffordNew(_selectedData.defenseCapCost))
+            {
+                GameEvents.RaiseHudToast($"Thiếu điểm trần phòng thủ ({_selectedData.defenseCapCost}⚡)! Hãy xây/nâng Power Tower.", isWarning: true);
+                return;
+            }
+
+            GameEvents.RaiseHudToast("Ô này bị chắn hoặc nằm trên mặt nước/đồi!", isWarning: true);
         }
 
         private void TryPlaceSelectedBuildingAtCell(Vector2Int targetCell)

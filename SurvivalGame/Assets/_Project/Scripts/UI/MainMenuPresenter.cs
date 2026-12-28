@@ -26,6 +26,7 @@ namespace SurvivalGame.UI
 
         private readonly List<PetRowData> _petRowsBuffer = new List<PetRowData>();
         private string _petShopNotice = string.Empty;
+        private bool _pendingCreateCleanSave;
 
         private static readonly Color UnlockReadyColor = new Color(0.75f, 0.52f, 0.14f, 1f);
         private static readonly Color LockedColor = new Color(0.32f, 0.34f, 0.38f, 1f);
@@ -42,8 +43,13 @@ namespace SurvivalGame.UI
                 _menuView.OnContinueClicked += HandleContinueClicked;
                 _menuView.OnPetShopClicked += HandleOpenPetShop;
                 _menuView.OnSettingsClicked += HandleOpenSettings;
+                _menuView.OnHelpClicked += HandleOpenHelp;
                 _menuView.OnQuitClicked += HandleQuitClicked;
                 _menuView.OnCloseSettingsClicked += HandleCloseSettings;
+                _menuView.OnCloseHelpClicked += HandleCloseHelp;
+                _menuView.OnConfirmNewGameAccepted += HandleConfirmNewGameAccepted;
+                _menuView.OnConfirmNewGameCancelled += HandleConfirmNewGameCancelled;
+                _menuView.OnSaveNoticeConfirmed += HandleSaveNoticeConfirmed;
                 _menuView.OnMasterVolumeChanged += HandleMasterChanged;
                 _menuView.OnBgmVolumeChanged += HandleBgmChanged;
                 _menuView.OnSfxVolumeChanged += HandleSfxChanged;
@@ -67,8 +73,13 @@ namespace SurvivalGame.UI
                 _menuView.OnContinueClicked -= HandleContinueClicked;
                 _menuView.OnPetShopClicked -= HandleOpenPetShop;
                 _menuView.OnSettingsClicked -= HandleOpenSettings;
+                _menuView.OnHelpClicked -= HandleOpenHelp;
                 _menuView.OnQuitClicked -= HandleQuitClicked;
                 _menuView.OnCloseSettingsClicked -= HandleCloseSettings;
+                _menuView.OnCloseHelpClicked -= HandleCloseHelp;
+                _menuView.OnConfirmNewGameAccepted -= HandleConfirmNewGameAccepted;
+                _menuView.OnConfirmNewGameCancelled -= HandleConfirmNewGameCancelled;
+                _menuView.OnSaveNoticeConfirmed -= HandleSaveNoticeConfirmed;
                 _menuView.OnMasterVolumeChanged -= HandleMasterChanged;
                 _menuView.OnBgmVolumeChanged -= HandleBgmChanged;
                 _menuView.OnSfxVolumeChanged -= HandleSfxChanged;
@@ -92,6 +103,7 @@ namespace SurvivalGame.UI
         }
         private void LoadMetaFromJsonSave()
         {
+            _pendingCreateCleanSave = false;
             SaveLoadStatus status = JsonSaveService.TryLoad(out GameSaveData data);
             if ((status == SaveLoadStatus.LoadedPrimary || status == SaveLoadStatus.RestoredFromBackup) && data != null)
             {
@@ -99,18 +111,48 @@ namespace SurvivalGame.UI
                 PetLoadoutSession.RestoreFromSave(data.unlockedPetIds, data.selectedPetId);
 
                 if (status == SaveLoadStatus.RestoredFromBackup)
+                {
                     Debug.LogWarning("[MainMenu] File lưu chính bị lỗi -> đã tự động khôi phục từ bản backup 05:00!");
+                    _menuView?.ShowSaveNotice(
+                        "ĐÃ KHÔI PHỤC TỪ SAO LƯU 05:00",
+                        "Phát hiện file lưu chính bị lỗi dữ liệu.\nHệ thống đã tự động khôi phục Ví SP, Thú cưng và tiến trình ván chơi tại mốc 05:00 gần nhất!",
+                        "ĐÃ HIỂU");
+                }
             }
             else if (status == SaveLoadStatus.BothCorrupted)
             {
-                Debug.LogWarning("[MainMenu] Cả file lưu chính và backup đều hỏng -> tạo file lưu sạch mới!");
-                JsonSaveService.CreateCleanSave();
+                Debug.LogWarning("[MainMenu] Cả file lưu chính và backup đều hỏng -> yêu cầu xác nhận tạo file lưu mới (AC-101)!");
+                if (_menuView != null && _menuView.HasSaveNoticePanel)
+                {
+                    _pendingCreateCleanSave = true;
+                    _menuView.ShowSaveNotice(
+                        "LỖI FILE LƯU CỤC BỘ",
+                        "Cả file lưu chính và bản sao lưu 05:00 đều bị hỏng không thể đọc được.\nBấm nút bên dưới để tạo mới file lưu sạch và vào game bình thường.",
+                        "TẠO FILE LƯU MỚI");
+                }
+                else
+                {
+                    JsonSaveService.CreateCleanSave();
+                }
             }
         }
         private void Update()
         {
             var kb = Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+
+            if (_menuView != null && _menuView.IsSaveNoticeOpen)
+            {
+                if (!_pendingCreateCleanSave)
+                    HandleSaveNoticeConfirmed();
+                return;
+            }
+
+            if (_menuView != null && _menuView.IsConfirmNewGameOpen)
+            {
+                HandleConfirmNewGameCancelled();
+                return;
+            }
 
             if (_petShopView != null && _petShopView.IsOpen)
             {
@@ -121,6 +163,7 @@ namespace SurvivalGame.UI
             if (_menuView != null && _menuView.IsSettingsOpen)
             {
                 HandleCloseSettings();
+                return;
             }
 
             if (_menuView != null && _menuView.IsHelpOpen)
@@ -128,7 +171,6 @@ namespace SurvivalGame.UI
                 HandleCloseHelp();
                 return;
             }
-
         }
 
         // ==================== ĐIỀU HƯỚNG SẢNH CHỜ ====================
@@ -136,7 +178,55 @@ namespace SurvivalGame.UI
         private void HandlePlayClicked()
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
+
+            if (JsonSaveService.HasActiveMatchSave() && _menuView != null && _menuView.HasConfirmNewGamePanel)
+            {
+                _menuView.SetSettingsVisible(false);
+                _menuView.SetHelpVisible(false);
+                _petShopView?.Hide();
+
+                string dayHint = string.Empty;
+                if (JsonSaveService.TryLoad(out GameSaveData saved) == SaveLoadStatus.LoadedPrimary &&
+                    saved != null && saved.activeMatch != null)
+                {
+                    dayHint = $" (Đang ở Ngày {saved.activeMatch.currentDay})";
+                }
+
+                _menuView.SetConfirmNewGameVisible(
+                    true,
+                    $"Bạn đang có một ván sinh tồn chưa kết thúc{dayHint}.\nBắt đầu CHƠI MỚI sẽ ghi đè tiến trình ván đang lưu.\nBạn có chắc chắn muốn bắt đầu ván mới không?");
+                return;
+            }
+
             SceneFlowManager.StartNewGame();
+        }
+
+        private void HandleConfirmNewGameAccepted()
+        {
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            _menuView?.SetConfirmNewGameVisible(false);
+            SceneFlowManager.StartNewGame();
+        }
+
+        private void HandleConfirmNewGameCancelled()
+        {
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            _menuView?.SetConfirmNewGameVisible(false);
+        }
+
+        private void HandleSaveNoticeConfirmed()
+        {
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            if (_pendingCreateCleanSave)
+            {
+                _pendingCreateCleanSave = false;
+                JsonSaveService.CreateCleanSave();
+                GlobalWalletStore.SetSP(0);
+                PetLoadoutSession.RestoreFromSave(null, string.Empty);
+            }
+
+            _menuView?.HideSaveNotice();
+            RefreshLobbyView();
         }
 
         private void HandleContinueClicked()

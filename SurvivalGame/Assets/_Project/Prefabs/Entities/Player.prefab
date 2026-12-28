@@ -231,6 +231,7 @@ GameObject:
   - component: {fileID: 5411644062191476651}
   - component: {fileID: 1415243060307644573}
   - component: {fileID: 7037378627812969442}
+  - component: {fileID: 799023117167911315}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -413,6 +414,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7ec79e039102490499d0853480d82ef5, type: 2}
   _startingSP: 0
   _debugSP: 0
+--- !u!114 &799023117167911315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5272393929664963609}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a04efbd0cf725b3419c1cb9ca22f3307, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.PlayerHomeFootArrow2D
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
+  _arrowTransform: {fileID: 0}
+  _arrowRenderer: {fileID: 0}
+  _arrowSpriteOverride: {fileID: 21300000, guid: 9930b1a55e171a04f8f935e70ef5d8aa, type: 3}
+  _arrowColor: {r: 0.36, g: 1, b: 0.52, a: 0.94}
+  _arrowScale: {x: 0.46, y: 0.46, z: 1}
 --- !u!1 &6490764265694398784
 GameObject:
   m_ObjectHideFlags: 0

@@ -72,6 +72,7 @@ namespace SurvivalGame.Systems.Save
         public bool purifierWaitingForDrain;
         public int saplingDaysGrown;
         public bool isPrimaryTent;
+        public bool isTentBeaconActive = true;
         public List<SlotSaveData> storageSlots = new List<SlotSaveData>();
     }
 
