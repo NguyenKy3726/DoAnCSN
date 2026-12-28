@@ -16,6 +16,7 @@ namespace SurvivalGame.Gameplay.Animals
     {
         [Header("Dữ liệu Flyweight (Bắt buộc)")]
         [SerializeField] private AnimalDataSO _data;
+        [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private GameObject _itemDropPrefab;
 
         [Header("Phản hồi thị giác")]
@@ -155,9 +156,12 @@ namespace SurvivalGame.Gameplay.Animals
 
             if (_currentHp <= 0f)
             {
+                WorldHealthBar2D.HideIfPresent(transform);
                 HandleDeath(info.Attacker != null ? info.Attacker.transform : null);
                 return;
             }
+
+            WorldHealthBar2D.ShowOnHit(transform, _currentHp, MaxHP, _worldConfig, yOffset: 0.58f, barWidth: 0.66f);
 
             // Phản ứng theo 3 nhóm tính cách (FS-21)
             Transform attackerTr = info.Attacker != null ? info.Attacker.transform : null;

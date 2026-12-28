@@ -77,7 +77,7 @@ namespace SurvivalGame.Gameplay.Player
 
             if (Time.timeScale <= 0f) return;
 
-            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
+            if (_playerController != null && _playerController.IsMovementLocked)
             {
                 _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 _isHoldingFKey = false;
@@ -301,7 +301,8 @@ namespace SurvivalGame.Gameplay.Player
             if (itemToConsume.returnContainerOnConsume != null)
                 inv.AddItem(itemToConsume.returnContainerOnConsume, 1);
 
-            float repeatInterval = _worldConfig != null ? _worldConfig.consumeRepeatInterval : 0.35f;
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float repeatInterval = (_worldConfig != null ? _worldConfig.consumeRepeatInterval : 0.35f) / speedMult;
             _nextConsumeTime = Time.time + repeatInterval;
             return true;
         }
@@ -357,7 +358,9 @@ namespace SurvivalGame.Gameplay.Player
                     lakeStatus = $" (Hồ còn: {remain}/{max} đv — còn {leftInRing} đv nữa cạn cả viền ngoài)";
             }
 
-            _nextScoopTime = Time.time + (_worldConfig != null ? _worldConfig.waterScoopCooldown : 0.35f);
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float scoopCooldown = (_worldConfig != null ? _worldConfig.waterScoopCooldown : 0.35f) / speedMult;
+            _nextScoopTime = Time.time + scoopCooldown;
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.85f);
             Debug.Log($"[HotbarAction] Đã múc đầy 1 {filledDirtyWater.displayName} (-{unitsNeeded} đv){lakeStatus}");
             return true;

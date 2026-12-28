@@ -91,6 +91,11 @@ namespace SurvivalGame.Gameplay.Buildings
             _currentHp = Mathf.Max(0f, _currentHp - info.Amount);
             OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
 
+            if (_currentHp > 0f)
+                WorldHealthBar2D.ShowOnHit(transform, _currentHp, _maxHp, _worldConfig, yOffset: 0.60f, barWidth: 0.74f);
+            else
+                WorldHealthBar2D.HideIfPresent(transform);
+
             Debug.Log($"[BaseBuilding] {name} nhận {info.Amount} sát thương -> HP còn: {_currentHp}/{_maxHp}");
 
             if (_currentHp <= 0f)
@@ -145,6 +150,7 @@ namespace SurvivalGame.Gameplay.Buildings
             float healAmount = _maxHp * percent;
             _currentHp = Mathf.Min(_maxHp, _currentHp + healAmount);
             OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
+            WorldHealthBar2D.RefreshIfVisible(transform, _currentHp, _maxHp);
 
             Debug.Log($"[BaseBuilding] Đã sửa {name} (+{healAmount:F1} HP) -> HP hiện tại: {_currentHp}/{_maxHp}");
         }
@@ -155,6 +161,7 @@ namespace SurvivalGame.Gameplay.Buildings
 
             _currentHp = Mathf.Min(_maxHp, _currentHp + flatAmount);
             OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
+            WorldHealthBar2D.RefreshIfVisible(transform, _currentHp, _maxHp);
         }
 
         public virtual string GetPromptText()

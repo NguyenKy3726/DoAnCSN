@@ -117,7 +117,7 @@ namespace SurvivalGame.Gameplay.Player
             if (_leftPressStartedOnUI)
                 return;
 
-            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
+            if (_playerController != null && _playerController.IsMovementLocked)
                 return;
 
             if (!mouse.leftButton.isPressed || _cooldownTimer > 0f)
@@ -158,17 +158,18 @@ namespace SurvivalGame.Gameplay.Player
 
         private void PerformSwing()
         {
-            float cooldown = _equippedTool != null
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float baseCooldown = _equippedTool != null
                 ? _equippedTool.cooldown
                 : (_worldConfig != null ? _worldConfig.swingCooldown : 0.5f);
-            _cooldownTimer = cooldown;
+            _cooldownTimer = baseCooldown / speedMult;
 
             AudioEvents.RaiseSfx(SfxType.MeleeSwing, 0.8f);
 
             if (_rightHand != null)
             {
                 if (_swingAnimRoutine != null) StopCoroutine(_swingAnimRoutine);
-                _swingAnimRoutine = StartCoroutine(SwingHandAnimation());
+                _swingAnimRoutine = StartCoroutine(SwingHandAnimation(speedMult));
             }
 
             if (_targetSelector == null || _targetSelector.CurrentTargetObject == null)
@@ -265,10 +266,10 @@ namespace SurvivalGame.Gameplay.Player
             }
         }
 
-        private IEnumerator SwingHandAnimation()
+        private IEnumerator SwingHandAnimation(float speedMult)
         {
             Vector3 punchPos = _rightHandRestPos + new Vector3(0f, 0.25f, 0f);
-            float halfDur = 0.075f;
+            float halfDur = 0.075f / Mathf.Max(0.15f, speedMult);
 
             float t = 0f;
             while (t < halfDur)

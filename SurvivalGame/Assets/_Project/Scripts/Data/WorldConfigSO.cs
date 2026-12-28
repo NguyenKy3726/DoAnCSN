@@ -20,9 +20,10 @@ namespace SurvivalGame.Data
         public float tempNightDrainPerMin = 12.5f;
         public float tempHeatRegenPerMin = 18.75f;
 
-        [Header("Phạt đồ sống / nước bẩn, Giữ chuột liên tục & Hồ nước theo vòng")]
+        [Header("Phạt đồ sống / nước bẩn, Choáng làm chậm 40%, Giữ chuột liên tục & Hồ nước theo vòng")]
         [Range(0f, 0.5f)] public float rawFoodHpPenaltyPercent = 0.05f;
         [Min(0f)] public float rawFoodStunSeconds = 5f;
+        [Range(0.05f, 0.85f)] public float stunSlowPercent = 0.40f; // Giảm 40% tốc chạy, tốc đánh, tốc tương tác & tốc xây khi Choáng
         [Min(0.5f)] public float waterScoopRange = 1.6f;
         [Min(0.1f)] public float waterScoopCooldown = 0.35f;        // Nhịp múc nước khi giữ chuột phải
         [Min(0.1f)] public float consumeRepeatInterval = 0.35f;     // Nhịp ăn đồ ăn / uống nước / băng gạc khi giữ chuột phải hoặc phím F
@@ -62,6 +63,7 @@ namespace SurvivalGame.Data
         [Min(1f)] public float zombieNearbyBuildingScanRadius = 8f;
         [Min(2f)] public float buildHandWaveFrequency = 14f;
         [Min(0.02f)] public float buildHandWaveAmplitude = 0.14f;
+        [Min(0.5f)] public float entityHpBarVisibleSeconds = 4f; // Thanh HP trên đầu Công trình / Thú / Zombie hiện 4s sau khi bị đánh
 
         [Header("Đẩy người chơi khi đặt công trình cứng trúng vị trí đứng")]
         [Min(0.15f)] public float playerPushClearanceRadius = 0.35f;

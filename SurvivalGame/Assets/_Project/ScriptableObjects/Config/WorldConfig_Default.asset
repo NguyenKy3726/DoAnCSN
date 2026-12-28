@@ -25,6 +25,7 @@ MonoBehaviour:
   tempHeatRegenPerMin: 18.75
   rawFoodHpPenaltyPercent: 0.05
   rawFoodStunSeconds: 5
+  stunSlowPercent: 0.4
   waterScoopRange: 1.6
   waterScoopCooldown: 0.35
   consumeRepeatInterval: 0.35
@@ -57,6 +58,7 @@ MonoBehaviour:
   zombieNearbyBuildingScanRadius: 8
   buildHandWaveFrequency: 14
   buildHandWaveAmplitude: 0.14
+  entityHpBarVisibleSeconds: 4
   playerPushClearanceRadius: 0.35
   playerPushSearchRings: 2
   resourceRespawnMinPlayerDistance: 3.5

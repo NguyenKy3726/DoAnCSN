@@ -335,7 +335,9 @@ MonoBehaviour:
   _visualRoot: {fileID: 6351067768534902334}
   _leftHand: {fileID: 89793926689305687}
   _rightHand: {fileID: 1550401254365469706}
+  _bodyRenderer: {fileID: 221408166155311398}
   _mainCamera: {fileID: 0}
+  _stunBodyTint: {r: 0.62, g: 0.95, b: 0.55, a: 1}
   _stunTimer: 0
   _bonusMoveSpeed: 0
   _isConstructingWave: 0

@@ -129,7 +129,7 @@ namespace SurvivalGame.Gameplay.Player
             }
 
             if (Time.timeScale <= 0f ||
-                (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked)) ||
+                (_playerController != null && _playerController.IsMovementLocked) ||
                 InteractionUIEvents.IsAnyModalOpen ||
                 InteractionUIEvents.LastModalClosedFrame == Time.frameCount ||
                 (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
@@ -144,7 +144,9 @@ namespace SurvivalGame.Gameplay.Player
                 return;
             }
 
-            float repeatInterval = _worldConfig != null ? _worldConfig.holdInteractRepeatInterval : 0.35f;
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float baseRepeat = _worldConfig != null ? _worldConfig.holdInteractRepeatInterval : 0.35f;
+            float repeatInterval = baseRepeat / speedMult;
 
             if (mouse.rightButton.wasPressedThisFrame)
             {

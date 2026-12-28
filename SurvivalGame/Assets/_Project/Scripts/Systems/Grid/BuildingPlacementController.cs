@@ -144,7 +144,7 @@ namespace SurvivalGame.Systems.Grid
                 return;
             }
 
-            if (_playerController != null && (_playerController.IsStunned || _playerController.IsMovementLocked))
+            if (_playerController != null && _playerController.IsMovementLocked)
             {
                 if (_isConstructing) CancelConstruction(logCancelled: true);
                 return;
@@ -302,13 +302,15 @@ namespace SurvivalGame.Systems.Grid
             if (_playerController != null)
                 _playerController.SetBuildingConstructWave(true, snappedCenter);
 
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+
             if (UnityEngine.Time.time >= _nextConstructTapSfxTime)
             {
-                _nextConstructTapSfxTime = UnityEngine.Time.time + ConstructTapSfxInterval;
+                _nextConstructTapSfxTime = UnityEngine.Time.time + (ConstructTapSfxInterval / speedMult);
                 AudioEvents.RaiseSfx(SfxType.ResourceHit, 0.35f);
             }
 
-            _constructionElapsed += UnityEngine.Time.deltaTime;
+            _constructionElapsed += UnityEngine.Time.deltaTime * speedMult;
             float ratio = Mathf.Clamp01(_constructionElapsed / _constructionDuration);
             UpdateProgressBarVisual(snappedCenter, ratio);
 

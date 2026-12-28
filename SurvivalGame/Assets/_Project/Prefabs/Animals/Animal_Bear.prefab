@@ -169,6 +169,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Animals.BaseAnimal
   _data: {fileID: 11400000, guid: f7294d0c64c41424ebece51fb854c08a, type: 2}
+  _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _itemDropPrefab: {fileID: 7834258231409627523, guid: 5893510ad8493e74285c1e1dc01fca5a, type: 3}
   _spriteRenderer: {fileID: 8942459562578885972}
   _hitFlashColor: {r: 1, g: 0.35, b: 0.35, a: 1}

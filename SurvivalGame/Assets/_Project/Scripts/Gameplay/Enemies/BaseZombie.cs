@@ -152,6 +152,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _avoidLockTimer = 0f;
             _nextHitVfxTime = 0f;
             CurrentBuildingTarget = null;
+            WorldHealthBar2D.HideIfPresent(transform);
 
             if (_spriteRenderer != null)
                 _spriteRenderer.color = _originalColor;
@@ -420,7 +421,12 @@ namespace SurvivalGame.Gameplay.Enemies
 
             if (_currentHp <= 0f)
             {
+                WorldHealthBar2D.HideIfPresent(transform);
                 HandleDeath();
+            }
+            else if (!_killedBySunlight)
+            {
+                WorldHealthBar2D.ShowOnHit(transform, _currentHp, MaxHP, _worldConfig, yOffset: 0.64f, barWidth: 0.70f);
             }
         }
 

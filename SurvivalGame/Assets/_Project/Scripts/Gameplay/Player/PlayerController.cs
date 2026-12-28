@@ -13,7 +13,11 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private Transform _visualRoot;
         [SerializeField] private Transform _leftHand;
         [SerializeField] private Transform _rightHand;
+        [SerializeField] private SpriteRenderer _bodyRenderer;
         [SerializeField] private Camera _mainCamera;
+
+        [Header("Phản hồi thị giác khi Choáng (Đi chậm & đánh chậm 40%)")]
+        [SerializeField] private Color _stunBodyTint = new Color(0.62f, 0.95f, 0.55f, 1f);
 
         [Header("Trạng thái Runtime (Chỉ đọc)")]
         [SerializeField] private float _stunTimer;
@@ -30,24 +34,43 @@ namespace SurvivalGame.Gameplay.Player
         private bool _hasRightHand;
         private float _constructWavePhase;
         private Vector3 _constructTargetWorldPos;
+        private Color _originalBodyColor = Color.white;
+        private bool _hasBodyRenderer;
+        private bool _wasStunnedVisual;
 
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
         public bool IsStunned => _stunTimer > 0f;
         public float RemainingStunTime => Mathf.Max(0f, _stunTimer);
         public bool IsMovementLocked => _isMovementLocked;
-        public float EffectiveMoveSpeed => (_stats != null ? _stats.moveSpeed : 4f) + _bonusMoveSpeed;
+
+        /// <summary>
+        /// Hệ số tốc độ hành động (bình thường = 1.0; khi bị Choáng giảm stunSlowPercent = 40% -> còn 0.60).
+        /// Áp dụng đồng nhất cho tốc độ di chuyển, tốc độ vung đánh, tốc độ tương tác lặp và tốc độ giữ chuột đặt công trình.
+        /// </summary>
+        public float ActionSpeedMultiplier
+        {
+            get
+            {
+                if (!IsStunned) return 1f;
+                float slowPct = _worldConfig != null ? Mathf.Clamp(_worldConfig.stunSlowPercent, 0.05f, 0.85f) : 0.40f;
+                return Mathf.Clamp(1f - slowPct, 0.15f, 1f);
+            }
+        }
+
+        public float EffectiveMoveSpeed => ((_stats != null ? _stats.moveSpeed : 4f) + _bonusMoveSpeed) * ActionSpeedMultiplier;
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
             if (_mainCamera == null) _mainCamera = Camera.main;
 
-            CacheHandTransforms();
+            CacheHandAndBodyReferences();
         }
 
         private void OnDisable()
         {
             ResetConstructWaveImmediate();
+            RestoreBodyColorIfNeeded();
         }
 
         private void Update()
@@ -57,7 +80,11 @@ namespace SurvivalGame.Gameplay.Player
                 _stunTimer = Mathf.Max(0f, _stunTimer - Time.deltaTime);
             }
 
-            if (IsStunned || _isMovementLocked)
+            UpdateStunVisualTint();
+
+            // Chỉ khóa cứng khi đang ở trạng thái đặc biệt (VD: ẩn vào Nhà vệ sinh 1s).
+            // Khi bị Choáng (IsStunned), nhân vật VẪN di chuyển, đánh & tương tác được nhưng giảm 40% tốc độ.
+            if (_isMovementLocked)
             {
                 _moveInput = Vector2.zero;
                 if (_isConstructingWave)
@@ -80,7 +107,7 @@ namespace SurvivalGame.Gameplay.Player
 
         private void FixedUpdate()
         {
-            if (IsStunned || _isMovementLocked)
+            if (_isMovementLocked)
             {
                 _rb.linearVelocity = Vector2.zero;
                 return;
@@ -110,11 +137,10 @@ namespace SurvivalGame.Gameplay.Player
             if (durationSeconds <= 0f) return;
 
             _stunTimer = Mathf.Max(_stunTimer, durationSeconds);
-            _moveInput = Vector2.zero;
-            if (_rb != null) _rb.linearVelocity = Vector2.zero;
-            ResetConstructWaveImmediate();
+            UpdateStunVisualTint();
 
-            Debug.Log($"[Player] Bị CHOÁNG trong {_stunTimer:F1} giây!");
+            float slowPct = (_worldConfig != null ? _worldConfig.stunSlowPercent : 0.40f) * 100f;
+            Debug.Log($"[Player] Bị CHOÁNG trong {_stunTimer:F1}s -> Giảm {slowPct:F0}% tốc độ di chuyển, đánh & tương tác!");
         }
 
         /// <summary>
@@ -129,7 +155,7 @@ namespace SurvivalGame.Gameplay.Player
             }
 
             if (!_hasLeftHand && !_hasRightHand)
-                CacheHandTransforms();
+                CacheHandAndBodyReferences();
 
             if (!_isConstructingWave)
                 _constructWavePhase = 0f;
@@ -138,24 +164,56 @@ namespace SurvivalGame.Gameplay.Player
             _constructTargetWorldPos = targetWorldPos;
         }
 
-        private void CacheHandTransforms()
+        private void CacheHandAndBodyReferences()
         {
             if (_visualRoot != null)
             {
                 if (_leftHand == null) _leftHand = _visualRoot.Find("LeftHand");
                 if (_rightHand == null) _rightHand = _visualRoot.Find("RightHand");
+
+                if (_bodyRenderer == null)
+                {
+                    Transform bodyTr = _visualRoot.Find("BodyVisual");
+                    if (bodyTr != null) bodyTr.TryGetComponent(out _bodyRenderer);
+                }
             }
 
             _hasLeftHand = _leftHand != null;
             _hasRightHand = _rightHand != null;
+            _hasBodyRenderer = _bodyRenderer != null;
 
             if (_hasLeftHand) _leftHandRestPos = _leftHand.localPosition;
             if (_hasRightHand) _rightHandRestPos = _rightHand.localPosition;
+            if (_hasBodyRenderer) _originalBodyColor = _bodyRenderer.color;
+        }
+
+        private void UpdateStunVisualTint()
+        {
+            if (!_hasBodyRenderer || _bodyRenderer == null) return;
+
+            if (IsStunned)
+            {
+                _wasStunnedVisual = true;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
+                _bodyRenderer.color = Color.Lerp(_originalBodyColor, _stunBodyTint, 0.45f + 0.35f * pulse);
+            }
+            else if (_wasStunnedVisual)
+            {
+                RestoreBodyColorIfNeeded();
+            }
+        }
+
+        private void RestoreBodyColorIfNeeded()
+        {
+            _wasStunnedVisual = false;
+            if (_hasBodyRenderer && _bodyRenderer != null)
+                _bodyRenderer.color = _originalBodyColor;
         }
 
         private void AnimateBuildingHandsWave(float deltaTime)
         {
-            float freq = _worldConfig != null ? Mathf.Max(2f, _worldConfig.buildHandWaveFrequency) : 14f;
+            float baseFreq = _worldConfig != null ? Mathf.Max(2f, _worldConfig.buildHandWaveFrequency) : 14f;
+            float freq = baseFreq * ActionSpeedMultiplier;
             float amp = _worldConfig != null ? Mathf.Max(0.02f, _worldConfig.buildHandWaveAmplitude) : 0.14f;
 
             _constructWavePhase += deltaTime * freq;
