@@ -104,13 +104,11 @@ namespace SurvivalGame.Gameplay.Inventory
                         _nextFullBagToastTime = Time.time + 1.8f;
                         GameEvents.RaiseHudToast("Hòm đồ đã đầy!", isWarning: true);
                     }
-                    Debug.Log($"[Pickup] Đã nhặt một phần: +{pickedAmount} {itemName} (còn dư {leftover} trên đất)");
                     return;
                 }
             }
 
             GameEvents.RaiseItemPickedUp(itemName, pickedAmount, feedbackPos);
-            Debug.Log($"[Pickup] Đã nạp vào túi: +{pickedAmount} {itemName}");
 
             if (ObjectPoolManager.Instance != null)
                 ObjectPoolManager.Instance.Despawn(PoolKey, gameObject);

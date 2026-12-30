@@ -157,9 +157,6 @@ namespace SurvivalGame.Systems.Wave
 
             Model.StartWave(currentDay, totalZombies, initialUnlocked);
             SyncDebugFields();
-
-            string breakdown = string.Join(", ", _subWaveCounts);
-            Debug.Log($"[WaveSpawner] Đêm Ngày {currentDay} — Tổng N={totalZombies} ({_subWaveCounts.Length} đợt: [{breakdown}]) | Đã mở Đợt 1..{_nextSubWaveIndex}: {initialUnlocked} Zombie.");
         }
 
         private void CheckAndTriggerScheduledSubWaves()
@@ -181,7 +178,6 @@ namespace SurvivalGame.Systems.Wave
                 RefreshEnclosedTerritoryCache();
 
                 Model.UnlockAdditionalSpawns(countToAdd);
-                Debug.Log($"[WaveSpawner] Đêm Ngày {Model.CurrentNightDay} — Kích hoạt Đợt {_nextSubWaveIndex}/{_subWaveCounts.Length} (+{countToAdd} Zombie) lúc {_timeManager.TimeInHours:0.00}h!");
             }
         }
 
@@ -206,13 +202,11 @@ namespace SurvivalGame.Systems.Wave
 
             if (_waveConfig.dawnCleanupMode == DawnCleanupMode.DespawnImmediately)
             {
-                Debug.Log($"[WaveSpawner] Trời sáng — Thu hồi ngay {_activeZombies.Count} Zombie còn lại về Pool.");
                 DespawnAllActiveZombies();
             }
             else
             {
                 _isBurningBySunlight = true;
-                Debug.Log($"[WaveSpawner] Trời sáng — Bắt đầu đốt nắng {_activeZombies.Count} Zombie còn lại!");
             }
 
             SyncDebugFields();
@@ -246,10 +240,6 @@ namespace SurvivalGame.Systems.Wave
             }
 
             _isBurningBySunlight = false;
-            if (killedCount > 0)
-            {
-                Debug.Log($"[WaveSpawner] Trời sáng — Ánh sáng mặt trời đã tiêu diệt ngay lập tức {killedCount} Zombie (0 SP, 0 rơi đồ)!");
-            }
         }
 
         private void TrySpawnOneZombie()
@@ -415,13 +405,5 @@ namespace SurvivalGame.Systems.Wave
             _debugTotalToSpawn = Model.TotalToSpawn;
             _debugAliveCount = Model.AliveCount;
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Kích hoạt Đợt tấn công Đêm ngay")]
-        private void DebugForceStartNightWave() => StartNightWave();
-
-        [ContextMenu("Test: Kết thúc Đêm (Bình minh) ngay")]
-        private void DebugForceEndNightWave() => EndNightWave();
-#endif
     }
 }

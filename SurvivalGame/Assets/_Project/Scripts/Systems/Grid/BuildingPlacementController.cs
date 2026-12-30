@@ -351,11 +351,7 @@ namespace SurvivalGame.Systems.Grid
                 return;
             }
 
-            string cancelledName = _selectedData != null ? _selectedData.displayName : "Công trình";
             StopConstructionFeedbackOnly();
-
-            if (logCancelled)
-                Debug.Log($"[Placement] Đã hủy tiến trình đặt {cancelledName} (nhả chuột hoặc rời vùng đặt hợp lệ).");
         }
 
         private void StopConstructionFeedbackOnly()
@@ -549,12 +545,6 @@ namespace SurvivalGame.Systems.Grid
 
                 if (_usingInventoryKit && _playerInventory != null && _playerInventory.Model != null)
                     _playerInventory.Model.ConsumeFromSlot(_activeKitSlotIndex, 1);
-
-                string stateLog = forceCampfireUnlit
-                    ? " [Trạng thái: Tắt lửa]"
-                    : (hpRatioToPlace < 0.999f ? $" [Bảo toàn {Mathf.RoundToInt(hpRatioToPlace * 100f)}% HP]" : string.Empty);
-
-                Debug.Log($"[Placement] Đã xây xong {placedData.displayName} ({placedData.buildingId} — {placedData.buildDurationSeconds:F1}s) tại ô {targetCell}{stateLog}");
             }
         }
 

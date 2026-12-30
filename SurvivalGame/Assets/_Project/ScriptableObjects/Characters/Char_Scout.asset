@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916a41c3e79f701459152ae1065c0241, type: 3}
+  m_Name: Char_Scout
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.CharacterDataSO
+  characterId: Char_Scout
+  displayName: "Trinh S\xE1t"
+  isDefaultUnlocked: 0
+  previewSprite: {fileID: 21300000, guid: 5e915529cc091364ea88a4aba71b553a, type: 3}
+  inGameBodySprite: {fileID: 0}
+  bodyTint: {r: 0.26, g: 0.74, b: 0.4, a: 1}
+  handTint: {r: 0.96, g: 0.8, b: 0.66, a: 1}
+  hatAccessorySprite: {fileID: 21300000, guid: c648b8d7fac4f754fac7f6ebd9e9f06d, type: 3}
+  hatLocalOffset: {x: 0, y: 0.02}
+  hatLocalScale: 1
+  bonusMaxHP: 0
+  bonusMeleeStrength: 0
+  bonusMoveSpeed: 0.6
+  hungerThirstDrainMultiplier: 0.85
+  nightTempDrainMultiplier: 1
+  buildSpeedMultiplier: 1
+  resourceMiningDamageMultiplier: 1
+  statPillSummary: "T\u1ED1c \u0111\u1ED9 di chuy\u1EC3n  +0.6\nT\u1ED1c \u0111\u1ED9
+    t\u1EE5t \u0110\xF3i & Kh\xE1t  -15%"

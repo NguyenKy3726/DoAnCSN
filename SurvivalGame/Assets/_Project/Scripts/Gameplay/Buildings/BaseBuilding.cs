@@ -96,8 +96,6 @@ namespace SurvivalGame.Gameplay.Buildings
             else
                 WorldHealthBar2D.HideIfPresent(transform);
 
-            Debug.Log($"[BaseBuilding] {name} nhận {info.Amount} sát thương -> HP còn: {_currentHp}/{_maxHp}");
-
             if (_currentHp <= 0f)
                 HandleDestroyed();
         }
@@ -110,7 +108,6 @@ namespace SurvivalGame.Gameplay.Buildings
             {
                 int hitsRequired = _data != null ? Mathf.Max(1, _data.hammerHitsRequired) : 4;
                 _hammerHitsCount += Mathf.Max(1, Mathf.RoundToInt(progressOrHits));
-                Debug.Log($"[BaseBuilding] Tháo dỡ bằng Búa: {_hammerHitsCount}/{hitsRequired} nhát");
 
                 if (_hammerHitsCount >= hitsRequired)
                     HandleDismantled();
@@ -125,7 +122,6 @@ namespace SurvivalGame.Gameplay.Buildings
                     : ((_data != null ? Mathf.Max(1, _data.hammerHitsRequired) : 4) * pointsPerHit);
 
                 _dismantleProgress += progressOrHits;
-                Debug.Log($"[BaseBuilding] Tháo dỡ thường: {_dismantleProgress:F0}/{threshold:F0} điểm");
 
                 if (_dismantleProgress >= threshold)
                     HandleDismantled();
@@ -151,8 +147,6 @@ namespace SurvivalGame.Gameplay.Buildings
             _currentHp = Mathf.Min(_maxHp, _currentHp + healAmount);
             OnHealthChanged?.Invoke(this, _currentHp, _maxHp);
             WorldHealthBar2D.RefreshIfVisible(transform, _currentHp, _maxHp);
-
-            Debug.Log($"[BaseBuilding] Đã sửa {name} (+{healAmount:F1} HP) -> HP hiện tại: {_currentHp}/{_maxHp}");
         }
 
         public virtual void RepairFlat(float flatAmount)
@@ -195,9 +189,6 @@ namespace SurvivalGame.Gameplay.Buildings
 
             BuildingDataSO nextData = _data.nextUpgrade;
 
-            Debug.Log($"[BaseBuilding] Nâng cấp {_data.buildingId} -> {nextData.buildingId} " +
-                      $"(HP cũ: {_currentHp}/{_maxHp} -> Đầy HP mới: {nextData.maxHP}/{nextData.maxHP})");
-
             GameObject newObj = Instantiate(nextData.prefab, transform.position, transform.rotation, transform.parent);
             newObj.name = $"{nextData.buildingId}_{_cellPosition.x}_{_cellPosition.y}";
 
@@ -225,7 +216,6 @@ namespace SurvivalGame.Gameplay.Buildings
         protected virtual void HandleDismantled()
         {
             float savedHpRatio = GetHpRatio();
-            Debug.Log($"[BaseBuilding] Đã tháo dỡ {name}! Tỷ lệ HP lưu lại: {savedHpRatio * 100f:F0}%");
 
             ReleaseGridCell();
             GameEvents.RaiseBuildingDismantled(this, savedHpRatio);
@@ -235,8 +225,6 @@ namespace SurvivalGame.Gameplay.Buildings
 
         protected virtual void HandleDestroyed()
         {
-            Debug.Log($"[BaseBuilding] Công trình {name} đã bị phá hủy hoàn toàn!");
-
             ReleaseGridCell();
             OnDestroyed?.Invoke(this);
             Destroy(gameObject);

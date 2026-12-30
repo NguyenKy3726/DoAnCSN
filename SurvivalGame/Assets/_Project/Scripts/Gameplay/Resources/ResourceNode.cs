@@ -133,9 +133,7 @@ namespace SurvivalGame.Gameplay.Resources
             }
 
             float finalDamage = rawDamage * miningMult;
-
             CurrentHP = Mathf.Max(0f, CurrentHP - finalDamage);
-            Debug.Log($"[Resource] {_nodeData.displayName} chịu {finalDamage} DMG (HP: {CurrentHP}/{MaxHP})");
 
             TriggerShake();
             VfxEvents.Raise(VfxType.ResourceHit, transform.position, 1f);

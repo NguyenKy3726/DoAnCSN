@@ -193,57 +193,6 @@ namespace SurvivalGame.Systems.Grid
             }
         }
 
-        // ===== HÀM TEST NHANH TRONG INSPECTOR =====
-        [ContextMenu("Test BFS: Tạo khung tường 5x5 kín tại (0,0)")]
-        private void DebugTestEnclosedBox()
-        {
-            if (_gridSystem == null) return;
-
-            for (int x = -2; x <= 2; x++)
-            {
-                for (int y = -2; y <= 2; y++)
-                {
-                    if (Mathf.Abs(x) == 2 || Mathf.Abs(y) == 2)
-                    {
-                        _gridSystem.RegisterCell(new GridCellData
-                        {
-                            CellPosition = new Vector2Int(x, y),
-                            BuildingId = "TEST_WALL",
-                            CountsForEnclosure = true,
-                            BlocksMovement = true
-                        });
-                    }
-                }
-            }
-
-            bool isClosed = CheckEnclosure(Vector2Int.zero, out var cells);
-            Debug.Log($"[Test BFS Kín] Kết quả: {(isClosed ? "BO KÍN" : "BỊ HỞ")} | Số ô bên trong: {cells.Count} (Kỳ vọng: 9)");
-        }
-
-        [ContextMenu("Test BFS: Đục 1 lỗ tường tại (2,0) và kiểm tra lại")]
-        private void DebugTestOpenBox()
-        {
-            if (_gridSystem == null) return;
-
-            _gridSystem.UnregisterCell(new Vector2Int(2, 0));
-            bool isClosed = CheckEnclosure(Vector2Int.zero, out var cells);
-            Debug.Log($"[Test BFS Hở] Kết quả: {(isClosed ? "BO KÍN" : "BỊ HỞ")} | Số ô bên trong: {cells.Count} (Kỳ vọng: BỊ HỞ, 0)");
-        }
-
-        [ContextMenu("Kiểm tra BFS tại vị trí Player hiện tại")]
-        private void DebugCheckAroundPlayer()
-        {
-            if (_gridSystem == null || _playerTransform == null)
-            {
-                Debug.LogWarning("[TerritoryFloodFill] Hãy kéo cả GridSystem và Player vào Inspector trước!");
-                return;
-            }
-
-            Vector2Int playerCell = _gridSystem.WorldToCell(_playerTransform.position);
-            bool isClosed = CheckEnclosure(playerCell, out var cells);
-            Debug.Log($"[BFS quanh Player tại {playerCell}] Kết quả: {(isClosed ? "BO KÍN" : "BỊ HỞ")} | Số ô bên trong: {cells.Count}");
-        }
-
         private void OnDrawGizmos()
         {
             if (!_drawEnclosedArea || !_isLastCheckEnclosed || _gridSystem == null) return;

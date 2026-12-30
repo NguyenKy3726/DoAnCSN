@@ -385,19 +385,5 @@ namespace SurvivalGame.Systems.Audio
             PlayerPrefs.SetInt(PrefSfxMutedKey, IsSfxMuted ? 1 : 0);
             PlayerPrefs.Save();
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Chuyển nhạc Ban ngày (Day)")]
-        private void DebugPlayDayBgm() => PlayBgm(BgmType.Day);
-
-        [ContextMenu("Test: Chuyển nhạc Ban đêm (Night)")]
-        private void DebugPlayNightBgm() => PlayBgm(BgmType.Night);
-
-        [ContextMenu("Test: Phát SFX Pháo nổ")]
-        private void DebugPlayExplosionSfx() => PlaySfx(SfxType.CannonExplosion);
-
-        [ContextMenu("Test: Phát SFX Chế tạo thành công")]
-        private void DebugPlayCraftSfx() => PlaySfx(SfxType.CraftSuccess);
-#endif
     }
 }

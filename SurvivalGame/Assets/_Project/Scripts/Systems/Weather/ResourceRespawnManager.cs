@@ -181,7 +181,6 @@ namespace SurvivalGame.Systems.Weather
             }
 
             Physics2D.SyncTransforms();
-            Debug.Log($"[ResourceRespawn] Hết mưa -> Đã mọc lại ngẫu nhiên {respawnedCount}/{depletedNodes.Count} mỏ tài nguyên (khít lưới 1x1, tránh {_enclosedCellsBuffer.Count} ô lãnh địa bo kín)!");
         }
 
         /// <summary>
@@ -277,7 +276,6 @@ namespace SurvivalGame.Systems.Weather
             }
 
             Physics2D.SyncTransforms();
-            Debug.Log($"[AnimalRespawn] Hết mưa -> Đã tái sinh đồng loạt {respawnedAnimals}/{huntedAnimals.Count} Động vật hoang dã ngoài vùng bo kín!");
         }
 
         private bool TryFindValidAnimalCell(
@@ -489,13 +487,5 @@ namespace SurvivalGame.Systems.Weather
                 if (groundObj != null) _groundTilemap = groundObj.GetComponent<Tilemap>();
             }
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Mọc lại ngẫu nhiên toàn bộ Tài nguyên đã khai thác ngay")]
-        private void DebugRespawnNow() => RespawnDepletedResourcesRandomly();
-
-        [ContextMenu("Test 12.5c: Tái sinh toàn bộ Thú hoang đã bị săn ngay")]
-        private void DebugRespawnAnimalsNow() => RespawnHuntedAnimalsRandomly();
-#endif
     }
 }

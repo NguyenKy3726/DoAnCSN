@@ -22,7 +22,6 @@ namespace SurvivalGame.UI
         [Header("Tham chiếu MVP & Cấu hình Flyweight")]
         [SerializeField] private MainMenuView _menuView;
         [SerializeField] private LobbyCollectionPanelView _collectionView;
-        [SerializeField] private PetRosterPanelView _petShopView; // Giữ tương thích ngược nếu Scene cũ chưa chạy Tool 12.5d
         [SerializeField] private WorldConfigSO _worldConfig;
 
         [Header("Bộ sưu tập 6 Nhân vật & 4 Thú cưng tại Sảnh chờ")]
@@ -32,24 +31,16 @@ namespace SurvivalGame.UI
         private readonly List<CarouselEntryData> _carouselBuffer = new List<CarouselEntryData>(12);
         private readonly List<CharacterDataSO> _lockedCharactersPool = new List<CharacterDataSO>(8);
         private readonly List<PetDataSO> _lockedPetsPool = new List<PetDataSO>(8);
-        private readonly List<PetRowData> _petRowsBuffer = new List<PetRowData>();
 
         private LobbyCollectionTab _activeTab = LobbyCollectionTab.Characters;
         private int _characterFocusIndex;
         private int _petFocusIndex;
         private string _carouselHintNotice = string.Empty;
         private string _gachaNotice = string.Empty;
-        private string _petShopNotice = string.Empty;
         private bool _pendingCreateCleanSave;
 
-        // Trạng thái món vừa trúng Gacha để nút "TRANG BỊ NGAY" kích hoạt liền tay
         private bool _lastRevealWasCharacter;
         private string _lastRevealWonId = string.Empty;
-
-        private static readonly Color UnlockReadyColor = new Color(0.75f, 0.52f, 0.14f, 1f);
-        private static readonly Color LockedColor = new Color(0.32f, 0.34f, 0.38f, 1f);
-        private static readonly Color EquipColor = new Color(0.20f, 0.52f, 0.30f, 1f);
-        private static readonly Color EquippedColor = new Color(0.24f, 0.46f, 0.72f, 1f);
 
         private void OnEnable()
         {
@@ -83,13 +74,6 @@ namespace SurvivalGame.UI
                 _collectionView.OnRollPetGachaClicked += HandleRollPetGacha;
                 _collectionView.OnRevealEquipNowClicked += HandleRevealEquipNow;
                 _collectionView.OnRevealContinueClicked += HandleRevealContinue;
-            }
-
-            if (_petShopView != null)
-            {
-                _petShopView.OnPetRowActionClicked += HandleLegacyPetRowClicked;
-                _petShopView.OnDismissClicked += HandleUnequipPet;
-                _petShopView.OnCloseClicked += HandleCloseCollection;
             }
         }
 
@@ -125,13 +109,6 @@ namespace SurvivalGame.UI
                 _collectionView.OnRollPetGachaClicked -= HandleRollPetGacha;
                 _collectionView.OnRevealEquipNowClicked -= HandleRevealEquipNow;
                 _collectionView.OnRevealContinueClicked -= HandleRevealContinue;
-            }
-
-            if (_petShopView != null)
-            {
-                _petShopView.OnPetRowActionClicked -= HandleLegacyPetRowClicked;
-                _petShopView.OnDismissClicked -= HandleUnequipPet;
-                _petShopView.OnCloseClicked -= HandleCloseCollection;
             }
         }
 
@@ -211,12 +188,6 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            if (_petShopView != null && _petShopView.IsOpen)
-            {
-                HandleCloseCollection();
-                return;
-            }
-
             if (_menuView != null && _menuView.IsSettingsOpen)
             {
                 HandleCloseSettings();
@@ -241,7 +212,6 @@ namespace SurvivalGame.UI
                 _menuView.SetSettingsVisible(false);
                 _menuView.SetHelpVisible(false);
                 _collectionView?.Hide();
-                _petShopView?.Hide();
 
                 string dayHint = string.Empty;
                 if (JsonSaveService.TryLoad(out GameSaveData saved) == SaveLoadStatus.LoadedPrimary &&
@@ -305,7 +275,7 @@ namespace SurvivalGame.UI
             SceneFlowManager.QuitGame();
         }
 
-        private void SaveLobbyMetaToJson()
+        public void SaveLobbyMetaToJson()
         {
             SaveLoadStatus status = JsonSaveService.TryLoad(out GameSaveData existing);
             GameSaveData data = ((status == SaveLoadStatus.LoadedPrimary || status == SaveLoadStatus.RestoredFromBackup) && existing != null)
@@ -326,7 +296,6 @@ namespace SurvivalGame.UI
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
             _collectionView?.Hide();
-            _petShopView?.Hide();
             _menuView?.SetHelpVisible(false);
 
             SyncAudioSlidersFromManager();
@@ -344,7 +313,6 @@ namespace SurvivalGame.UI
             AudioEvents.RaiseSfx(SfxType.UiClick);
             _menuView?.SetSettingsVisible(false);
             _collectionView?.Hide();
-            _petShopView?.Hide();
             _menuView?.SetHelpVisible(true);
         }
 
@@ -400,20 +368,12 @@ namespace SurvivalGame.UI
 
             _carouselHintNotice = string.Empty;
             _gachaNotice = string.Empty;
-            _petShopNotice = string.Empty;
 
             if (_collectionView != null)
             {
                 SyncFocusIndicesToSelectedLoadout();
                 _collectionView.Show(snapCarouselImmediate: true);
                 RefreshCollectionView();
-                return;
-            }
-
-            if (_petShopView != null)
-            {
-                _petShopView.Show();
-                RefreshLegacyPetShopView();
             }
         }
 
@@ -422,9 +382,7 @@ namespace SurvivalGame.UI
             AudioEvents.RaiseSfx(SfxType.UiClick);
             _carouselHintNotice = string.Empty;
             _gachaNotice = string.Empty;
-            _petShopNotice = string.Empty;
             _collectionView?.Hide();
-            _petShopView?.Hide();
             RefreshLobbyView();
         }
 
@@ -492,7 +450,6 @@ namespace SurvivalGame.UI
                     return;
                 }
 
-                // Bấm vào Pet đang chọn -> bỏ chọn về 0/1; bấm vào Pet khác -> chuyển chọn trực tiếp (giữ trần 1/1)
                 if (PetLoadoutSession.SelectedPetId == p.petId)
                     PetLoadoutSession.ClearSelectedPet();
                 else
@@ -630,6 +587,14 @@ namespace SurvivalGame.UI
             AudioEvents.RaiseSfx(SfxType.UiClick);
             _collectionView?.HideRevealPopup();
             RefreshCollectionView();
+        }
+
+        public void RefreshAllViewsFromExternal()
+        {
+            SyncFocusIndicesToSelectedLoadout();
+            RefreshLobbyView();
+            if (_collectionView != null && _collectionView.IsOpen)
+                RefreshCollectionView();
         }
 
         private void RefreshCollectionView()
@@ -924,120 +889,6 @@ namespace SurvivalGame.UI
             RefreshLobbyView();
             if (_collectionView != null && _collectionView.IsOpen)
                 RefreshCollectionView();
-            if (_petShopView != null && _petShopView.IsOpen)
-                RefreshLegacyPetShopView();
         }
-
-        // ==================== TƯƠNG THÍCH NGƯỢC BẢNG CŨ (TRƯỚC KHI CHẠY TOOL 12.5D) ====================
-
-        private void HandleUnequipPet()
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _petShopNotice = string.Empty;
-            PetLoadoutSession.ClearSelectedPet();
-            RefreshLegacyPetShopView();
-            RefreshLobbyView();
-            SaveLobbyMetaToJson();
-        }
-
-        private void HandleLegacyPetRowClicked(int index)
-        {
-            if (index < 0 || index >= _lobbyPets.Count) return;
-            PetDataSO pet = _lobbyPets[index];
-            if (pet == null) return;
-
-            bool isUnlocked = IsPetUnlocked(pet);
-            string selectedId = PetLoadoutSession.SelectedPetId;
-
-            if (!isUnlocked)
-            {
-                if (GlobalWalletStore.TrySpendSP(pet.unlockSpCost))
-                {
-                    PetLoadoutSession.MarkUnlockedInLobby(pet.petId);
-                    AudioEvents.RaiseSfx(SfxType.CraftSuccess);
-                    _petShopNotice = $"Đã mở khóa {pet.displayName}!";
-                    if (string.IsNullOrEmpty(PetLoadoutSession.SelectedPetId))
-                        PetLoadoutSession.SelectPetForMatch(pet.petId);
-                }
-            }
-            else if (selectedId == pet.petId)
-            {
-                PetLoadoutSession.ClearSelectedPet();
-                AudioEvents.RaiseSfx(SfxType.UiClick);
-            }
-            else
-            {
-                PetLoadoutSession.SelectPetForMatch(pet.petId);
-                AudioEvents.RaiseSfx(SfxType.UiClick);
-            }
-
-            RefreshLegacyPetShopView();
-            RefreshLobbyView();
-            SaveLobbyMetaToJson();
-        }
-
-        private void RefreshLegacyPetShopView()
-        {
-            if (_petShopView == null) return;
-
-            int sp = GlobalWalletStore.CurrentSP;
-            string selectedId = PetLoadoutSession.SelectedPetId;
-            bool hasEquipped = !string.IsNullOrEmpty(selectedId);
-
-            _petRowsBuffer.Clear();
-            for (int i = 0; i < _lobbyPets.Count; i++)
-            {
-                PetDataSO pet = _lobbyPets[i];
-                if (pet == null) continue;
-
-                bool unlocked = IsPetUnlocked(pet);
-                bool isEquipped = unlocked && selectedId == pet.petId;
-                bool canBuy = !unlocked && GlobalWalletStore.HasEnough(pet.unlockSpCost);
-
-                _petRowsBuffer.Add(new PetRowData
-                {
-                    Icon = pet.icon,
-                    Title = pet.displayName,
-                    Description = pet.description,
-                    StatusText = isEquipped ? "<color=#6BFF8B>Đang chọn (1/1)</color>" : (unlocked ? "<color=#8AD4FF>Đã sở hữu</color>" : $"<color=#FFE066>Giá: {pet.unlockSpCost} SP</color>"),
-                    ButtonInteractable = unlocked || canBuy,
-                    ButtonLabel = isEquipped ? "Bỏ chọn" : (unlocked ? "Chọn" : $"Mua ({pet.unlockSpCost} SP)"),
-                    ButtonColor = isEquipped ? EquippedColor : (unlocked ? EquipColor : (canBuy ? UnlockReadyColor : LockedColor))
-                });
-            }
-
-            _petShopView.Render(_petShopNotice, sp, hasEquipped, _petRowsBuffer);
-        }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Cộng +1.000 SP vào Ví Sảnh chờ")]
-        private void DebugAdd1000SP()
-        {
-            GlobalWalletStore.AddSP(1000);
-            SaveLobbyMetaToJson();
-            Debug.Log($"[Test Lobby] Đã cộng +1.000 SP -> Tổng ví: {GlobalWalletStore.CurrentSP} SP");
-        }
-
-        [ContextMenu("Test: Cộng +5.000 SP để test Quay Gacha")]
-        private void DebugAdd5000SP()
-        {
-            GlobalWalletStore.AddSP(5000);
-            SaveLobbyMetaToJson();
-            Debug.Log($"[Test Lobby] Đã cộng +5.000 SP -> Tổng ví: {GlobalWalletStore.CurrentSP} SP");
-        }
-
-        [ContextMenu("Test: Reset Ví SP & Khóa lại Nhân vật/Pet về mặc định")]
-        private void DebugResetCollectionAndSP()
-        {
-            GlobalWalletStore.SetSP(0);
-            PetLoadoutSession.RestoreFromSave(null, string.Empty);
-            CharacterLoadoutSession.RestoreFromSave(null, CharacterLoadoutSession.DefaultCharacterId);
-            SyncFocusIndicesToSelectedLoadout();
-            SaveLobbyMetaToJson();
-            RefreshLobbyView();
-            if (_collectionView != null && _collectionView.IsOpen) RefreshCollectionView();
-            Debug.Log("[Test Lobby] Đã reset Ví SP & bộ sưu tập Nhân vật/Thú cưng về mặc định.");
-        }
-#endif
     }
 }

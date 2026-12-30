@@ -108,46 +108,6 @@ namespace SurvivalGame.Gameplay.Pets
             }
 
             _activePetName = newPet.displayName;
-            Debug.Log($"[Pet] Xuất trận cùng thú cưng Loadout: {newPet.displayName}");
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Loadout Test: Mang Thú Khai Thác (Miner)")]
-        private void TestEquipMiner() => EquipTestPetByType(PetType.Miner);
-
-        [ContextMenu("Loadout Test: Mang Thú May Mắn (Lucky)")]
-        private void TestEquipLucky() => EquipTestPetByType(PetType.Lucky);
-
-        [ContextMenu("Loadout Test: Mang Thú Thợ Máy (Mechanic)")]
-        private void TestEquipMechanic() => EquipTestPetByType(PetType.Mechanic);
-
-        [ContextMenu("Loadout Test: Mang Thú Vệ Sĩ (Combat)")]
-        private void TestEquipCombat() => EquipTestPetByType(PetType.Combat);
-
-        [ContextMenu("Loadout Test: Không mang Pet (0/1)")]
-        private void TestClearPet()
-        {
-            PetLoadoutSession.ClearSelectedPet();
-            Roster?.DismissPet();
-        }
-
-        private void EquipTestPetByType(PetType type)
-        {
-            for (int i = 0; i < _allPets.Count; i++)
-            {
-                if (_allPets[i] != null && _allPets[i].petType == type)
-                {
-                    PetLoadoutSession.MarkUnlockedInLobby(_allPets[i].petId);
-                    PetLoadoutSession.SelectPetForMatch(_allPets[i].petId);
-                    if (Roster != null)
-                    {
-                        Roster.UnlockDirectly(_allPets[i].petId);
-                        Roster.SummonPet(_allPets[i]);
-                    }
-                    return;
-                }
-            }
-        }
-#endif
     }
 }

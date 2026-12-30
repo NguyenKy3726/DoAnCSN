@@ -101,7 +101,6 @@ namespace SurvivalGame.Gameplay.Inventory
         private void HandleHotbarChanged(int index)
         {
             _selectedHotbarIndex = index;
-            Debug.Log($"[Hotbar] Đang chọn ô số {index + 1}");
         }
 
         private void RefreshDebugView()

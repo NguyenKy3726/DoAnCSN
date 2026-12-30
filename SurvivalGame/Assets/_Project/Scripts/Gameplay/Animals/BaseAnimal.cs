@@ -228,8 +228,6 @@ namespace SurvivalGame.Gameplay.Animals
             SpawnLoot(_data.meatDropItem, _data.meatDropAmount, collector);
             SpawnLoot(_data.leatherDropItem, _data.leatherDropAmount, collector);
             SpawnLoot(_data.boneDropItem, _data.boneDropAmount, collector);
-
-            Debug.Log($"[Animal] Đã săn được {_data.displayName}! (Sẽ tái sinh ngoài vùng bo kín sau cơn mưa tiếp theo)");
             SetDeadForSaveLoad();
         }
 

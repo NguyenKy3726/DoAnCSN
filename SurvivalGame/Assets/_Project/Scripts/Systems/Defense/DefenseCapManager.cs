@@ -54,35 +54,6 @@ namespace SurvivalGame.Systems.Defense
             _debugIsOverCap = Model.IsOverCap;
 
             GameEvents.RaiseDefenseCapChanged(used, max);
-
-            string status = _debugIsOverCap ? " [VƯỢT TRẦN — KHÓA XÂY/NÂNG CẤP THÁP!]" : "";
-            Debug.Log($"[DefenseCap] Điểm phòng thủ hiện tại: {used}/{max}{status}");
-        }
-
-        // ===== NÚT TEST NHANH TRONG INSPECTOR =====
-
-        [ContextMenu("Test 1: Giả lập đặt 1 Pháo Gỗ T1 (+20 điểm dùng)")]
-        private void DebugAddFakeCannon()
-        {
-            if (!Model.CanAffordNew(20))
-            {
-                Debug.LogWarning($"[Test] KHÔNG ĐỦ ĐIỂM TRẦN để đặt thêm Pháo 20 đ! ({Model.UsedCap}/{Model.MaxCap})");
-                return;
-            }
-            Model.RegisterUsedSource(Random.Range(10000, 99999), 20);
-        }
-
-        [ContextMenu("Test 2: Giả lập đặt 1 Power Tower Phase 1 (+120 điểm trần)")]
-        private void DebugAddFakePowerTower()
-        {
-            int bonus = _worldConfig != null ? _worldConfig.powerTowerBonusCap : 120;
-            Model.RegisterBonusSource(999, bonus);
-        }
-
-        [ContextMenu("Test 3: Giả lập phá hủy Power Tower Phase 1")]
-        private void DebugRemoveFakePowerTower()
-        {
-            Model.UnregisterBonusSource(999);
         }
     }
 }

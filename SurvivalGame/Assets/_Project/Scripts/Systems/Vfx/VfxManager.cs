@@ -74,22 +74,5 @@ namespace SurvivalGame.Systems.Vfx
                 pooledVfx.Play(entry.poolKey, scaleMultiplier, entry.fallbackLifetime);
             }
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Bắn thử 6 VFX xung quanh gốc (0,0)")]
-        private void DebugPlayAllVfx()
-        {
-            Transform anchor = GameObject.Find("Player")?.transform;
-            Vector3 center = anchor != null ? anchor.position : Vector3.zero;
-            center.z = 0f;
-
-            VfxEvents.Raise(VfxType.CannonExplosion, center + new Vector3(-2f, 1.5f, 0f), 1.2f);
-            VfxEvents.Raise(VfxType.ElectricSpark, center + new Vector3(0f, 1.5f, 0f), 1f);
-            VfxEvents.Raise(VfxType.ResourceHit, center + new Vector3(2f, 1.5f, 0f), 1f);
-            VfxEvents.Raise(VfxType.ResourceDepleted, center + new Vector3(-2f, -1.5f, 0f), 1.2f);
-            VfxEvents.Raise(VfxType.ZombieHit, center + new Vector3(0f, -1.5f, 0f), 1f);
-            VfxEvents.Raise(VfxType.ZombieDeath, center + new Vector3(2f, -1.5f, 0f), 1.2f);
-        }
-#endif
     }
 }

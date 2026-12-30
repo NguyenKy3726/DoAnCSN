@@ -15,7 +15,7 @@ MonoBehaviour:
   petId: pet_lucky
   displayName: "Th\xFA May M\u1EAFn"
   petType: 1
-  icon: {fileID: 21300000, guid: 38d32d6f8af44a5438dca9d5acea9bed, type: 3}
+  icon: {fileID: 21300000, guid: 2e6f2ebcc6ac5ea47ae790a8b3a839e3, type: 3}
   prefab: {fileID: 66781222683694227, guid: af795df3c1d039c4b8461dd1f2042251, type: 3}
   description: "B\xE1m theo ch\u1EE7 v\xE0 \u0111\u1ECBnh k\u1EF3 90s l\xE0m r\u01A1i
     1 g\xF3i v\u1EADt ph\u1EA9m ng\u1EABu nhi\xEAn xu\u1ED1ng \u0111\u1EA5t."

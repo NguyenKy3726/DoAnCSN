@@ -116,7 +116,6 @@ namespace SurvivalGame.Gameplay.Survival
             if (isPureHealItem && Model.CurrentHP >= Model.MaxHP - 0.001f)
             {
                 GameEvents.RaiseHudToast("Máu đã đầy 100%!", isWarning: false);
-                Debug.Log($"[Survival] Máu đã đầy ({Model.CurrentHP:F0}/{Model.MaxHP:F0}), không cần dùng {item.displayName}.");
                 return false;
             }
 
@@ -141,14 +140,10 @@ namespace SurvivalGame.Gameplay.Survival
                 GameEvents.RaiseHudToast(
                     $"Thực phẩm/nước chưa chế biến gây ngộ độc! (-{penaltyDmg:F0} HP, -{slowPct}% tốc trong {stunDuration:F0}s)",
                     isWarning: true);
-
-                Debug.Log($"[Survival] Dùng {item.displayName} (Đồ sống/Bẩn) -> -{penaltyDmg:F1} HP & Choáng {stunDuration:F1}s!");
             }
             else
             {
                 AudioEvents.RaiseSfx(SfxType.UiClick, 0.9f);
-                string healInfo = totalHeal > 0f ? $" (+{totalHeal:F1} HP)" : string.Empty;
-                Debug.Log($"[Survival] Dùng {item.displayName}{healInfo} -> HP:{Model.CurrentHP:F1}/{Model.MaxHP:F0} Đói:{Model.CurrentHunger:F0} Khát:{Model.CurrentThirst:F0}");
             }
 
             SyncDebugFields();
@@ -185,7 +180,6 @@ namespace SurvivalGame.Gameplay.Survival
                     AudioEvents.RaiseSfx(SfxType.PlayerHurt);
             }
             SyncDebugFields();
-            Debug.Log($"[PlayerSurvival] Player nhận {info.Amount:F1} sát thương -> HP còn: {CurrentHP:F1}/{MaxHP:F1}");
         }
 
         public void SetNearHeatSource(bool value)
@@ -245,30 +239,6 @@ namespace SurvivalGame.Gameplay.Survival
             _debugTemp = Model.CurrentTemperature;
             _debugHygiene = Model.CurrentHygiene;
             _debugNightColdExposed = IsNightColdExposed;
-        }
-
-        [ContextMenu("Test: Nhận 40 Sát thương")]
-        private void TestTakeDamage()
-        {
-            TakeDamage(new DamageInfo(40f, ToolType.Unarmed, null, false));
-            Debug.Log($"[Survival] HP còn lại: {CurrentHP:F1}/{MaxHP:F0}");
-        }
-
-        [ContextMenu("Test: Tăng +30 Nhu cầu Vệ sinh")]
-        private void TestAddHygiene()
-        {
-            Model?.ModifyHygiene(30f);
-            SyncDebugFields();
-            Debug.Log($"[Survival] Nhu cầu Vệ sinh: {_debugHygiene:F1}/150");
-        }
-
-        [ContextMenu("Test 12.4b: Đặt Nhiệt độ xuống 20/150 (Xem viền sương giá & hồi trong lửa)")]
-        private void TestLowTemperature()
-        {
-            if (Model == null) return;
-            Model.ModifyTemperature(20f - Model.CurrentTemperature);
-            SyncDebugFields();
-            Debug.Log($"[Survival Test] Nhiệt độ hiện tại: {_debugTemp:F1}/150");
         }
     }
 }

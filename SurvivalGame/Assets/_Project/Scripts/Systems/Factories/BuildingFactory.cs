@@ -134,39 +134,6 @@ namespace SurvivalGame.Systems.Factories
             }
 
             Physics2D.SyncTransforms();
-            Debug.Log($"[BuildingFactory] Đã đẩy Player ra vị trí an toàn ({destination.x:F2}, {destination.y:F2}) sau khi đặt công trình cứng.");
-        }
-
-        // ===== CÁC NÚT TEST NHANH TRONG INSPECTOR =====
-
-        private BaseBuilding _lastSpawnedTest;
-
-        [ContextMenu("Test 1: Sinh công trình mẫu tại ô (1, 0)")]
-        private void DebugSpawnTestWall()
-        {
-            _lastSpawnedTest = CreateBuilding(_testBuildingData, new Vector2Int(1, 0), hpRatio: 1f);
-        }
-
-        [ContextMenu("Test 2: Đánh công trình mẫu mất 80 HP (IDamageable)")]
-        private void DebugDamageTestWall()
-        {
-            if (_lastSpawnedTest == null) return;
-            _lastSpawnedTest.TakeDamage(new Core.DamageInfo { Amount = 80f, IsPlayerAttack = false });
-        }
-
-        [ContextMenu("Test 3: Sửa công trình bằng Cờ lê theo WorldConfig (IRepairable)")]
-        private void DebugRepairTestWall()
-        {
-            if (_lastSpawnedTest == null) return;
-            float percent = _worldConfig != null ? _worldConfig.wrenchRepairPercent : 0.15f;
-            _lastSpawnedTest.RepairByPercent(percent);
-        }
-
-        [ContextMenu("Test 4: Đập 1 nhát Búa thu hồi (IDismantlable)")]
-        private void DebugDismantleHammerTestWall()
-        {
-            if (_lastSpawnedTest == null) return;
-            _lastSpawnedTest.ApplyDismantleHit(1f, isHammer: true);
         }
     }
 }

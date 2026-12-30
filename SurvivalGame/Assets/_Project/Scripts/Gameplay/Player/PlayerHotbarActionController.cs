@@ -197,7 +197,6 @@ namespace SurvivalGame.Gameplay.Player
             if (TryGetPointedWaterPos(mouse, out _))
             {
                 GameEvents.RaiseHudToast("Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước hồ!", isWarning: true);
-                Debug.Log("[HotbarAction] Hãy cầm Chai rỗng hoặc Xô rỗng trên Hotbar để múc nước từ hồ!");
                 _activeRightHold = RightHoldAction.BlockedUntilRelease;
                 return;
             }
@@ -278,7 +277,6 @@ namespace SurvivalGame.Gameplay.Player
             VfxEvents.Raise(VfxType.ElectricSpark, arrivalPos, 1.25f);
             AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.95f);
             GameEvents.RaiseHudToast("Đã dịch chuyển an toàn về Lều!", isWarning: false);
-            Debug.Log($"[Hearthstone] Đã dịch chuyển tức thì về Lều tại ô {targetTent.CellPosition}!");
             return true;
         }
 
@@ -326,7 +324,6 @@ namespace SurvivalGame.Gameplay.Player
             if (lakeMgr != null && !lakeMgr.HasWaterAvailableAtWorldPos(waterWorldPos))
             {
                 GameEvents.RaiseHudToast("Hồ nước này đã cạn sạch! Hãy chờ cơn mưa hoặc tìm hồ khác.", isWarning: true);
-                Debug.Log("[HotbarAction] Hồ nước này đã cạn sạch! Hãy tìm hồ khác hoặc chờ cơn mưa để hồ đầy lại.");
                 return false;
             }
 
@@ -346,28 +343,21 @@ namespace SurvivalGame.Gameplay.Player
                 return false;
             }
 
-            string lakeStatus = string.Empty;
-            if (lakeMgr != null && lakeMgr.TryScoopAtWorldPos(
+            if (lakeMgr != null)
+            {
+                lakeMgr.TryScoopAtWorldPos(
                     waterWorldPos,
                     unitsNeeded,
-                    out int remain,
-                    out int max,
-                    out int driedNow,
-                    out int leftInRing))
-            {
-                if (remain <= 0)
-                    lakeStatus = $" (Hồ đã cạn sạch 0/{max} đv — vừa cạn {driedNow} ô cuối!)";
-                else if (driedNow > 0)
-                    lakeStatus = $" (Hồ còn: {remain}/{max} đv — vừa cạn đồng loạt {driedNow} ô viền ngoài!)";
-                else
-                    lakeStatus = $" (Hồ còn: {remain}/{max} đv — còn {leftInRing} đv nữa cạn cả viền ngoài)";
+                    out _,
+                    out _,
+                    out _,
+                    out _);
             }
 
             float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
             float scoopCooldown = (_worldConfig != null ? _worldConfig.waterScoopCooldown : 0.35f) / speedMult;
             _nextScoopTime = Time.time + scoopCooldown;
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.85f);
-            Debug.Log($"[HotbarAction] Đã múc đầy 1 {filledDirtyWater.displayName} (-{unitsNeeded} đv){lakeStatus}");
             return true;
         }
 

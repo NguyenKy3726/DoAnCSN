@@ -115,8 +115,6 @@ namespace SurvivalGame.Gameplay.Buildings
                     inv.Model.AddItem(slot.item, slot.quantity, dur, slot.savedBuildingHpRatio, slot.savedCampfireUnlit);
                 }
             }
-
-            Debug.Log($"[Storage] Rương tại ô {CellPosition} đã rơi vung {items.Count} ô vật phẩm ra mặt đất!");
         }
     }
 }

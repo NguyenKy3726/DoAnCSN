@@ -339,7 +339,6 @@ namespace SurvivalGame.Gameplay.Pets
 
             VfxEvents.Raise(VfxType.ElectricSpark, spawnPos, 0.6f);
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.7f);
-            Debug.Log($"[Thú May Mắn] Đã làm rơi 1 {chosen.displayName} xuống đất!");
         }
 
         private bool FindDamagedBuilding()
@@ -447,14 +446,5 @@ namespace SurvivalGame.Gameplay.Pets
 
             _registeredHeatSource = false;
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Thú May Mắn rơi quà ngay lập tức")]
-        private void DebugForceLuckyDrop()
-        {
-            if (_data != null && _data.petType == PetType.Lucky)
-                SpawnLuckyDropItem();
-        }
-#endif
     }
 }

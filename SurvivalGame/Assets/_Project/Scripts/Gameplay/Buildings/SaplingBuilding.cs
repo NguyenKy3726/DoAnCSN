@@ -83,12 +83,10 @@ namespace SurvivalGame.Gameplay.Buildings
             if (!inv.Model.RemoveItem(fertilizer, 1))
             {
                 GameEvents.RaiseHudToast($"Cần 1 {fertilizer.displayName} (từ Nhà vệ sinh) để kích Mầm cây lớn ngay!", isWarning: true);
-                Debug.Log($"[Sapling] Cần 1 {fertilizer.displayName} để kích lớn ngay (Hiện tại: {_daysGrown}/{RequiredGrowDays} ngày).");
                 return;
             }
 
             GameEvents.RaiseHudToast("Đã bón Phân — Mầm cây lớn thành Cây Gỗ ngay!", isWarning: false);
-            Debug.Log($"[Sapling] Đã bón 1 {fertilizer.displayName} -> Mầm cây lớn thành Cây Gỗ ngay lập tức!");
             GrowIntoTree();
         }
 
@@ -105,7 +103,6 @@ namespace SurvivalGame.Gameplay.Buildings
             _lastReclaimHitTime = Time.time;
             _reclaimHits++;
             AudioEvents.RaiseSfx(SfxType.ResourceHit, 0.7f);
-            Debug.Log($"[Sapling] Thu hồi Mầm cây: {_reclaimHits}/{RequiredReclaimHits} nhát");
 
             if (_reclaimHits >= RequiredReclaimHits)
             {
@@ -118,7 +115,6 @@ namespace SurvivalGame.Gameplay.Buildings
             if (_hasGrown) return;
 
             _daysGrown++;
-            Debug.Log($"[Sapling] Bình minh Ngày {newDay} -> Mầm cây trưởng thành {_daysGrown}/{RequiredGrowDays} ngày.");
 
             if (_daysGrown >= RequiredGrowDays)
             {

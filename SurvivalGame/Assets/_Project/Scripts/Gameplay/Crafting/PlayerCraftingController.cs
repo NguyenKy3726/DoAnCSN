@@ -61,9 +61,7 @@ namespace SurvivalGame.Gameplay.Crafting
         private void HandleEnemyKilled(int spReward)
         {
             if (spReward <= 0 || Wallet == null) return;
-
             Wallet.AddSP(spReward);
-            Debug.Log($"[SP] Hạ gục kẻ địch -> +{spReward} SP (Tổng ví: {Wallet.CurrentSP} SP)");
         }
 
         public bool Craft(RecipeDataSO recipe, int stationTier = 0)
@@ -74,22 +72,7 @@ namespace SurvivalGame.Gameplay.Crafting
             if (success)
                 AudioEvents.RaiseSfx(SfxType.CraftSuccess);
 
-            string nameOut = recipe.outputItem != null ? recipe.outputItem.displayName : recipe.recipeId;
-            Debug.Log(success
-                ? $"[Crafting] Chế tạo thành công: {nameOut} x{recipe.outputAmount}"
-                : $"[Crafting] Chưa đủ nguyên liệu / SP / Tier để chế tạo: {nameOut}");
             return success;
-        }
-
-        [ContextMenu("Test: Chế tạo công thức đầu tiên (Tier 0)")]
-        private void TestCraftFirstRecipe()
-        {
-            if (_allRecipes.Count == 0)
-            {
-                Debug.LogWarning("[Crafting] Chưa kéo RecipeDataSO nào vào All Recipes!");
-                return;
-            }
-            Craft(_allRecipes[0], stationTier: 0);
         }
     }
 }

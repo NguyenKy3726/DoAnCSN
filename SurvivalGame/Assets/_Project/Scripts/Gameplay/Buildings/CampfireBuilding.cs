@@ -170,10 +170,7 @@ namespace SurvivalGame.Gameplay.Buildings
         public override void Interact(GameObject interactor)
         {
             if (IsPermanentLight)
-            {
-                Debug.Log($"[Torch] {(_data != null ? _data.displayName : "Đuốc")} cháy vĩnh viễn (Bán kính sáng/sưởi: {HeatRadius:F1}m).");
                 return;
-            }
 
             if (interactor == null || _data == null) return;
 
@@ -193,7 +190,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 if (!_isLit)
                 {
                     GameEvents.RaiseHudToast("Lửa trại đang tắt! Hãy nạp 1 Gỗ để mồi lửa trước.", isWarning: true);
-                    Debug.Log("[Campfire] Lửa trại đang tắt, không thể nướng thịt! Hãy nạp 1 Gỗ để mồi lửa trước.");
                     return;
                 }
 
@@ -243,7 +239,6 @@ namespace SurvivalGame.Gameplay.Buildings
 
             AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.85f);
             VfxEvents.Raise(VfxType.ResourceHit, transform.position, 0.7f);
-            Debug.Log($"[Campfire] Nướng chín tức thì (0s): 1 {_data.campfireRawFoodItem.displayName} -> 1 {cookedItem.displayName}!");
         }
 
         private void SpawnCookedMeatDrop(ItemDataSO cookedItem, Transform collector, InventoryModel fallbackInv)
@@ -283,7 +278,6 @@ namespace SurvivalGame.Gameplay.Buildings
             {
                 string rawName = _data.campfireRawFoodItem != null ? _data.campfireRawFoodItem.displayName : "Thịt sống";
                 GameEvents.RaiseHudToast($"Lửa trại đang đầy {MaxBurnDays:F0} ngày! Cầm {rawName} chuột phải để nướng.", isWarning: false);
-                Debug.Log($"[Campfire] Lửa trại đang đầy ({_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày). Cầm {rawName} rồi chuột phải để nướng chín tức thì!");
                 return;
             }
 
@@ -297,7 +291,6 @@ namespace SurvivalGame.Gameplay.Buildings
             if (!consumed)
             {
                 GameEvents.RaiseHudToast($"Cần {fuelCost} {fuelItem.displayName} để nạp/mồi lại Lửa trại!", isWarning: true);
-                Debug.Log($"[Campfire] Cần {fuelCost} {fuelItem.displayName} để nạp/mồi lại lửa trại (Hiện còn: {_remainingBurnDays:F2}/{MaxBurnDays:F0} ngày).");
                 return;
             }
 
@@ -306,7 +299,6 @@ namespace SurvivalGame.Gameplay.Buildings
 
             AudioEvents.RaiseSfx(SfxType.BuildPlace, 0.85f);
             GameEvents.RaiseHudToast($"Đã nạp {fuelCost} {fuelItem.displayName} — Lửa trại cháy đủ {MaxBurnDays:F0} ngày!", isWarning: false);
-            Debug.Log($"[Campfire] Đã nạp {fuelCost} {fuelItem.displayName} -> Lửa trại cháy đầy {_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày!");
         }
 
         private void UpdateBurnTimer()
@@ -318,10 +310,7 @@ namespace SurvivalGame.Gameplay.Buildings
             _remainingBurnDays = Mathf.Max(0f, _remainingBurnDays - elapsedGameDays);
 
             if (_remainingBurnDays <= 0f)
-            {
                 SetLit(false);
-                Debug.Log("[Campfire] Lửa trại đã cháy hết chu kỳ 7 ngày và tự tắt! Chuột phải để nạp 1 Gỗ mồi cháy lại.");
-            }
         }
 
         private void CacheLightBaseline()
@@ -374,25 +363,5 @@ namespace SurvivalGame.Gameplay.Buildings
             Gizmos.color = new Color(1f, 0.55f, 0.1f, 0.6f);
             Gizmos.DrawWireSphere(transform.position, HeatRadius);
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test 12.4a: Tua còn 0.005 ngày cháy (~3.6s thực)")]
-        private void DebugAlmostExtinguish()
-        {
-            if (IsPermanentLight) return;
-            _remainingBurnDays = 0.005f;
-            SetLit(true);
-            Debug.Log("[Campfire Test] Đã tua còn 0.005 ngày cháy (~3.6s thực sẽ tự tắt).");
-        }
-
-        [ContextMenu("Test 12.4a: Tua còn 3.5 ngày cháy (Test nạp 1 Gỗ Clamp trần 7 ngày)")]
-        private void DebugSetHalfFuel()
-        {
-            if (IsPermanentLight) return;
-            _remainingBurnDays = MaxBurnDays * 0.5f;
-            SetLit(true);
-            Debug.Log($"[Campfire Test] Đã đặt còn {_remainingBurnDays:F1}/{MaxBurnDays:F0} ngày cháy.");
-        }
-#endif
     }
 }

@@ -72,7 +72,6 @@ namespace SurvivalGame.Systems.Weather
             _currentWeather = WeatherState.Rain;
             _rainTimer = durationSeconds;
             GameEvents.RaiseWeatherChanged(WeatherState.Rain);
-            Debug.Log($"[Weather] Bắt đầu mưa trong {durationSeconds}s!");
         }
 
         private void EndRain()
@@ -80,10 +79,6 @@ namespace SurvivalGame.Systems.Weather
             _currentWeather = WeatherState.Clear;
             GameEvents.RaiseWeatherChanged(WeatherState.Clear);
             GameEvents.RaiseRainEnded();
-            Debug.Log("[Weather] Tạnh mưa! Đã phát sự kiện hồi hồ nước & mọc lại tài nguyên.");
         }
-
-        [ContextMenu("Test: Kích hoạt Mưa nhanh (3 giây)")]
-        private void TestShortRain() => StartRain(3f);
     }
 }

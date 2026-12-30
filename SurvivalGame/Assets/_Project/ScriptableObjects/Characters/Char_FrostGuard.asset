@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916a41c3e79f701459152ae1065c0241, type: 3}
+  m_Name: Char_FrostGuard
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Data.CharacterDataSO
+  characterId: Char_FrostGuard
+  displayName: "Th\u1EE3 S\u0103n Tuy\u1EBFt"
+  isDefaultUnlocked: 0
+  previewSprite: {fileID: 21300000, guid: e2c303eb8223fcc4aa14faa9c87ab8c9, type: 3}
+  inGameBodySprite: {fileID: 0}
+  bodyTint: {r: 0.3, g: 0.78, b: 0.86, a: 1}
+  handTint: {r: 0.96, g: 0.8, b: 0.66, a: 1}
+  hatAccessorySprite: {fileID: 21300000, guid: 147b31d9b53737e499589cd3ed875d19, type: 3}
+  hatLocalOffset: {x: 0, y: 0.02}
+  hatLocalScale: 1
+  bonusMaxHP: 25
+  bonusMeleeStrength: 0
+  bonusMoveSpeed: 0
+  hungerThirstDrainMultiplier: 1
+  nightTempDrainMultiplier: 0.65
+  buildSpeedMultiplier: 1
+  resourceMiningDamageMultiplier: 1
+  statPillSummary: "HP t\u1ED1i \u0111a  +25\nT\u1EE5t Nhi\u1EC7t \u0111\u1ED9 ban
+    \u0111\xEAm  -35%"

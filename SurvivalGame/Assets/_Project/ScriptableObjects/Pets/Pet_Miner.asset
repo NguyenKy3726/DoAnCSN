@@ -15,7 +15,7 @@ MonoBehaviour:
   petId: pet_miner
   displayName: "Th\xFA Khai Th\xE1c"
   petType: 0
-  icon: {fileID: 21300000, guid: 34a10d9a91a62d64e89b75cf5a01bf05, type: 3}
+  icon: {fileID: 21300000, guid: 189a370ab20362b4e80fbb4b6919f4ff, type: 3}
   prefab: {fileID: 5323767029264771160, guid: e8b525219650beb4ea226a42071fdd02, type: 3}
   description: "B\u1EAFt ch\u01B0\u1EDBc \u0111\xE0o c\xF9ng \u0111i\u1EC3m t\xE0i
     nguy\xEAn ch\u1EE7 \u0111ang \u0111\u1EADp (20 DMG/0.5s) cho t\u1EDBi khi v\u1EE1."

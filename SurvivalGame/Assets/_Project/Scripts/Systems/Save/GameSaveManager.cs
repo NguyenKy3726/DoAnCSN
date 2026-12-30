@@ -88,7 +88,6 @@ namespace SurvivalGame.Systems.Save
         {
             if (_isGameOver) return;
             SaveMatch(alsoWriteDawnBackup: true);
-            Debug.Log($"[Save] Auto-save + Backup thành công tại mốc 05:00 Ngày {newDay}!");
         }
 
         private void HandlePlayerDied()
@@ -111,12 +110,7 @@ namespace SurvivalGame.Systems.Save
                 activeMatch = BuildMatchSnapshot()
             };
 
-            bool ok = JsonSaveService.Save(data, alsoWriteDawnBackup);
-            if (ok)
-            {
-                Debug.Log($"[Save] Đã lưu JSON ({data.activeMatch.buildings.Count} công trình, {data.activeMatch.resourceNodes.Count} mỏ, {data.activeMatch.animals.Count} thú, {data.activeMatch.lakes.Count} hồ vơi).");
-            }
-            return ok;
+            return JsonSaveService.Save(data, alsoWriteDawnBackup);
         }
 
         public void ClearActiveMatchAndSaveMeta()
@@ -133,7 +127,6 @@ namespace SurvivalGame.Systems.Save
             };
 
             JsonSaveService.Save(metaOnly, alsoWriteDawnBackup: true);
-            Debug.Log($"[Save] Đã chốt Game Over -> Xóa tiến trình ván cũ & bảo toàn {metaOnly.globalSP} SP!");
         }
 
         private MatchSaveData BuildMatchSnapshot()
@@ -397,7 +390,6 @@ namespace SurvivalGame.Systems.Save
                 }
             }
 
-            Debug.Log($"[Load] Khôi phục thành công Ngày {m.currentDay} ({m.buildings.Count} công trình, {m.lakes?.Count ?? 0} hồ vơi)!");
             return true;
         }
 
@@ -691,13 +683,5 @@ namespace SurvivalGame.Systems.Save
             if (_playerCrafting == null) _playerCrafting = FindFirstObjectByType<PlayerCraftingController>();
             if (_playerCharacter == null) _playerCharacter = FindFirstObjectByType<PlayerCharacterController>();
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test: Lưu tay ngay lập tức (JSON)")]
-        private void DebugManualSave() => SaveMatch(alsoWriteDawnBackup: true);
-
-        [ContextMenu("Test: In đường dẫn thư mục chứa file JSON")]
-        private void DebugPrintSavePath() => Debug.Log($"[SavePath] {Application.persistentDataPath}");
-#endif
     }
 }

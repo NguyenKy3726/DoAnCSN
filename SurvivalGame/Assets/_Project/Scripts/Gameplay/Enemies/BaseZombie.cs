@@ -405,7 +405,6 @@ namespace SurvivalGame.Gameplay.Enemies
             if (_stats.isImmortal) return;
 
             _currentHp = Mathf.Max(0f, _currentHp - info.Amount);
-            Debug.Log($"[BaseZombie] {name} nhận {info.Amount:F1} sát thương -> HP còn: {_currentHp:F1}/{MaxHP:F1}");
 
             if (_spriteRenderer != null)
             {
@@ -445,10 +444,6 @@ namespace SurvivalGame.Gameplay.Enemies
 
             OnZombieDied?.Invoke(this);
             _stateMachine.ChangeState(DeadState);
-
-            Debug.Log(_killedBySunlight
-                ? $"[BaseZombie] {name} đã chết cháy bởi ánh sáng mặt trời (0 SP, 0 rơi đồ)!"
-                : $"[BaseZombie] {name} đã bị tiêu diệt -> chuyển ZombieDeadState!");
         }
 
         public void ReturnToPool()

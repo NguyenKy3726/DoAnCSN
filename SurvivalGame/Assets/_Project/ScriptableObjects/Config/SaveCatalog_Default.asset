@@ -182,9 +182,54 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 83b23bded9c371f40a23df84fc40cf1b, type: 2}
   - {fileID: 11400000, guid: 3bba2ca2368fd7147afb2807d723e144, type: 2}
   pets:
-  - {fileID: 11400000, guid: 21c201131c1eabc449d62decd7cc70c3, type: 2}
   - {fileID: 11400000, guid: e7fb243e33d81574aa091215472318b2, type: 2}
   - {fileID: 11400000, guid: f0ef7eff9b7dea34baad2e2b1b3607af, type: 2}
   - {fileID: 11400000, guid: d91ab9d1b27ff144481b5efe70f5d9a2, type: 2}
   - {fileID: 11400000, guid: 9acca465af16d084495761d0e365c61b, type: 2}
-  - {fileID: 11400000, guid: a5837e1876449f94f99b46a8a9f4beb9, type: 2}
+  characters:
+  - {fileID: 11400000, guid: 3781fcbad202f5945be20c1ff1489f69, type: 2}
+  - {fileID: 11400000, guid: 3ec4999851936e144af84f19b843aa36, type: 2}
+  - {fileID: 11400000, guid: 57b58ec3736f7da4b9067f10c36e5c75, type: 2}
+  - {fileID: 11400000, guid: 2e8a30f1a79eb6d43aaab1859352ecce, type: 2}
+  - {fileID: 11400000, guid: d0b45dd778d33d7418550bf465fcd303, type: 2}
+  - {fileID: 11400000, guid: 45e439da510ff0b4cb6e2abc33966ad1, type: 2}
+  resourcePrefabs:
+  - nodeId: node_coal
+    prefab: {fileID: 8509707056055734377, guid: e1c265aad4f1b344085f5221be35df2e, type: 3}
+  - nodeId: node_diamond
+    prefab: {fileID: 7383752794399527619, guid: 24e188830fc914c4fb616331fe139fec, type: 3}
+  - nodeId: node_gold
+    prefab: {fileID: 8906441928010448172, guid: f93e46a9adee3f442b2db5d991cfe80c, type: 3}
+  - nodeId: node_grass
+    prefab: {fileID: 9022618005490636871, guid: 485db1f5cd1739c4aa48356e10eae018, type: 3}
+  - nodeId: node_iron
+    prefab: {fileID: 3724709947321608763, guid: 6e5b482d77bde394ba7c07bf5eab764e, type: 3}
+  - nodeId: node_magic_blue
+    prefab: {fileID: 6720557149584877730, guid: 2e48637419cf15d4e9e8d9b7a1dea815, type: 3}
+  - nodeId: node_magic_red
+    prefab: {fileID: 9064600919531214383, guid: 5ab3d4e5117625448b57d05ab44a3797, type: 3}
+  - nodeId: node_magic_yellow
+    prefab: {fileID: 3319476947929081898, guid: 98a0fb097801de344b7c6174f9dfc734, type: 3}
+  - nodeId: node_sand
+    prefab: {fileID: 6366606984301617126, guid: a6375c4841a4c08488d2f7cba3de64f9, type: 3}
+  - nodeId: node_silver
+    prefab: {fileID: 1417669885029933701, guid: 5c7d6176fd9464a4eb7c8e474ba3ad36, type: 3}
+  - nodeId: node_stone
+    prefab: {fileID: 1419696103734831340, guid: 8c7ea4b54a5f27b4d8055e443054b24a, type: 3}
+  - nodeId: node_tree
+    prefab: {fileID: 8633489958176110255, guid: 24117d424a1a6af43bb524a3e7837daa, type: 3}
+  - nodeId: node_flower
+    prefab: {fileID: 6030361691323451435, guid: 74f5c9b7ad30bae4ea36647ef5053be9, type: 3}
+  animalPrefabs:
+  - animalId: animal_bear
+    prefab: {fileID: 8871143964555672298, guid: f0eb7b32ead42974f8f2bbfae6122f91, type: 3}
+  - animalId: animal_boar
+    prefab: {fileID: 516170147059740115, guid: 7d194d187fa3e1542b95308b729bab3a, type: 3}
+  - animalId: animal_chicken
+    prefab: {fileID: 6360444254182587226, guid: b7ae1b49c5a28444d872ced555866736, type: 3}
+  - animalId: animal_deer
+    prefab: {fileID: 7242936036746077444, guid: aac466ae9590d9a40919cd92f75baa8a, type: 3}
+  - animalId: animal_rabbit
+    prefab: {fileID: 7587858829431179911, guid: 54901ecd03c442641b9b49746bfc15d9, type: 3}
+  - animalId: animal_wolf
+    prefab: {fileID: 5776833340757059385, guid: d31acad719a4ba24bab50dc25b117826, type: 3}

@@ -155,12 +155,10 @@ namespace SurvivalGame.Gameplay.Buildings
             if (_isBeaconActive)
             {
                 GameEvents.RaiseHudToast("Đã BẬT định vị Lều — Nhấn vào La bàn để hiện mũi tên chỉ đường (5s)!", isWarning: false);
-                Debug.Log($"[Tent] Đã BẬT định vị Lều tại ô {CellPosition}!");
             }
             else
             {
                 GameEvents.RaiseHudToast("Đã TẮT định vị Lều — Đã ẩn La bàn dẫn đường!", isWarning: true);
-                Debug.Log($"[Tent] Đã TẮT định vị Lều tại ô {CellPosition}!");
             }
         }
 

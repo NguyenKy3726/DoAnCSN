@@ -20008,7 +20008,6 @@ GameObject:
   - component: {fileID: 311641263}
   - component: {fileID: 311641266}
   - component: {fileID: 311641267}
-  - component: {fileID: 311641268}
   m_Layer: 0
   m_Name: GridManager
   m_TagString: Untagged
@@ -20104,6 +20103,7 @@ MonoBehaviour:
   _worldConfig: {fileID: 11400000, guid: 9d699713c760e66498219faf4ae225a0, type: 2}
   _playerTransform: {fileID: 9512742}
   _playerController: {fileID: 1900024233666431678}
+  _playerCharacter: {fileID: 2109401395}
   _playerInventory: {fileID: 1900024233666431683}
   _targetSelector: {fileID: 1900024233666431680}
   _ghostRenderer: {fileID: 1229206405}
@@ -20118,18 +20118,6 @@ MonoBehaviour:
   _progressBarSize: {x: 0.76, y: 0.1}
   _progressFillColor: {r: 0.3, g: 0.96, b: 0.38, a: 0.96}
   _selectedData: {fileID: 11400000, guid: 83b23bded9c371f40a23df84fc40cf1b, type: 2}
---- !u!114 &311641268
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 311641262}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e553e693afac574184aebf15bc95098, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Systems.Grid.BuildingUpgradeController
 --- !u!1001 &313710096
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -223557,7 +223545,6 @@ GameObject:
   - component: {fileID: 670990845}
   - component: {fileID: 670990848}
   - component: {fileID: 670990847}
-  - component: {fileID: 670990850}
   - component: {fileID: 670990854}
   - component: {fileID: 670990853}
   - component: {fileID: 670990852}
@@ -223849,28 +223836,6 @@ MonoBehaviour:
   _okButtonBg: {fileID: 311130307}
   _okReadyColor: {r: 0.42, g: 0.72, b: 0.24, a: 1}
   _okDisabledColor: {r: 0.48, g: 0.48, b: 0.5, a: 1}
---- !u!114 &670990850
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 670990836}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df2b839c4709593438d8b060d9b91d61, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.UI.PetRosterPanelView
-  _panelRoot: {fileID: 0}
-  _headerTitleText: {fileID: 0}
-  _spBalanceText: {fileID: 0}
-  _dismissButton: {fileID: 0}
-  _closeButton: {fileID: 0}
-  _petRows:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
 --- !u!114 &670990851
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223947,8 +223912,12 @@ MonoBehaviour:
   _sfxStateLabel: {fileID: 531945458}
   _mainMenuButton: {fileID: 391260205}
   _restartButton: {fileID: 934800192}
+  _restartButtonBg: {fileID: 934800193}
+  _restartConfirmLabel: {fileID: 1791109877}
   _audioOnColor: {r: 0.98, g: 0.78, b: 0.14, a: 1}
   _audioOffColor: {r: 0.55, g: 0.55, b: 0.58, a: 1}
+  _restartNormalColor: {r: 0.24, g: 0.68, b: 0.28, a: 1}
+  _restartConfirmColor: {r: 0.86, g: 0.3, b: 0.24, a: 1}
 --- !u!114 &670990855
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -517525,6 +517494,7 @@ RectTransform:
   - {fileID: 391260202}
   - {fileID: 2047235126}
   - {fileID: 934800195}
+  - {fileID: 1791109879}
   m_Father: {fileID: 2122472725}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
@@ -519950,11 +519920,13 @@ MonoBehaviour:
   _timeManager: {fileID: 1934936177}
   _weatherManager: {fileID: 1934936175}
   _gridSystem: {fileID: 311641264}
+  _territoryFloodFill: {fileID: 0}
   _lakeWaterManager: {fileID: 1583700665}
   _buildingFactory: {fileID: 311641266}
   _playerSurvival: {fileID: 1900024233666431685}
   _playerInventory: {fileID: 1900024233666431683}
   _playerCrafting: {fileID: 1900024233666431686}
+  _playerCharacter: {fileID: 2109401395}
 --- !u!4 &1703772167
 Transform:
   m_ObjectHideFlags: 0
@@ -524380,6 +524352,142 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1091266766525633990, guid: 8c7ea4b54a5f27b4d8055e443054b24a, type: 3}
   m_PrefabInstance: {fileID: 1790219452}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1791109876
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1791109879}
+  - component: {fileID: 1791109878}
+  - component: {fileID: 1791109877}
+  m_Layer: 0
+  m_Name: RestartConfirmLabel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &1791109877
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1791109876}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: "B\u1EA5m l\u1EA1i = Reset!"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0.82, g: 0.16, b: 0.14, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 13
+  m_fontSizeBase: 13
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 0
+  m_fontSizeMax: 0
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 0
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 00000000
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 0
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1791109878
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1791109876}
+  m_CullTransparentMesh: 1
+--- !u!224 &1791109879
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1791109876}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1662965572}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 72, y: 16}
+  m_SizeDelta: {x: 148, y: 24}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &1792467353
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -541129,6 +541237,17 @@ MonoBehaviour:
   _fallbackNameText: {fileID: 1523712807}
   _normalBgColor: {r: 0.84, g: 0.71, b: 0.52, a: 1}
   _selectedBgColor: {r: 0.91999996, g: 0.78999996, b: 0.58, a: 1}
+--- !u!114 &2109401395 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6153276884288184203, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
+  m_PrefabInstance: {fileID: 1900024233666431677}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900024233666431679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf86f020a90ac2b4d954173db3d84baf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.PlayerCharacterController
 --- !u!1 &2110198430
 GameObject:
   m_ObjectHideFlags: 0
@@ -543135,6 +543254,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1900024233666431680}
     - target: {fileID: 5411644062191476651, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
+      propertyPath: _playerCharacter
+      value: 
+      objectReference: {fileID: 2109401395}
+    - target: {fileID: 5411644062191476651, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
       propertyPath: _playerController
       value: 
       objectReference: {fileID: 1900024233666431678}
@@ -543408,9 +543531,6 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5272393929664963609, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1900024233666431681}
-    - targetCorrespondingSourceObject: {fileID: 5272393929664963609, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 1900024233666431680}
     - targetCorrespondingSourceObject: {fileID: 5272393929664963609, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}
       insertIndex: -1
@@ -543452,18 +543572,6 @@ MonoBehaviour:
   _targetableLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
---- !u!114 &1900024233666431681
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1900024233666431679}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4bfe97a431cd324da32aefc94c5aba1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Gameplay.Player.PlayerInteractionDetector
 --- !u!114 &1900024233666431682 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 799023117167911315, guid: 8c73bb6803b6f4b4b8b849989c90387a, type: 3}

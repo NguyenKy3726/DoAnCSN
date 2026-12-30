@@ -58,7 +58,6 @@ namespace SurvivalGame.Systems.Time
             {
                 _currentDay++;
                 GameEvents.RaiseDawnReached(_currentDay);
-                Debug.Log($"[Time] Bình minh {dawnHour:00}:00 — Sang Ngày {_currentDay}!");
             }
 
             SyncClockFields();
@@ -118,45 +117,16 @@ namespace SurvivalGame.Systems.Time
             _currentDuskStage = nextDuskStage;
 
             if (phaseChanged)
-            {
                 GameEvents.RaiseTimePhaseChanged(_currentPhase);
-                Debug.Log($"[Time] Chuyển pha: {_currentPhase} ({_currentHour:00}:{_currentMinute:00})");
-            }
 
             if (duskStageChanged)
-            {
                 GameEvents.RaiseDuskStageChanged(_currentDuskStage);
-                if (_currentDuskStage > 0)
-                    Debug.Log($"[Time] Hoàng hôn Bậc {_currentDuskStage}/3 ({_currentHour:00}:{_currentMinute:00})");
-            }
         }
 
         private void BroadcastClock()
         {
             GameEvents.RaiseTimeChanged(_currentDay, _currentHour, _currentMinute);
         }
-
-        // --- Nút test nhanh trong Inspector (đọc mốc từ WorldConfigSO) ---
-        [ContextMenu("Test 12.4b: Nhảy tới Hoàng hôn Bậc 1 (17:30)")]
-        private void JumpToDusk1() => SetTime(_worldConfig != null ? _worldConfig.duskHour : 17.5f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Hoàng hôn Bậc 2 (18:30)")]
-        private void JumpToDusk2() => SetTime(_worldConfig != null ? _worldConfig.duskStage2Hour : 18.5f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Hoàng hôn Bậc 3 (20:00)")]
-        private void JumpToDusk3() => SetTime(_worldConfig != null ? _worldConfig.duskStage3Hour : 20f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Ban đêm (22:00)")]
-        private void JumpToNight() => SetTime(_worldConfig != null ? _worldConfig.nightHour : 22f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Trước Đợt 2 (00:25)")]
-        private void JumpBeforeWave2() => SetTime(25f / 60f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Trước Đợt 3 (02:55)")]
-        private void JumpBeforeWave3() => SetTime(2f + 55f / 60f);
-
-        [ContextMenu("Test 12.4b: Nhảy tới Trước Bình minh (04:58)")]
-        private void JumpToBeforeDawn() => SetTime((_worldConfig != null ? _worldConfig.dawnHour : 5f) - (2f / 60f));
 
         public void SetTime(float hour)
         {

@@ -42,8 +42,6 @@ namespace SurvivalGame.Gameplay.Buildings
                 Amount = ReflectDamage,
                 IsPlayerAttack = false
             });
-
-            Debug.Log($"[TrapBuilding] {name} phản {ReflectDamage} sát thương trực tiếp!");
         }
 
         private void ReflectToNearbyEnemies()
@@ -66,25 +64,12 @@ namespace SurvivalGame.Gameplay.Buildings
                     IsPlayerAttack = false
                 });
             }
-
-            if (reflectedSet.Count > 0)
-            {
-                Debug.Log($"[TrapBuilding] {name} phản {ReflectDamage} sát thương lên {reflectedSet.Count} kẻ địch áp sát!");
-            }
         }
 
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(1f, 0.4f, 0f);
             Gizmos.DrawWireSphere(transform.position, _reflectRadius);
-        }
-
-        // ===== NÚT TEST NHANH TRONG INSPECTOR =====
-
-        [ContextMenu("Test: Giả lập Zombie cắn vào Bẫy (-10 HP & Phản sát thương)")]
-        private void DebugSimulateEnemyBite()
-        {
-            TakeDamage(new DamageInfo { Amount = 10f, IsPlayerAttack = false });
         }
     }
 }

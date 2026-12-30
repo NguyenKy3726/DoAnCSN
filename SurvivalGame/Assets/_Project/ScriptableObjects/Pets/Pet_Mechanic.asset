@@ -15,7 +15,7 @@ MonoBehaviour:
   petId: pet_mechanic
   displayName: "Th\xFA Th\u1EE3 M\xE1y"
   petType: 2
-  icon: {fileID: 21300000, guid: e9db79256096bf349bee5992c162fc7d, type: 3}
+  icon: {fileID: 21300000, guid: c54db532f391de64ebbaf9291e518586, type: 3}
   prefab: {fileID: 7332468742281787903, guid: 45c1d3729a31843478446d673f88f852, type: 3}
   description: "T\u1EF1 s\u1EEDa c\xF4ng tr\xECnh h\u01B0 h\u1EA1i trong 6m (+5%
     MaxHP / 1.5s, 0 nguy\xEAn li\u1EC7u)."

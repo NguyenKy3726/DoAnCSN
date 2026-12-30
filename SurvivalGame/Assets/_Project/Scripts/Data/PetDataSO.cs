@@ -8,9 +8,7 @@ namespace SurvivalGame.Data
         Miner,      // Thú Khai Thác (FS-25): Bắt chước đào cùng điểm tài nguyên Player đang đập
         Lucky,      // Thú May Mắn (FS-26): Định kỳ làm rơi gói vật phẩm ngẫu nhiên ra đất
         Mechanic,   // Thú Thợ Máy (FS-27): Tự động sửa công trình bị hư hại (+5% MaxHP / 1.5s)
-        Combat,     // Thú Vệ Sĩ (FS-28): Hộ tống & tấn công Zombie trong tầm bảo vệ
-        Collector,  // Giữ tương thích enum cũ
-        Support     // Giữ tương thích enum cũ
+        Combat      // Thú Vệ Sĩ (FS-28): Hộ tống & tấn công Zombie trong tầm bảo vệ
     }
 
     [CreateAssetMenu(fileName = "NewPetData", menuName = "SurvivalGame/Data/Pet Data")]

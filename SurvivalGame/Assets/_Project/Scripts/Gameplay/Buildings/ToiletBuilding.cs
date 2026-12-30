@@ -53,10 +53,7 @@ namespace SurvivalGame.Gameplay.Buildings
             if (interactor == null || _isInUse) return;
 
             if (Time.time < _nextAvailableTime)
-            {
-                Debug.Log($"[Toilet] Đang hồi chiêu, vui lòng chờ {_nextAvailableTime - Time.time:F1}s.");
                 return;
-            }
 
             if (!interactor.TryGetComponent(out PlayerSurvivalController survival))
                 survival = interactor.GetComponentInParent<PlayerSurvivalController>();
@@ -64,10 +61,7 @@ namespace SurvivalGame.Gameplay.Buildings
             if (survival == null || survival.Model == null) return;
 
             if (survival.Model.CurrentHygiene <= 0.01f)
-            {
-                Debug.Log("[Toilet] Nhu cầu Vệ sinh đang ở mức 0/150, chưa cần sử dụng.");
                 return;
-            }
 
             StartCoroutine(UseToiletRoutine(survival.gameObject, survival));
         }
@@ -104,7 +98,6 @@ namespace SurvivalGame.Gameplay.Buildings
             {
                 survival.Model.ModifyHygiene(-RestoreAmount);
                 GrantToiletReward(userObj);
-                Debug.Log($"[Toilet] Đã đi vệ sinh xong -> Nhu cầu Vệ sinh: {survival.Model.CurrentHygiene:F0}/{survival.Model.MaxStat:F0}");
             }
 
             RestoreUserAndCamera();
@@ -132,10 +125,7 @@ namespace SurvivalGame.Gameplay.Buildings
                     leftover = inv.Model.AddItem(rewardItem, amount);
                     int received = amount - leftover;
                     if (received > 0)
-                    {
                         AudioEvents.RaiseSfx(SfxType.CraftSuccess, 0.75f);
-                        Debug.Log($"[Toilet] Nhận thưởng +{received} {rewardItem.displayName} vào túi đồ!");
-                    }
                 }
             }
 
@@ -154,8 +144,6 @@ namespace SurvivalGame.Gameplay.Buildings
                     Transform collector = userObj != null ? userObj.transform : null;
                     pickup.Initialize(rewardItem, leftover, collector);
                 }
-
-                Debug.Log($"[Toilet] Túi đồ đã đầy -> rơi {leftover} {rewardItem.displayName} xuống đất.");
             }
         }
 

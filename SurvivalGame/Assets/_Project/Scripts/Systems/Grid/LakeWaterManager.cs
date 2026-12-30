@@ -91,8 +91,6 @@ namespace SurvivalGame.Systems.Grid
             Model.BuildFromWaterCells(waterCells, unitsPerTile);
             _debugTotalLakes = Model.AllLakes.Count;
             _debugTotalWaterTiles = waterCells.Count;
-
-            Debug.Log($"[LakeWater] Đã quét {_debugTotalLakes} hồ nước ({_debugTotalWaterTiles} ô | {unitsPerTile} đv/ô — cạn đồng loạt theo từng viền).");
         }
 
         public bool HasWaterAvailableAtWorldPos(Vector3 worldPos)
@@ -160,7 +158,6 @@ namespace SurvivalGame.Systems.Grid
             if (_changedCellsBuffer.Count > 0)
             {
                 ApplyTileToCells(_changedCellsBuffer, _wetWaterTile);
-                Debug.Log($"[LakeWater] Cơn mưa đã nạp đầy lại 100% hồ nước ({_changedCellsBuffer.Count} ô đáy khô đã có nước trở lại)!");
             }
         }
 
@@ -216,10 +213,5 @@ namespace SurvivalGame.Systems.Grid
                 if (_dryWaterTile == null) _dryWaterTile = _terrainConfig.dryWaterTile;
             }
         }
-
-#if UNITY_EDITOR
-        [ContextMenu("Test Hồ nước: Làm đầy lại 100% mọi hồ ngay")]
-        private void DebugRefillAllLakes() => RefillAllLakes();
-#endif
     }
 }
