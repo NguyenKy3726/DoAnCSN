@@ -72,8 +72,7 @@ namespace SurvivalGame.UI
                 }
                 else
                 {
-                    string label = FormatSlotBadge(slot);
-                    _view.UpdateSlotItem(i, slot.item.icon, slot.item.displayName, label);
+                    _view.UpdateSlotItem(i, slot.item.icon, slot.item.displayName, SlotViewDataMapper.FormatSlotBadge(slot));
                 }
             }
 
@@ -88,18 +87,7 @@ namespace SurvivalGame.UI
                 return;
 
             InventorySlot selectedSlot = _playerInventory.Model.GetSlot(selectedIndex);
-            string label = "Tay không";
-
-            if (selectedSlot != null && !selectedSlot.IsEmpty)
-            {
-                label = selectedSlot.item.displayName;
-                if (selectedSlot.savedCampfireUnlit)
-                    label += " (Tắt lửa)";
-                else if (selectedSlot.savedBuildingHpRatio < 0.999f)
-                    label += $" ({Mathf.RoundToInt(selectedSlot.savedBuildingHpRatio * 100f)}% HP)";
-            }
-
-            _view.SetSelectedSlot(selectedIndex, label);
+            _view.SetSelectedSlot(selectedIndex, SlotViewDataMapper.FormatSelectedHotbarTitle(selectedSlot));
         }
 
         private void HandleViewSlotClicked(int index)
@@ -129,14 +117,6 @@ namespace SurvivalGame.UI
         private void HandleBackpackClicked()
         {
             _backpackPresenter?.TogglePanel();
-        }
-
-        private static string FormatSlotBadge(InventorySlot slot)
-        {
-            if (slot.savedCampfireUnlit) return "Tắt";
-            if (slot.savedBuildingHpRatio < 0.999f) return $"{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}%";
-            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0) return $"{slot.currentDurability}";
-            return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
         }
     }
 }

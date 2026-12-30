@@ -6,6 +6,7 @@ using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Grid;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
@@ -15,7 +16,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// - Lửa trại: cháy tối đa 7 ngày, hết giờ tự tắt; nạp 1 Gỗ đầy lại 7 ngày kể cả khi đã tắt;
     ///   nhấn hoặc GIỮ chuột phải khi cầm Thịt sống sẽ nướng chín tức thì (0s) và rơi Thịt chín tự hút (~0.5s).
     /// </summary>
-    public class CampfireBuilding : BaseBuilding
+    public class CampfireBuilding : BaseBuilding, ISaveableBuilding
     {
         private const float SecondsPerGameDay = 86400f;
 
@@ -112,6 +113,19 @@ namespace SurvivalGame.Gameplay.Buildings
         {
             _activeLitSources.Remove(this);
             ReleaseHeatFromPlayer();
+        }
+
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data == null) return;
+            data.isCampfireLit = IsLit;
+            data.campfireRemainingDays = RemainingBurnDays;
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data == null) return;
+            RestoreCampfireState(data.isCampfireLit, data.campfireRemainingDays);
         }
 
         public void RestoreCampfireState(bool lit, float savedRemainingDays)

@@ -1,15 +1,12 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using SurvivalGame.Core;
-using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
-    public class StoragePresenter : MonoBehaviour
+    public class StoragePresenter : ModalPanelPresenter
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private StoragePanelView _view;
@@ -21,8 +18,8 @@ namespace SurvivalGame.UI
         private StorageBuilding _selectedStorage;
         private Collider2D _selectedCollider;
         private int _selectedLocalSlot = -1;
-        private int _openedFrame = -1;
-        private bool _countedAsModal;
+
+        protected override bool IsModalActive => _view != null && _view.IsOpen;
 
         private void Awake()
         {
@@ -32,10 +29,10 @@ namespace SurvivalGame.UI
                 _playerInventory = _targetSelector.GetComponent<PlayerInventoryController>();
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
             InteractionUIEvents.OnStationPanelRequested += HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -45,10 +42,9 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             InteractionUIEvents.OnStationPanelRequested -= HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -59,32 +55,21 @@ namespace SurvivalGame.UI
 
             UnregisterExternalHandlers();
             UnsubscribeCurrentStorage();
+            base.OnDisable();
         }
 
         private void Update()
         {
-            if (_view == null || !_view.IsOpen || UnityEngine.Time.timeScale <= 0f) return;
+            if (!IsModalActive || UnityEngine.Time.timeScale <= 0f) return;
 
-            if (_selectedStorage == null || _selectedStorage.Model == null || IsPlayerOutOfRange())
+            if (_selectedStorage == null || _selectedStorage.Model == null ||
+                IsOutOfStationRange(_targetSelector, _selectedStorage, _selectedCollider))
             {
                 ClosePanel();
                 return;
             }
 
-            if (Time.frameCount == _openedFrame) return;
-
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                ClosePanel();
-                return;
-            }
-
-            var mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
-            {
-                if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-                    ClosePanel();
-            }
+            PollEscapeOrOutsideRightClickToClose();
         }
 
         private void HandleStationRequested(string stationKey, object stationData, GameObject interactor)
@@ -98,7 +83,7 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            BeginModalSession();
 
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
@@ -111,23 +96,10 @@ namespace SurvivalGame.UI
             if (_selectedStorage.Model != null)
                 _selectedStorage.Model.OnStorageChanged += RefreshView;
 
-            _openedFrame = Time.frameCount;
-            if (!_countedAsModal)
-            {
-                _countedAsModal = true;
-                InteractionUIEvents.NotifyModalOpened();
-            }
-
             _view.Show();
             _backpackPresenter?.ShowSharedBagForStation("Rương đồ (Storage)");
             RegisterExternalHandlers();
             RefreshView();
-        }
-
-        private void HandleCloseOtherPanels(object requester)
-        {
-            if (requester == (object)this) return;
-            if (_view != null && _view.IsOpen) ClosePanel();
         }
 
         private void HandleStorageSlotClicked(int localIndex)
@@ -239,29 +211,9 @@ namespace SurvivalGame.UI
                 }
                 else
                 {
-                    string badge = FormatSlotBadge(slot);
-                    _view.UpdateSlotItem(i, slot.item.icon, slot.item.displayName, badge, selected);
+                    _view.UpdateSlotItem(i, slot.item.icon, slot.item.displayName, SlotViewDataMapper.FormatSlotBadge(slot), selected);
                 }
             }
-        }
-
-        private static string FormatSlotBadge(InventorySlot slot)
-        {
-            if (slot.savedCampfireUnlit) return "Tắt";
-            if (slot.savedBuildingHpRatio < 0.999f) return $"{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}%";
-            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0) return slot.currentDurability.ToString();
-            return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
-        }
-
-        private bool IsPlayerOutOfRange()
-        {
-            if (_targetSelector == null || _selectedStorage == null || _selectedStorage.WorldConfig == null) return false;
-            float maxRange = _selectedStorage.WorldConfig.interactionRange;
-            Vector2 playerPos = _targetSelector.transform.position;
-            float dist = _selectedCollider != null
-                ? Vector2.Distance(playerPos, _selectedCollider.ClosestPoint(playerPos))
-                : Vector2.Distance(playerPos, _selectedStorage.transform.position);
-            return dist > maxRange + 0.15f;
         }
 
         private void RegisterExternalHandlers()
@@ -282,7 +234,7 @@ namespace SurvivalGame.UI
                 _selectedStorage.Model.OnStorageChanged -= RefreshView;
         }
 
-        private void ClosePanel()
+        public override void ClosePanel()
         {
             UnregisterExternalHandlers();
             UnsubscribeCurrentStorage();
@@ -292,12 +244,7 @@ namespace SurvivalGame.UI
 
             if (_view != null) _view.Hide();
             _backpackPresenter?.HideSharedBagIfAttached();
-
-            if (_countedAsModal)
-            {
-                _countedAsModal = false;
-                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
-            }
+            EndModalSession();
         }
     }
 }

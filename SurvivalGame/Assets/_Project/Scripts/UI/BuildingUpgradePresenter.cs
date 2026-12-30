@@ -10,7 +10,7 @@ using SurvivalGame.Systems.Defense;
 
 namespace SurvivalGame.UI
 {
-    public class BuildingUpgradePresenter : MonoBehaviour
+    public class BuildingUpgradePresenter : ModalPanelPresenter
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private UpgradePanelView _view;
@@ -20,9 +20,7 @@ namespace SurvivalGame.UI
         private BaseBuilding _selectedBuilding;
         private Collider2D _selectedBuildingCollider;
 
-        private int _openedFrame = -1;
-        private int _closedFrame = -1;
-        private bool _countedAsModal;
+        protected override bool IsModalActive => _view != null && _view.IsOpen;
 
         private void Awake()
         {
@@ -30,10 +28,10 @@ namespace SurvivalGame.UI
                 _playerInventory = _targetSelector.GetComponent<PlayerInventoryController>();
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
             InteractionUIEvents.OnUpgradePanelRequested += HandleOpenRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -42,29 +40,30 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             InteractionUIEvents.OnUpgradePanelRequested -= HandleOpenRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
                 _view.OnUpgradeClicked -= HandleUpgradeConfirm;
                 _view.OnCloseClicked -= ClosePanel;
             }
+
+            base.OnDisable();
         }
 
         private void Update()
         {
-            if (_view == null || !_view.IsOpen) return;
+            if (!IsModalActive) return;
 
-            if (_selectedBuilding == null || IsPlayerOutOfPhysicalRange())
+            if (IsOutOfStationRange(_targetSelector, _selectedBuilding, _selectedBuildingCollider, tolerance: 0f))
             {
                 ClosePanel();
                 return;
             }
 
-            if (Time.frameCount == _openedFrame) return;
+            if (Time.frameCount == OpenedFrame) return;
 
             var mouse = Mouse.current;
             if (mouse == null) return;
@@ -75,17 +74,16 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.wasPressedThisFrame && !_view.IsScreenPointInsidePanel(mouse.position.ReadValue()))
             {
-                if (!_view.IsScreenPointInsidePanel(mouse.position.ReadValue()))
-                    ClosePanel();
+                ClosePanel();
             }
         }
 
         private void HandleOpenRequested(BaseBuilding building, GameObject interactor)
         {
             if (building == null || _view == null) return;
-            if (Time.frameCount == _closedFrame) return;
+            if (Time.frameCount == ClosedFrame) return;
 
             if (_view.IsOpen)
             {
@@ -93,41 +91,15 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            BeginModalSession();
 
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
 
             _selectedBuilding = building;
             _selectedBuildingCollider = building.GetComponent<Collider2D>();
-            _openedFrame = Time.frameCount;
-
-            if (!_countedAsModal)
-            {
-                _countedAsModal = true;
-                InteractionUIEvents.NotifyModalOpened();
-            }
 
             RefreshView();
-        }
-
-        private void HandleCloseOtherPanels(object requester)
-        {
-            if (requester == (object)this) return;
-            if (_view != null && _view.IsOpen) ClosePanel();
-        }
-
-        private bool IsPlayerOutOfPhysicalRange()
-        {
-            if (_targetSelector == null || _selectedBuilding == null || _selectedBuilding.WorldConfig == null)
-                return false;
-
-            float maxRange = _selectedBuilding.WorldConfig.interactionRange;
-            Vector2 playerPos = _targetSelector.transform.position;
-            float dist = _selectedBuildingCollider != null
-                ? Vector2.Distance(playerPos, _selectedBuildingCollider.ClosestPoint(playerPos))
-                : Vector2.Distance(playerPos, _selectedBuilding.transform.position);
-            return dist > maxRange;
         }
 
         private void RefreshView()
@@ -329,19 +301,13 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void ClosePanel()
+        public override void ClosePanel()
         {
             _selectedBuilding = null;
             _selectedBuildingCollider = null;
-            _closedFrame = Time.frameCount;
 
             if (_view != null) _view.Hide();
-
-            if (_countedAsModal)
-            {
-                _countedAsModal = false;
-                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
-            }
+            EndModalSession();
         }
     }
 }

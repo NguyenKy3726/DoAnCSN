@@ -5,6 +5,7 @@ using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Grid;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
@@ -13,7 +14,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// - Chuột phải mở bảng StoragePanel dùng chung Ba lô 24 ô bên dưới (Strict MVP qua InteractionUIEvents).
     /// - Khi bị tháo dỡ hoặc phá hủy: rơi vung toàn bộ vật phẩm bên trong ra đất dạng ItemDropPickup (bảo toàn độ bền & % HP).
     /// </summary>
-    public class StorageBuilding : BaseBuilding
+    public class StorageBuilding : BaseBuilding, ISaveableBuilding
     {
         public const string StationKey = "Storage";
 
@@ -51,6 +52,50 @@ namespace SurvivalGame.Gameplay.Buildings
             EnsureModelInitialized();
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.85f);
             InteractionUIEvents.RaiseStationPanelRequested(StationKey, this, interactor);
+        }
+
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data == null || Model == null) return;
+            for (int s = 0; s < Model.Capacity; s++)
+            {
+                InventorySlot slot = Model.GetSlot(s);
+                if (slot == null || slot.IsEmpty || string.IsNullOrEmpty(slot.item.itemId)) continue;
+                data.storageSlots.Add(new SlotSaveData
+                {
+                    slotIndex = s,
+                    itemId = slot.item.itemId,
+                    quantity = slot.quantity,
+                    currentDurability = slot.currentDurability,
+                    savedBuildingHpRatio = slot.savedBuildingHpRatio,
+                    savedCampfireUnlit = slot.savedCampfireUnlit
+                });
+            }
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data == null || catalog == null || data.storageSlots == null) return;
+            EnsureModelInitialized();
+            Model.ClearAll(broadcast: false);
+
+            for (int s = 0; s < data.storageSlots.Count; s++)
+            {
+                SlotSaveData slotData = data.storageSlots[s];
+                ItemDataSO item = catalog.FindItem(slotData.itemId);
+                if (item != null)
+                {
+                    float hpRatio = slotData.savedBuildingHpRatio > 0.001f ? slotData.savedBuildingHpRatio : 1f;
+                    Model.SetSlotDirect(
+                        slotData.slotIndex,
+                        item,
+                        slotData.quantity,
+                        slotData.currentDurability,
+                        hpRatio,
+                        slotData.savedCampfireUnlit);
+                }
+            }
+            Model.NotifyChanged();
         }
 
         protected override void HandleDismantled()

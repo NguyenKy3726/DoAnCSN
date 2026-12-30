@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
@@ -17,7 +15,7 @@ namespace SurvivalGame.UI
     /// Điều phối lưới 2x6 phân trang, tự bật Ba lô 24 ô bên dưới qua BackpackPresenter,
     /// và hỗ trợ sửa 100% độ bền 5 nhóm trang bị tại Đe rèn (Anvil T4).
     /// </summary>
-    public class CraftingPresenter : MonoBehaviour
+    public class CraftingPresenter : ModalPanelPresenter
     {
         private struct StationActionItem
         {
@@ -47,16 +45,16 @@ namespace SurvivalGame.UI
         private int _activeStationTier;
         private int _currentPage;
         private int _selectedGlobalIndex = -1;
-        private int _openedFrame = -1;
-        private bool _countedAsModal;
         private bool _walletSubscribed;
 
-        private void OnEnable()
+        protected override bool IsModalActive => _view != null && _view.IsOpen;
+
+        protected override void OnEnable()
         {
+            base.OnEnable();
             GameEvents.OnInventoryChanged += HandleDataChanged;
             GameEvents.OnEquipmentChanged += HandleDataChanged;
             InteractionUIEvents.OnStationPanelRequested += HandleStationPanelRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -77,12 +75,11 @@ namespace SurvivalGame.UI
             SubscribeWallet();
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             GameEvents.OnInventoryChanged -= HandleDataChanged;
             GameEvents.OnEquipmentChanged -= HandleDataChanged;
             InteractionUIEvents.OnStationPanelRequested -= HandleStationPanelRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -92,6 +89,8 @@ namespace SurvivalGame.UI
                 _view.OnNextPageClicked -= HandleNextPage;
                 _view.OnOkClicked -= HandleOkClicked;
             }
+
+            base.OnDisable();
         }
 
         private void OnDestroy()
@@ -105,38 +104,22 @@ namespace SurvivalGame.UI
 
         private void Update()
         {
-            if (_view == null || !_view.IsOpen || UnityEngine.Time.timeScale <= 0f) return;
+            if (!IsModalActive || UnityEngine.Time.timeScale <= 0f) return;
 
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            if (_activeStationBuilding != null && IsOutOfStationRange(_targetSelector, _activeStationBuilding, _activeStationCollider))
             {
                 ClosePanel();
                 return;
             }
 
-            if (_activeStationBuilding != null && IsPlayerOutOfStationRange())
-            {
-                ClosePanel();
-                return;
-            }
-
-            if (Time.frameCount == _openedFrame) return;
-
-            var mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
-            {
-                if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-                {
-                    ClosePanel();
-                }
-            }
+            PollEscapeOrOutsideRightClickToClose();
         }
 
         public void OpenForStationTier(int stationTier, BaseBuilding stationBuilding = null)
         {
             if (_view == null) return;
 
-            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            BeginModalSession();
             SubscribeWallet();
 
             _activeStationBuilding = stationBuilding;
@@ -144,13 +127,6 @@ namespace SurvivalGame.UI
             _activeStationTier = Mathf.Clamp(stationTier, 1, 4);
             _currentPage = 0;
             _selectedGlobalIndex = -1;
-            _openedFrame = Time.frameCount;
-
-            if (!_countedAsModal)
-            {
-                _countedAsModal = true;
-                InteractionUIEvents.NotifyModalOpened();
-            }
 
             _view.SetStationTheme(GetStationRibbonColor(_activeStationTier));
             _view.Show();
@@ -158,7 +134,7 @@ namespace SurvivalGame.UI
             RefreshView();
         }
 
-        public void ClosePanel()
+        public override void ClosePanel()
         {
             _activeStationBuilding = null;
             _activeStationCollider = null;
@@ -166,12 +142,7 @@ namespace SurvivalGame.UI
 
             if (_view != null) _view.Hide();
             _backpackPresenter?.HideSharedBagIfAttached();
-
-            if (_countedAsModal)
-            {
-                _countedAsModal = false;
-                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
-            }
+            EndModalSession();
         }
 
         private void HandleStationPanelRequested(string stationKey, object stationData, GameObject interactor)
@@ -190,12 +161,6 @@ namespace SurvivalGame.UI
             if (_targetSelector == null && interactor != null) _targetSelector = interactor.GetComponent<PlayerTargetSelector>();
 
             OpenForStationTier(targetTier, stationData as BaseBuilding);
-        }
-
-        private void HandleCloseOtherPanels(object requester)
-        {
-            if (requester == (object)this) return;
-            if (_view != null && _view.IsOpen) ClosePanel();
         }
 
         private void HandleGridSlotClicked(int localIndex)
@@ -448,19 +413,6 @@ namespace SurvivalGame.UI
                 case 4: return "Anvil";
                 default: return string.Empty;
             }
-        }
-
-        private bool IsPlayerOutOfStationRange()
-        {
-            if (_activeStationBuilding == null || !_activeStationBuilding.gameObject.activeInHierarchy) return true;
-            if (_targetSelector == null || _activeStationBuilding.WorldConfig == null) return false;
-
-            float maxRange = _activeStationBuilding.WorldConfig.interactionRange;
-            Vector2 playerPos = _targetSelector.transform.position;
-            float dist = _activeStationCollider != null
-                ? Vector2.Distance(playerPos, _activeStationCollider.ClosestPoint(playerPos))
-                : Vector2.Distance(playerPos, _activeStationBuilding.transform.position);
-            return dist > maxRange + 0.15f;
         }
 
         private void SubscribeWallet()

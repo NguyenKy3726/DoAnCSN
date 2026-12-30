@@ -13,9 +13,9 @@ using SurvivalGame.Systems.Save;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Tầng Presenter của Sảnh chờ 01_MainMenu:
-    /// - Điều phối chuyển Scene, Cài đặt âm lượng, Hướng dẫn và Hộp thoại bảo vệ Save.
-    /// - Điều phối Màn hình Sưu tập Hàng ngang 3 Tab (Nhân vật | Thú cưng | Máy quay Gacha SP không trùng) chuẩn Mine Survival.
+    /// Tầng Presenter chính của Sảnh chờ 01_MainMenu (gọn ~250 dòng):
+    /// Điều phối chuyển Scene, Cài đặt âm lượng, Hướng dẫn & Hộp thoại bảo vệ Save;
+    /// ủy quyền toàn bộ nghiệp vụ Bộ sưu tập 3 Tab & Gacha sang LobbyCollectionService + LobbyCollectionCoordinator.
     /// </summary>
     public class MainMenuPresenter : MonoBehaviour
     {
@@ -28,23 +28,25 @@ namespace SurvivalGame.UI
         [SerializeField] private List<CharacterDataSO> _lobbyCharacters = new List<CharacterDataSO>();
         [SerializeField] private List<PetDataSO> _lobbyPets = new List<PetDataSO>();
 
-        private readonly List<CarouselEntryData> _carouselBuffer = new List<CarouselEntryData>(12);
-        private readonly List<CharacterDataSO> _lockedCharactersPool = new List<CharacterDataSO>(8);
-        private readonly List<PetDataSO> _lockedPetsPool = new List<PetDataSO>(8);
-
-        private LobbyCollectionTab _activeTab = LobbyCollectionTab.Characters;
-        private int _characterFocusIndex;
-        private int _petFocusIndex;
-        private string _carouselHintNotice = string.Empty;
-        private string _gachaNotice = string.Empty;
+        private LobbyCollectionService _collectionService;
+        private LobbyCollectionCoordinator _collectionCoordinator;
         private bool _pendingCreateCleanSave;
 
-        private bool _lastRevealWasCharacter;
-        private string _lastRevealWonId = string.Empty;
+        private void Awake()
+        {
+            _collectionService = new LobbyCollectionService(_worldConfig, _lobbyCharacters, _lobbyPets);
+            _collectionCoordinator = new LobbyCollectionCoordinator(_collectionView, _collectionService, RefreshLobbyView);
+        }
 
         private void OnEnable()
         {
+            if (_collectionService == null)
+                _collectionService = new LobbyCollectionService(_worldConfig, _lobbyCharacters, _lobbyPets);
+            if (_collectionCoordinator == null)
+                _collectionCoordinator = new LobbyCollectionCoordinator(_collectionView, _collectionService, RefreshLobbyView);
+
             GlobalWalletStore.OnGlobalSPChanged += HandleGlobalSpChanged;
+            _collectionCoordinator.Bind();
 
             if (_menuView != null)
             {
@@ -63,23 +65,12 @@ namespace SurvivalGame.UI
                 _menuView.OnBgmVolumeChanged += HandleBgmChanged;
                 _menuView.OnSfxVolumeChanged += HandleSfxChanged;
             }
-
-            if (_collectionView != null)
-            {
-                _collectionView.OnCloseClicked += HandleCloseCollection;
-                _collectionView.OnTabSelected += HandleCollectionTabSelected;
-                _collectionView.OnFocusIndexRequested += HandleCarouselFocusRequested;
-                _collectionView.OnSelectActionClicked += HandleCarouselSelectClicked;
-                _collectionView.OnRollCharacterGachaClicked += HandleRollCharacterGacha;
-                _collectionView.OnRollPetGachaClicked += HandleRollPetGacha;
-                _collectionView.OnRevealEquipNowClicked += HandleRevealEquipNow;
-                _collectionView.OnRevealContinueClicked += HandleRevealContinue;
-            }
         }
 
         private void OnDisable()
         {
             GlobalWalletStore.OnGlobalSPChanged -= HandleGlobalSpChanged;
+            _collectionCoordinator?.Unbind();
 
             if (_menuView != null)
             {
@@ -98,18 +89,6 @@ namespace SurvivalGame.UI
                 _menuView.OnBgmVolumeChanged -= HandleBgmChanged;
                 _menuView.OnSfxVolumeChanged -= HandleSfxChanged;
             }
-
-            if (_collectionView != null)
-            {
-                _collectionView.OnCloseClicked -= HandleCloseCollection;
-                _collectionView.OnTabSelected -= HandleCollectionTabSelected;
-                _collectionView.OnFocusIndexRequested -= HandleCarouselFocusRequested;
-                _collectionView.OnSelectActionClicked -= HandleCarouselSelectClicked;
-                _collectionView.OnRollCharacterGachaClicked -= HandleRollCharacterGacha;
-                _collectionView.OnRollPetGachaClicked -= HandleRollPetGacha;
-                _collectionView.OnRevealEquipNowClicked -= HandleRevealEquipNow;
-                _collectionView.OnRevealContinueClicked -= HandleRevealContinue;
-            }
         }
 
         private void Start()
@@ -118,10 +97,53 @@ namespace SurvivalGame.UI
             CharacterLoadoutSession.ClearMatchOverride();
             PetLoadoutSession.ClearMatchOverride();
             LoadMetaFromJsonSave();
-            SyncFocusIndicesToSelectedLoadout();
+            _collectionCoordinator?.SyncFocusToEquippedLoadout();
             AudioEvents.RaiseBgm(BgmType.MainMenu);
             SyncAudioSlidersFromManager();
             RefreshLobbyView();
+        }
+
+        private void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+
+            if (_menuView != null && _menuView.IsSaveNoticeOpen)
+            {
+                if (!_pendingCreateCleanSave)
+                    HandleSaveNoticeConfirmed();
+                return;
+            }
+
+            if (_menuView != null && _menuView.IsConfirmNewGameOpen)
+            {
+                HandleConfirmNewGameCancelled();
+                return;
+            }
+
+            if (_collectionCoordinator != null && _collectionCoordinator.HandleEscapeKey())
+                return;
+
+            if (_menuView != null && _menuView.IsSettingsOpen)
+            {
+                HandleCloseSettings();
+                return;
+            }
+
+            if (_menuView != null && _menuView.IsHelpOpen)
+            {
+                HandleCloseHelp();
+                return;
+            }
+        }
+
+        public void SaveLobbyMetaToJson() => _collectionService?.SaveMetaToJson();
+
+        public void RefreshAllViewsFromExternal()
+        {
+            _collectionCoordinator?.SyncFocusToEquippedLoadout();
+            RefreshLobbyView();
+            _collectionCoordinator?.RefreshIfOpen();
         }
 
         private void LoadMetaFromJsonSave()
@@ -161,46 +183,6 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void Update()
-        {
-            var kb = Keyboard.current;
-            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-
-            if (_menuView != null && _menuView.IsSaveNoticeOpen)
-            {
-                if (!_pendingCreateCleanSave)
-                    HandleSaveNoticeConfirmed();
-                return;
-            }
-
-            if (_menuView != null && _menuView.IsConfirmNewGameOpen)
-            {
-                HandleConfirmNewGameCancelled();
-                return;
-            }
-
-            if (_collectionView != null && _collectionView.IsOpen)
-            {
-                if (_collectionView.IsRevealPopupOpen)
-                    HandleRevealContinue();
-                else
-                    HandleCloseCollection();
-                return;
-            }
-
-            if (_menuView != null && _menuView.IsSettingsOpen)
-            {
-                HandleCloseSettings();
-                return;
-            }
-
-            if (_menuView != null && _menuView.IsHelpOpen)
-            {
-                HandleCloseHelp();
-                return;
-            }
-        }
-
         // ==================== ĐIỀU HƯỚNG SẢNH CHỜ ====================
 
         private void HandlePlayClicked()
@@ -211,7 +193,7 @@ namespace SurvivalGame.UI
             {
                 _menuView.SetSettingsVisible(false);
                 _menuView.SetHelpVisible(false);
-                _collectionView?.Hide();
+                _collectionCoordinator?.HideSilently();
 
                 string dayHint = string.Empty;
                 if (JsonSaveService.TryLoad(out GameSaveData saved) == SaveLoadStatus.LoadedPrimary &&
@@ -252,7 +234,7 @@ namespace SurvivalGame.UI
                 GlobalWalletStore.SetSP(0);
                 PetLoadoutSession.RestoreFromSave(null, string.Empty);
                 CharacterLoadoutSession.RestoreFromSave(null, CharacterLoadoutSession.DefaultCharacterId);
-                SyncFocusIndicesToSelectedLoadout();
+                _collectionCoordinator?.SyncFocusToEquippedLoadout();
             }
 
             _menuView?.HideSaveNotice();
@@ -275,19 +257,12 @@ namespace SurvivalGame.UI
             SceneFlowManager.QuitGame();
         }
 
-        public void SaveLobbyMetaToJson()
+        private void HandleOpenCollection()
         {
-            SaveLoadStatus status = JsonSaveService.TryLoad(out GameSaveData existing);
-            GameSaveData data = ((status == SaveLoadStatus.LoadedPrimary || status == SaveLoadStatus.RestoredFromBackup) && existing != null)
-                ? existing
-                : new GameSaveData { hasActiveMatch = false };
-
-            data.globalSP = GlobalWalletStore.CurrentSP;
-            data.unlockedPetIds = PetLoadoutSession.GetUnlockedPetIds();
-            data.selectedPetId = PetLoadoutSession.SelectedPetId;
-            data.unlockedCharacterIds = CharacterLoadoutSession.GetUnlockedCharacterIds();
-            data.selectedCharacterId = CharacterLoadoutSession.SelectedCharacterId;
-            JsonSaveService.Save(data, alsoWriteDawnBackup: false);
+            AudioEvents.RaiseSfx(SfxType.UiClick);
+            _menuView?.SetSettingsVisible(false);
+            _menuView?.SetHelpVisible(false);
+            _collectionCoordinator?.Open();
         }
 
         // ==================== CÀI ĐẶT ÂM LƯỢNG & HƯỚNG DẪN ====================
@@ -295,7 +270,7 @@ namespace SurvivalGame.UI
         private void HandleOpenSettings()
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
-            _collectionView?.Hide();
+            _collectionCoordinator?.HideSilently();
             _menuView?.SetHelpVisible(false);
 
             SyncAudioSlidersFromManager();
@@ -312,7 +287,7 @@ namespace SurvivalGame.UI
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
             _menuView?.SetSettingsVisible(false);
-            _collectionView?.Hide();
+            _collectionCoordinator?.HideSilently();
             _menuView?.SetHelpVisible(true);
         }
 
@@ -358,537 +333,31 @@ namespace SurvivalGame.UI
                 AudioManager.Instance.SfxVolume);
         }
 
-        // ==================== MÀN HÌNH SƯU TẬP HÀNG NGANG 3 TAB & GACHA ====================
-
-        private void HandleOpenCollection()
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _menuView?.SetSettingsVisible(false);
-            _menuView?.SetHelpVisible(false);
-
-            _carouselHintNotice = string.Empty;
-            _gachaNotice = string.Empty;
-
-            if (_collectionView != null)
-            {
-                SyncFocusIndicesToSelectedLoadout();
-                _collectionView.Show(snapCarouselImmediate: true);
-                RefreshCollectionView();
-            }
-        }
-
-        private void HandleCloseCollection()
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _carouselHintNotice = string.Empty;
-            _gachaNotice = string.Empty;
-            _collectionView?.Hide();
-            RefreshLobbyView();
-        }
-
-        private void HandleCollectionTabSelected(LobbyCollectionTab tab)
-        {
-            if (_activeTab == tab) return;
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _activeTab = tab;
-            _carouselHintNotice = string.Empty;
-            _gachaNotice = string.Empty;
-            RefreshCollectionView();
-        }
-
-        private void HandleCarouselFocusRequested(int newIndex)
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick, 0.65f);
-            _carouselHintNotice = string.Empty;
-
-            if (_activeTab == LobbyCollectionTab.Characters)
-                _characterFocusIndex = Mathf.Clamp(newIndex, 0, Mathf.Max(0, _lobbyCharacters.Count - 1));
-            else if (_activeTab == LobbyCollectionTab.Pets)
-                _petFocusIndex = Mathf.Clamp(newIndex, 0, Mathf.Max(0, _lobbyPets.Count - 1));
-
-            RefreshCollectionView();
-        }
-
-        private void HandleCarouselSelectClicked()
-        {
-            if (_activeTab == LobbyCollectionTab.Characters)
-            {
-                if (_characterFocusIndex < 0 || _characterFocusIndex >= _lobbyCharacters.Count) return;
-                CharacterDataSO c = _lobbyCharacters[_characterFocusIndex];
-                if (c == null) return;
-
-                if (!IsCharacterUnlocked(c))
-                {
-                    AudioEvents.RaiseSfx(SfxType.PlayerHurt, 0.45f);
-                    _carouselHintNotice = "Chưa sở hữu! Hãy chuyển sang Tab Xúc xắc (Gacha) ở trên để quay mở khóa.";
-                    RefreshCollectionView();
-                    return;
-                }
-
-                if (CharacterLoadoutSession.SelectedCharacterId != c.characterId)
-                {
-                    CharacterLoadoutSession.SelectCharacterForMatch(c.characterId);
-                    AudioEvents.RaiseSfx(SfxType.UiClick);
-                    _carouselHintNotice = string.Empty;
-                    SaveLobbyMetaToJson();
-                }
-
-                RefreshCollectionView();
-                RefreshLobbyView();
-            }
-            else if (_activeTab == LobbyCollectionTab.Pets)
-            {
-                if (_petFocusIndex < 0 || _petFocusIndex >= _lobbyPets.Count) return;
-                PetDataSO p = _lobbyPets[_petFocusIndex];
-                if (p == null) return;
-
-                if (!IsPetUnlocked(p))
-                {
-                    AudioEvents.RaiseSfx(SfxType.PlayerHurt, 0.45f);
-                    _carouselHintNotice = "Chưa sở hữu! Hãy chuyển sang Tab Xúc xắc (Gacha) ở trên để quay mở khóa.";
-                    RefreshCollectionView();
-                    return;
-                }
-
-                if (PetLoadoutSession.SelectedPetId == p.petId)
-                    PetLoadoutSession.ClearSelectedPet();
-                else
-                    PetLoadoutSession.SelectPetForMatch(p.petId);
-
-                AudioEvents.RaiseSfx(SfxType.UiClick);
-                _carouselHintNotice = string.Empty;
-                SaveLobbyMetaToJson();
-                RefreshCollectionView();
-                RefreshLobbyView();
-            }
-        }
-
-        private void HandleRollCharacterGacha()
-        {
-            CollectLockedCharacters(_lockedCharactersPool);
-            if (_lockedCharactersPool.Count == 0)
-            {
-                AudioEvents.RaiseSfx(SfxType.UiClick);
-                _gachaNotice = "Bạn đã mở khóa trọn bộ Nhân vật!";
-                RefreshCollectionView();
-                return;
-            }
-
-            int spCost = GetCharacterGachaCost();
-            if (!GlobalWalletStore.TrySpendSP(spCost))
-            {
-                AudioEvents.RaiseSfx(SfxType.PlayerHurt, 0.55f);
-                _gachaNotice = $"Chưa đủ SP! Cần {spCost:N0} SP (Sinh tồn qua mỗi ngày & tiêu diệt Zombie để nhận SP).";
-                RefreshCollectionView();
-                return;
-            }
-
-            CharacterDataSO won = _lockedCharactersPool[Random.Range(0, _lockedCharactersPool.Count)];
-            CharacterLoadoutSession.MarkUnlockedInLobby(won.characterId);
-            SaveLobbyMetaToJson();
-
-            int wonIdx = _lobbyCharacters.IndexOf(won);
-            if (wonIdx >= 0) _characterFocusIndex = wonIdx;
-
-            _lastRevealWasCharacter = true;
-            _lastRevealWonId = won.characterId;
-            _gachaNotice = $"Mở khóa thành công Nhân vật: {won.displayName}!";
-
-            AudioEvents.RaiseSfx(SfxType.CraftSuccess);
-            _collectionView?.TriggerMachineBounce(isCharacterMachine: true);
-            RefreshCollectionView();
-            RefreshLobbyView();
-
-            _collectionView?.ShowRevealPopup(
-                "NHÂN VẬT MỚI!",
-                won.previewSprite,
-                won.displayName,
-                BuildCharacterStatPill(won));
-        }
-
-        private void HandleRollPetGacha()
-        {
-            CollectLockedPets(_lockedPetsPool);
-            if (_lockedPetsPool.Count == 0)
-            {
-                AudioEvents.RaiseSfx(SfxType.UiClick);
-                _gachaNotice = "Bạn đã mở khóa trọn bộ Thú cưng!";
-                RefreshCollectionView();
-                return;
-            }
-
-            int spCost = GetPetGachaCost();
-            if (!GlobalWalletStore.TrySpendSP(spCost))
-            {
-                AudioEvents.RaiseSfx(SfxType.PlayerHurt, 0.55f);
-                _gachaNotice = $"Chưa đủ SP! Cần {spCost:N0} SP (Sinh tồn qua mỗi ngày & tiêu diệt Zombie để nhận SP).";
-                RefreshCollectionView();
-                return;
-            }
-
-            PetDataSO won = _lockedPetsPool[Random.Range(0, _lockedPetsPool.Count)];
-            PetLoadoutSession.MarkUnlockedInLobby(won.petId);
-            if (string.IsNullOrEmpty(PetLoadoutSession.SelectedPetId))
-                PetLoadoutSession.SelectPetForMatch(won.petId);
-
-            SaveLobbyMetaToJson();
-
-            int wonIdx = _lobbyPets.IndexOf(won);
-            if (wonIdx >= 0) _petFocusIndex = wonIdx;
-
-            _lastRevealWasCharacter = false;
-            _lastRevealWonId = won.petId;
-            _gachaNotice = $"Mở khóa thành công Thú cưng: {won.displayName}!";
-
-            AudioEvents.RaiseSfx(SfxType.CraftSuccess);
-            _collectionView?.TriggerMachineBounce(isCharacterMachine: false);
-            RefreshCollectionView();
-            RefreshLobbyView();
-
-            _collectionView?.ShowRevealPopup(
-                "THÚ CƯNG MỚI!",
-                won.icon,
-                won.displayName,
-                BuildPetStatPill(won));
-        }
-
-        private void HandleRevealEquipNow()
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _collectionView?.HideRevealPopup();
-
-            if (!string.IsNullOrEmpty(_lastRevealWonId))
-            {
-                if (_lastRevealWasCharacter)
-                {
-                    CharacterLoadoutSession.SelectCharacterForMatch(_lastRevealWonId);
-                    _activeTab = LobbyCollectionTab.Characters;
-                }
-                else
-                {
-                    PetLoadoutSession.SelectPetForMatch(_lastRevealWonId);
-                    _activeTab = LobbyCollectionTab.Pets;
-                }
-
-                SaveLobbyMetaToJson();
-            }
-
-            SyncFocusIndicesToSelectedLoadout();
-            if (_collectionView != null)
-            {
-                _collectionView.Show(snapCarouselImmediate: true);
-                RefreshCollectionView();
-            }
-            RefreshLobbyView();
-        }
-
-        private void HandleRevealContinue()
-        {
-            AudioEvents.RaiseSfx(SfxType.UiClick);
-            _collectionView?.HideRevealPopup();
-            RefreshCollectionView();
-        }
-
-        public void RefreshAllViewsFromExternal()
-        {
-            SyncFocusIndicesToSelectedLoadout();
-            RefreshLobbyView();
-            if (_collectionView != null && _collectionView.IsOpen)
-                RefreshCollectionView();
-        }
-
-        private void RefreshCollectionView()
-        {
-            if (_collectionView == null) return;
-
-            int sp = GlobalWalletStore.CurrentSP;
-            _collectionView.RenderHeader(sp, _activeTab);
-
-            if (_activeTab == LobbyCollectionTab.Characters)
-            {
-                _carouselBuffer.Clear();
-                int unlockedCount = 0;
-                string selectedCharId = CharacterLoadoutSession.SelectedCharacterId;
-
-                for (int i = 0; i < _lobbyCharacters.Count; i++)
-                {
-                    CharacterDataSO c = _lobbyCharacters[i];
-                    if (c == null) continue;
-
-                    bool unlocked = IsCharacterUnlocked(c);
-                    if (unlocked) unlockedCount++;
-
-                    _carouselBuffer.Add(new CarouselEntryData
-                    {
-                        Id = c.characterId,
-                        DisplayTitle = c.displayName,
-                        StatPillText = BuildCharacterStatPill(c),
-                        PreviewSprite = c.previewSprite,
-                        IsUnlocked = unlocked,
-                        IsEquipped = unlocked && c.characterId == selectedCharId
-                    });
-                }
-
-                _characterFocusIndex = _carouselBuffer.Count > 0
-                    ? Mathf.Clamp(_characterFocusIndex, 0, _carouselBuffer.Count - 1)
-                    : 0;
-
-                bool focusedUnlocked = _carouselBuffer.Count > 0 && _carouselBuffer[_characterFocusIndex].IsUnlocked;
-                bool focusedEquipped = _carouselBuffer.Count > 0 && _carouselBuffer[_characterFocusIndex].IsEquipped;
-
-                string btnLabel = focusedEquipped ? "ĐANG CHỌN" : "CHỌN";
-                bool interactable = !focusedEquipped;
-
-                _collectionView.RenderCarousel(
-                    _carouselBuffer,
-                    _characterFocusIndex,
-                    unlockedCount,
-                    btnLabel,
-                    interactable,
-                    isLockedDimStyle: !focusedUnlocked,
-                    showEquippedCheckmark: focusedEquipped,
-                    hintNotice: _carouselHintNotice);
-            }
-            else if (_activeTab == LobbyCollectionTab.Pets)
-            {
-                _carouselBuffer.Clear();
-                int unlockedCount = 0;
-                string selectedPetId = PetLoadoutSession.SelectedPetId;
-
-                for (int i = 0; i < _lobbyPets.Count; i++)
-                {
-                    PetDataSO p = _lobbyPets[i];
-                    if (p == null) continue;
-
-                    bool unlocked = IsPetUnlocked(p);
-                    if (unlocked) unlockedCount++;
-
-                    _carouselBuffer.Add(new CarouselEntryData
-                    {
-                        Id = p.petId,
-                        DisplayTitle = p.displayName,
-                        StatPillText = BuildPetStatPill(p),
-                        PreviewSprite = p.icon,
-                        IsUnlocked = unlocked,
-                        IsEquipped = unlocked && p.petId == selectedPetId
-                    });
-                }
-
-                _petFocusIndex = _carouselBuffer.Count > 0
-                    ? Mathf.Clamp(_petFocusIndex, 0, _carouselBuffer.Count - 1)
-                    : 0;
-
-                bool focusedUnlocked = _carouselBuffer.Count > 0 && _carouselBuffer[_petFocusIndex].IsUnlocked;
-                bool focusedEquipped = _carouselBuffer.Count > 0 && _carouselBuffer[_petFocusIndex].IsEquipped;
-
-                string btnLabel = focusedEquipped ? "BỎ CHỌN" : "CHỌN";
-
-                _collectionView.RenderCarousel(
-                    _carouselBuffer,
-                    _petFocusIndex,
-                    unlockedCount,
-                    btnLabel,
-                    actionInteractable: true,
-                    isLockedDimStyle: !focusedUnlocked,
-                    showEquippedCheckmark: focusedEquipped,
-                    hintNotice: _carouselHintNotice);
-            }
-            else
-            {
-                CollectLockedCharacters(_lockedCharactersPool);
-                CollectLockedPets(_lockedPetsPool);
-
-                int totalGachaChars = CountGachaUnlockableCharacters();
-                int totalGachaPets = CountGachaUnlockablePets();
-                int charCost = GetCharacterGachaCost();
-                int petCost = GetPetGachaCost();
-
-                _collectionView.RenderGachaTab(
-                    charCost,
-                    _lockedCharactersPool.Count,
-                    totalGachaChars,
-                    GlobalWalletStore.HasEnough(charCost),
-                    petCost,
-                    _lockedPetsPool.Count,
-                    totalGachaPets,
-                    GlobalWalletStore.HasEnough(petCost),
-                    _gachaNotice);
-            }
-        }
-
-        private void SyncFocusIndicesToSelectedLoadout()
-        {
-            string selectedCharId = CharacterLoadoutSession.SelectedCharacterId;
-            for (int i = 0; i < _lobbyCharacters.Count; i++)
-            {
-                if (_lobbyCharacters[i] != null && _lobbyCharacters[i].characterId == selectedCharId)
-                {
-                    _characterFocusIndex = i;
-                    break;
-                }
-            }
-
-            string selectedPetId = PetLoadoutSession.SelectedPetId;
-            for (int i = 0; i < _lobbyPets.Count; i++)
-            {
-                if (_lobbyPets[i] != null && _lobbyPets[i].petId == selectedPetId)
-                {
-                    _petFocusIndex = i;
-                    break;
-                }
-            }
-        }
-
         private void RefreshLobbyView()
         {
-            if (_menuView == null) return;
+            if (_menuView == null || _collectionService == null) return;
 
-            PetDataSO selectedPet = GetSelectedPetData();
+            PetDataSO selectedPet = _collectionService.GetSelectedPet();
             string selectedPetName = selectedPet != null ? selectedPet.displayName : string.Empty;
             Sprite selectedPetSprite = selectedPet != null ? selectedPet.icon : null;
             bool hasSave = JsonSaveService.HasActiveMatchSave();
 
             _menuView.RenderLobbySummary(GlobalWalletStore.CurrentSP, selectedPetName, selectedPetSprite, canContinueSave: hasSave);
 
-            CharacterDataSO selectedChar = GetSelectedCharacterData();
+            CharacterDataSO selectedChar = _collectionService.GetSelectedCharacter();
             if (selectedChar != null)
             {
                 _menuView.RenderLobbyCharacter(
                     selectedChar.displayName,
-                    BuildCompactLobbyCharacterLine(selectedChar),
+                    LobbyCollectionService.BuildCompactLobbyCharacterLine(selectedChar),
                     selectedChar.previewSprite);
-            }
-        }
-
-        private CharacterDataSO GetSelectedCharacterData()
-        {
-            string id = CharacterLoadoutSession.SelectedCharacterId;
-            CharacterDataSO fallback = null;
-            for (int i = 0; i < _lobbyCharacters.Count; i++)
-            {
-                CharacterDataSO c = _lobbyCharacters[i];
-                if (c == null) continue;
-                if (c.isDefaultUnlocked || c.characterId == CharacterLoadoutSession.DefaultCharacterId)
-                    fallback = c;
-                if (c.characterId == id && IsCharacterUnlocked(c))
-                    return c;
-            }
-            return fallback != null ? fallback : (_lobbyCharacters.Count > 0 ? _lobbyCharacters[0] : null);
-        }
-
-        private PetDataSO GetSelectedPetData()
-        {
-            string id = PetLoadoutSession.SelectedPetId;
-            if (string.IsNullOrEmpty(id)) return null;
-            for (int i = 0; i < _lobbyPets.Count; i++)
-                if (_lobbyPets[i] != null && _lobbyPets[i].petId == id) return _lobbyPets[i];
-            return null;
-        }
-
-        private static bool IsCharacterUnlocked(CharacterDataSO c)
-        {
-            return c != null && (c.isDefaultUnlocked || CharacterLoadoutSession.IsUnlockedInLobby(c.characterId));
-        }
-
-        private static bool IsPetUnlocked(PetDataSO p)
-        {
-            return p != null && (p.unlockSpCost <= 0 || PetLoadoutSession.IsUnlockedInLobby(p.petId));
-        }
-
-        private void CollectLockedCharacters(List<CharacterDataSO> buffer)
-        {
-            buffer.Clear();
-            for (int i = 0; i < _lobbyCharacters.Count; i++)
-            {
-                CharacterDataSO c = _lobbyCharacters[i];
-                if (c != null && !IsCharacterUnlocked(c))
-                    buffer.Add(c);
-            }
-        }
-
-        private void CollectLockedPets(List<PetDataSO> buffer)
-        {
-            buffer.Clear();
-            for (int i = 0; i < _lobbyPets.Count; i++)
-            {
-                PetDataSO p = _lobbyPets[i];
-                if (p != null && !IsPetUnlocked(p))
-                    buffer.Add(p);
-            }
-        }
-
-        private int CountGachaUnlockableCharacters()
-        {
-            int count = 0;
-            for (int i = 0; i < _lobbyCharacters.Count; i++)
-            {
-                if (_lobbyCharacters[i] != null && !_lobbyCharacters[i].isDefaultUnlocked)
-                    count++;
-            }
-            return count;
-        }
-
-        private int CountGachaUnlockablePets()
-        {
-            int count = 0;
-            for (int i = 0; i < _lobbyPets.Count; i++)
-            {
-                if (_lobbyPets[i] != null && _lobbyPets[i].unlockSpCost > 0)
-                    count++;
-            }
-            return count;
-        }
-
-        private int GetCharacterGachaCost()
-        {
-            return _worldConfig != null ? Mathf.Max(0, _worldConfig.characterGachaSpCost) : 1000;
-        }
-
-        private int GetPetGachaCost()
-        {
-            return _worldConfig != null ? Mathf.Max(0, _worldConfig.petGachaSpCost) : 1000;
-        }
-
-        private static string BuildCharacterStatPill(CharacterDataSO c)
-        {
-            if (c == null) return string.Empty;
-            if (!string.IsNullOrEmpty(c.statPillSummary))
-                return c.statPillSummary;
-
-            return "Chỉ số cân bằng gốc (150 HP • 20 DMG)";
-        }
-
-        private static string BuildCompactLobbyCharacterLine(CharacterDataSO c)
-        {
-            if (c == null) return string.Empty;
-            if (!string.IsNullOrEmpty(c.statPillSummary))
-                return c.statPillSummary.Replace("\n", "  •  ");
-            return "Chỉ số cân bằng chuẩn";
-        }
-
-        private static string BuildPetStatPill(PetDataSO pet)
-        {
-            if (pet == null) return string.Empty;
-            switch (pet.petType)
-            {
-                case PetType.Miner:
-                    return $"Khai thác: Đào phụ cùng chủ nhân\nSức đào {pet.skillPower:F0} • Nhịp {pet.skillCooldown:F1}s";
-                case PetType.Lucky:
-                    return $"May mắn: Định kỳ rơi quà ngẫu nhiên\nChu kỳ rớt vật phẩm {pet.skillCooldown:F0}s";
-                case PetType.Mechanic:
-                    return $"Thợ máy: Tự sửa công trình hư hại\nHồi máu nhà mỗi {pet.skillCooldown:F1}s (Bán kính {pet.scanRadius:F0}m)";
-                case PetType.Combat:
-                    return $"Vệ sĩ: Hộ tống & tấn công Zombie\nSát thương {pet.skillPower:F0} • Nhịp {pet.skillCooldown:F1}s";
-                default:
-                    return pet.description;
             }
         }
 
         private void HandleGlobalSpChanged(int _)
         {
             RefreshLobbyView();
-            if (_collectionView != null && _collectionView.IsOpen)
-                RefreshCollectionView();
+            _collectionCoordinator?.RefreshIfOpen();
         }
     }
 }

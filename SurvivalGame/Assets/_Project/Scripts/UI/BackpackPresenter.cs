@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
@@ -12,7 +11,7 @@ using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
-    public class BackpackPresenter : MonoBehaviour
+    public class BackpackPresenter : ModalPanelPresenter
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private BackpackPanelView _view;
@@ -28,9 +27,9 @@ namespace SurvivalGame.UI
 
         private int _selectedRecipeIndex;
         private int _selectedInventorySlot = -1;
-        private int _openedFrame = -1;
-        private bool _countedAsModal;
         private bool _isAttachedToStation;
+
+        protected override bool IsModalActive => _view != null && _view.IsPersonalModeOpen;
 
         public bool IsScreenPointInsideBag(Vector2 screenPoint)
         {
@@ -54,12 +53,12 @@ namespace SurvivalGame.UI
             _externalQuickMoveHandler = null;
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
             GameEvents.OnInventoryChanged += HandleInventoryChanged;
             GameEvents.OnEquipmentChanged += HandleInventoryChanged;
             InteractionUIEvents.OnStationPanelRequested += HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -74,12 +73,11 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             GameEvents.OnInventoryChanged -= HandleInventoryChanged;
             GameEvents.OnEquipmentChanged -= HandleInventoryChanged;
             InteractionUIEvents.OnStationPanelRequested -= HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
 
             if (_view != null)
             {
@@ -92,6 +90,8 @@ namespace SurvivalGame.UI
                 _view.OnTrashClicked -= HandleTrashClicked;
                 _view.OnSplitHalfClicked -= HandleSplitHalfClicked;
             }
+
+            base.OnDisable();
         }
 
         private void Start()
@@ -108,30 +108,13 @@ namespace SurvivalGame.UI
             if (_view == null || UnityEngine.Time.timeScale <= 0f) return;
 
             var kb = Keyboard.current;
-            if (kb != null)
+            if (kb != null && (kb.cKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame))
             {
-                if (kb.cKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
-                {
-                    TogglePanel();
-                    return;
-                }
-
-                if (_view.IsPersonalModeOpen && kb.escapeKey.wasPressedThisFrame)
-                {
-                    ClosePanel();
-                    return;
-                }
+                TogglePanel();
+                return;
             }
 
-            if (_view.IsPersonalModeOpen && Time.frameCount != _openedFrame)
-            {
-                var mouse = Mouse.current;
-                if (mouse != null && mouse.rightButton.wasPressedThisFrame)
-                {
-                    if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-                        ClosePanel();
-                }
-            }
+            PollEscapeOrOutsideRightClickToClose();
         }
 
         public void TogglePanel()
@@ -145,16 +128,9 @@ namespace SurvivalGame.UI
         {
             if (_view == null) return;
 
-            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            BeginModalSession();
             _isAttachedToStation = false;
             _selectedInventorySlot = -1;
-            _openedFrame = Time.frameCount;
-
-            if (!_countedAsModal)
-            {
-                _countedAsModal = true;
-                InteractionUIEvents.NotifyModalOpened();
-            }
 
             _view.ShowPersonalMode();
             AudioEvents.RaiseSfx(SfxType.UiClick, 0.8f);
@@ -180,12 +156,12 @@ namespace SurvivalGame.UI
             _view?.Hide();
         }
 
-        public void ClosePanel()
+        public override void ClosePanel()
         {
             _isAttachedToStation = false;
             _selectedInventorySlot = -1;
             _view?.Hide();
-            ReleaseModalCountIfHeld();
+            EndModalSession();
         }
 
         public void SelectSlotForTools(int globalSlotIndex)
@@ -203,20 +179,6 @@ namespace SurvivalGame.UI
         {
             if (stationKey != PlayerHotbarActionController.BackpackStationKey) return;
             TogglePanel();
-        }
-
-        private void HandleCloseOtherPanels(object requester)
-        {
-            if (requester == (object)this) return;
-            if (_view != null && _view.IsPersonalModeOpen)
-                ClosePanel();
-        }
-
-        private void ReleaseModalCountIfHeld()
-        {
-            if (!_countedAsModal) return;
-            _countedAsModal = false;
-            InteractionUIEvents.NotifyModalClosed(Time.frameCount);
         }
 
         private void HandleInventoryChanged()
@@ -439,8 +401,7 @@ namespace SurvivalGame.UI
                 }
                 else
                 {
-                    string badge = FormatSlotBadge(slot);
-                    _view.UpdateBagSlotItem(i, slot.item.icon, slot.item.displayName, badge, selected);
+                    _view.UpdateBagSlotItem(i, slot.item.icon, slot.item.displayName, SlotViewDataMapper.FormatSlotBadge(slot), selected);
                 }
             }
 
@@ -452,14 +413,6 @@ namespace SurvivalGame.UI
                          && !(active.item is EquipmentDataSO)
                          && !active.HasCustomBuildingState;
             _view.SetBagActionsInteractable(canTrash, canSplit);
-        }
-
-        private static string FormatSlotBadge(InventorySlot slot)
-        {
-            if (slot.savedCampfireUnlit) return "Tắt";
-            if (slot.savedBuildingHpRatio < 0.999f) return $"{Mathf.RoundToInt(slot.savedBuildingHpRatio * 100f)}%";
-            if (slot.item is EquipmentDataSO eq && eq.maxDurability > 0) return slot.currentDurability.ToString();
-            return slot.quantity > 1 ? slot.quantity.ToString() : string.Empty;
         }
 
         private string BuildCompactRecipeInfo(RecipeDataSO recipe)

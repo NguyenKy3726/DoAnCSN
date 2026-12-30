@@ -3,6 +3,7 @@ using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Systems.Grid;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
@@ -13,7 +14,7 @@ namespace SurvivalGame.Gameplay.Buildings
     ///   + Khi TẮT: ẩn hoàn toàn La bàn và mũi tên dẫn đường.
     /// - Cũng là điểm đáp cho Đá Dịch Chuyển (Item_Hearthstone); tuyệt đối KHÔNG phải điểm hồi sinh khi HP về 0.
     /// </summary>
-    public class TentBuilding : BaseBuilding
+    public class TentBuilding : BaseBuilding, ISaveableBuilding
     {
         private static readonly List<TentBuilding> _activeTents = new List<TentBuilding>();
         private static TentBuilding _primaryTent;
@@ -23,6 +24,8 @@ namespace SurvivalGame.Gameplay.Buildings
         [SerializeField] private bool _isBeaconActive = true;
         [SerializeField] private Color _beaconOnColor = Color.white;
         [SerializeField] private Color _beaconOffColor = new Color(0.62f, 0.64f, 0.68f, 1f);
+
+        private bool _restoredPrimaryFlag;
 
         /// <summary>
         /// Lều đang BẬT định vị dùng cho La bàn HUD & Mũi tên dưới chân nhân vật.
@@ -130,11 +133,38 @@ namespace SurvivalGame.Gameplay.Buildings
             ApplyVisualState();
         }
 
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data == null) return;
+            data.isPrimaryTent = IsPrimaryHomeTent;
+            data.isTentBeaconActive = IsBeaconActive;
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data == null) return;
+            RestoreTentState(data.isPrimaryTent, data.isTentBeaconActive);
+        }
+
         public void RestoreTentState(bool isPrimary, bool beaconActive)
         {
             _isBeaconActive = beaconActive;
+            _restoredPrimaryFlag = isPrimary;
             if (isPrimary)
+            {
                 _primaryTent = this;
+            }
+            else if (_primaryTent == this)
+            {
+                for (int i = 0; i < _activeTents.Count; i++)
+                {
+                    if (_activeTents[i] != null && _activeTents[i]._restoredPrimaryFlag)
+                    {
+                        _primaryTent = _activeTents[i];
+                        break;
+                    }
+                }
+            }
 
             ApplyVisualState();
         }

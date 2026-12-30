@@ -71,42 +71,8 @@ namespace SurvivalGame.Gameplay.Inventory
         {
             if (item == null || amount <= 0) return amount;
 
-            float normalizedHp = Mathf.Clamp(buildingHpRatio, 0.01f, 1f);
-            bool isEquipment = item is EquipmentDataSO;
-            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
-            bool canStack = !isEquipment && !hasCustomBuildingState && item.maxStack > 1;
-
-            int remaining = amount;
-
-            if (canStack)
-            {
-                for (int i = 0; i < _slots.Length && remaining > 0; i++)
-                {
-                    if (_slots[i].item == item && !_slots[i].HasCustomBuildingState && _slots[i].quantity < item.maxStack)
-                    {
-                        int space = item.maxStack - _slots[i].quantity;
-                        int toAdd = Mathf.Min(space, remaining);
-                        _slots[i].quantity += toAdd;
-                        remaining -= toAdd;
-                    }
-                }
-            }
-
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
-            {
-                if (_slots[i].IsEmpty)
-                {
-                    int toAdd = (isEquipment || hasCustomBuildingState) ? 1 : Mathf.Min(item.maxStack, remaining);
-                    _slots[i].item = item;
-                    _slots[i].quantity = toAdd;
-                    _slots[i].currentDurability = isEquipment
-                        ? (customDurability >= 0 ? customDurability : ((EquipmentDataSO)item).maxDurability)
-                        : 0;
-                    _slots[i].savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
-                    _slots[i].savedCampfireUnlit = campfireUnlit;
-                    remaining -= toAdd;
-                }
-            }
+            int remaining = SlotContainerOps.AddItemToSlots(
+                _slots, item, amount, customDurability, buildingHpRatio, campfireUnlit);
 
             if (remaining != amount)
                 GameEvents.RaiseInventoryChanged();
@@ -300,32 +266,8 @@ namespace SurvivalGame.Gameplay.Inventory
                     return false;
             }
 
-            bool canMerge = !involvesEquipment
-                && !a.IsEmpty && !b.IsEmpty
-                && a.item == b.item
-                && !(a.item is EquipmentDataSO)
-                && !a.HasCustomBuildingState
-                && !b.HasCustomBuildingState
-                && a.item.maxStack > 1;
-
-            if (canMerge)
-            {
-                int space = b.item.maxStack - b.quantity;
-                if (space > 0)
-                {
-                    int moved = Mathf.Min(space, a.quantity);
-                    b.quantity += moved;
-                    a.quantity -= moved;
-                    if (a.quantity <= 0) a.Clear();
-                    GameEvents.RaiseInventoryChanged();
-                    return true;
-                }
-            }
-
-            InventorySlot temp = new InventorySlot();
-            temp.CopyFrom(a);
-            a.CopyFrom(b);
-            b.CopyFrom(temp);
+            if (!SlotContainerOps.MergeOrSwap(a, b, allowStackMerge: !involvesEquipment))
+                return false;
 
             GameEvents.RaiseInventoryChanged();
             if (involvesEquipment)
@@ -382,9 +324,7 @@ namespace SurvivalGame.Gameplay.Inventory
 
         public void ClearAll(bool broadcast = false)
         {
-            for (int i = 0; i < _slots.Length; i++)
-                _slots[i].Clear();
-
+            SlotContainerOps.ClearSlots(_slots);
             _armorSlot.Clear();
             _shoesSlot.Clear();
 
@@ -409,14 +349,7 @@ namespace SurvivalGame.Gameplay.Inventory
             if (IsEquipmentSlotIndex(index) && !CanSlotAcceptItem(index, item))
                 return;
 
-            float normalizedHp = buildingHpRatio > 0.001f ? Mathf.Clamp(buildingHpRatio, 0.01f, 1f) : 1f;
-            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
-
-            target.item = item;
-            target.quantity = (item is EquipmentDataSO || hasCustomBuildingState) ? 1 : quantity;
-            target.currentDurability = (item is EquipmentDataSO) ? durability : 0;
-            target.savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
-            target.savedCampfireUnlit = campfireUnlit;
+            SlotContainerOps.SetSlotValueDirect(target, item, quantity, durability, buildingHpRatio, campfireUnlit);
         }
 
         public void RestoreSelectedHotbar(int index)

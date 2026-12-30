@@ -51,9 +51,6 @@ namespace SurvivalGame.Systems.Grid
         [Header("Công trình đang chọn để xây")]
         [SerializeField] private BuildingDataSO _selectedData;
 
-        private static Sprite _runtimeUnitSquareSprite;
-        private static Material _runtimeUnlitSpriteMaterial;
-
         private bool _isBuildMode;
         private bool _usingInventoryKit;
         private int _activeKitSlotIndex = -1;
@@ -558,161 +555,50 @@ namespace SurvivalGame.Systems.Grid
                 return;
             }
 
-            Sprite unitSprite = GetOrCreateUnitSquareSprite();
-            Material unlitMat = GetOrCreateUnlitSpriteMaterial();
-
             int sortingLayerId = _ghostRenderer != null ? _ghostRenderer.sortingLayerID : 0;
             int baseOrder = _ghostRenderer != null ? _ghostRenderer.sortingOrder + 25 : 60;
 
-            if (_progressBarRoot == null)
-            {
-                Transform existing = transform.Find("BuildProgressBarRoot");
-                if (existing != null)
-                {
-                    _progressBarRoot = existing;
-                }
-                else
-                {
-                    GameObject rootObj = new GameObject("BuildProgressBarRoot");
-                    rootObj.transform.SetParent(transform, false);
-                    _progressBarRoot = rootObj.transform;
-                }
-            }
-
-            _progressBarRoot.localScale = Vector3.one;
-
-            _progressBgRenderer = EnsureBarChildRenderer(
-                _progressBarRoot,
+            WorldBarRenderer2D.EnsureBarHierarchy(
+                transform,
+                "BuildProgressBarRoot",
                 "ProgressBg",
-                unitSprite,
-                unlitMat,
-                new Color(0.08f, 0.06f, 0.05f, 0.92f),
-                sortingLayerId,
-                baseOrder);
-
-            _progressTrackRenderer = EnsureBarChildRenderer(
-                _progressBarRoot,
                 "ProgressTrack",
-                unitSprite,
-                unlitMat,
-                new Color(0.22f, 0.20f, 0.18f, 0.92f),
-                sortingLayerId,
-                baseOrder + 1);
-
-            _progressFillRenderer = EnsureBarChildRenderer(
-                _progressBarRoot,
                 "ProgressFill",
-                unitSprite,
-                unlitMat,
+                new Color(0.08f, 0.06f, 0.05f, 0.92f),
+                new Color(0.22f, 0.20f, 0.18f, 0.92f),
                 _progressFillColor,
                 sortingLayerId,
-                baseOrder + 2);
+                baseOrder,
+                ref _progressBarRoot,
+                ref _progressBgRenderer,
+                ref _progressTrackRenderer,
+                ref _progressFillRenderer);
+
+            if (_progressBarRoot != null)
+                _progressBarRoot.localScale = Vector3.one;
 
             SetProgressBarVisible(false);
-        }
-
-        private static SpriteRenderer EnsureBarChildRenderer(
-            Transform parent,
-            string childName,
-            Sprite sprite,
-            Material unlitMaterial,
-            Color color,
-            int sortingLayerId,
-            int sortingOrder)
-        {
-            Transform child = parent.Find(childName);
-            GameObject go;
-            if (child != null)
-            {
-                go = child.gameObject;
-            }
-            else
-            {
-                go = new GameObject(childName);
-                go.transform.SetParent(parent, false);
-            }
-
-            if (!go.TryGetComponent(out SpriteRenderer sr))
-                sr = go.AddComponent<SpriteRenderer>();
-
-            if (sr.sprite == null)
-                sr.sprite = sprite;
-
-            if (unlitMaterial != null)
-                sr.sharedMaterial = unlitMaterial;
-
-            sr.color = color;
-            sr.sortingLayerID = sortingLayerId;
-            sr.sortingOrder = sortingOrder;
-            return sr;
         }
 
         private void UpdateProgressBarVisual(Vector3 cellWorldCenter, float normalizedProgress)
         {
             if (_progressBarRoot == null || _progressFillRenderer == null) return;
 
-            float clamped = Mathf.Clamp01(normalizedProgress);
-            float innerW = Mathf.Max(0.2f, _progressBarSize.x);
-            float innerH = Mathf.Max(0.04f, _progressBarSize.y);
-            const float borderPad = 0.05f;
-
             _progressBarRoot.position = cellWorldCenter + _progressBarOffset;
-
-            if (_progressBgRenderer != null)
-            {
-                _progressBgRenderer.transform.localPosition = Vector3.zero;
-                _progressBgRenderer.transform.localScale = new Vector3(innerW + borderPad, innerH + borderPad, 1f);
-            }
-
-            if (_progressTrackRenderer != null)
-            {
-                _progressTrackRenderer.transform.localPosition = Vector3.zero;
-                _progressTrackRenderer.transform.localScale = new Vector3(innerW, innerH, 1f);
-            }
-
-            float fillWidth = innerW * clamped;
-            float leftAlignedCenterX = -innerW * 0.5f + fillWidth * 0.5f;
-            _progressFillRenderer.transform.localPosition = new Vector3(leftAlignedCenterX, 0f, 0f);
-            _progressFillRenderer.transform.localScale = new Vector3(fillWidth, innerH, 1f);
-            _progressFillRenderer.color = _progressFillColor;
+            WorldBarRenderer2D.ApplyFillLayout(
+                _progressBgRenderer,
+                _progressTrackRenderer,
+                _progressFillRenderer,
+                _progressBarSize,
+                borderPadding: 0.05f,
+                normalizedProgress,
+                _progressFillColor);
         }
 
         private void SetProgressBarVisible(bool visible)
         {
             if (_progressBarRoot != null && _progressBarRoot.gameObject.activeSelf != visible)
                 _progressBarRoot.gameObject.SetActive(visible);
-        }
-
-        private static Sprite GetOrCreateUnitSquareSprite()
-        {
-            if (_runtimeUnitSquareSprite != null) return _runtimeUnitSquareSprite;
-
-            Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
-            {
-                name = "Runtime_BuildBarSquare",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-
-            Color32 white = new Color32(255, 255, 255, 255);
-            Color32[] pixels = { white, white, white, white, white, white, white, white, white, white, white, white, white, white, white, white };
-            tex.SetPixels32(pixels);
-            tex.Apply();
-
-            // 4x4 px với PPU = 4 -> kích thước gốc đúng 1.0 x 1.0 Unity Unit (dễ scale chính xác theo mét)
-            _runtimeUnitSquareSprite = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 4f);
-            return _runtimeUnitSquareSprite;
-        }
-
-        private static Material GetOrCreateUnlitSpriteMaterial()
-        {
-            if (_runtimeUnlitSpriteMaterial != null) return _runtimeUnlitSpriteMaterial;
-
-            Shader unlitShader = Shader.Find("Sprites/Default");
-            if (unlitShader != null)
-                _runtimeUnlitSpriteMaterial = new Material(unlitShader) { name = "Mat_BuildProgressBar_Unlit" };
-
-            return _runtimeUnlitSpriteMaterial;
         }
     }
 }

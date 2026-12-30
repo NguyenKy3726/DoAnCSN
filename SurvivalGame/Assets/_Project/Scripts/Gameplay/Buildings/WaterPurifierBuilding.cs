@@ -2,10 +2,11 @@ using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Systems.Grid;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
-    public class WaterPurifierBuilding : BaseBuilding
+    public class WaterPurifierBuilding : BaseBuilding, ISaveableBuilding
     {
         public const string StationKey = "WaterPurifier";
 
@@ -59,6 +60,26 @@ namespace SurvivalGame.Gameplay.Buildings
                 CreateModelFromData();
 
             InteractionUIEvents.RaiseStationPanelRequested(StationKey, this, interactor);
+        }
+
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data == null || Model == null) return;
+            data.purifierPendingInput = Model.RawWaterUnits;
+            data.purifierCompletedOutput = Model.CleanWaterUnits;
+            data.purifierTimer = Model.CurrentTimer;
+            data.purifierWaitingForDrain = Model.IsWaitingForDrain;
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data == null) return;
+            if (Model == null) CreateModelFromData();
+            Model?.RestoreState(
+                data.purifierPendingInput,
+                data.purifierCompletedOutput,
+                data.purifierTimer,
+                data.purifierWaitingForDrain);
         }
 
         private void CreateModelFromData()

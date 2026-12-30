@@ -1,4 +1,5 @@
 using UnityEngine;
+using SurvivalGame.Core;
 using SurvivalGame.Data;
 
 namespace SurvivalGame.Gameplay
@@ -6,15 +7,11 @@ namespace SurvivalGame.Gameplay
     /// <summary>
     /// Thanh máu nhỏ tại chỗ (World-Space, 0 GC, không phụ thuộc UI/Canvas — Strict MVP):
     /// - Nằm ngay phía trên đầu thực thể bị mất HP (Công trình có máu, Động vật, Zombie; KHÔNG gắn cho ResourceNode).
-    /// - Chỉ hiện lên trong entityHpBarVisibleSeconds (4 giây) mỗi khi bị tấn công; ngừng bị đánh 4s tự ẩn,
-    ///   bị đánh tiếp lại hiện 4s; chết hoặc hồi đầy 100% HP thì ẩn ngay lập tức.
-    /// - Tự bù góc xoay và bù lật ngang (localScale.x < 0 của Động vật) để thanh luôn nằm ngang căn trái chuẩn.
+    /// - Hiện trong entityHpBarVisibleSeconds (4 giây) mỗi khi bị tấn công; đầy 100% hoặc chết thì ẩn ngay.
+    /// - Dùng chung nhân dựng thanh ngang WorldBarRenderer2D.
     /// </summary>
     public class WorldHealthBar2D : MonoBehaviour
     {
-        private static Sprite _sharedUnitSprite;
-        private static Material _sharedUnlitMaterial;
-
         [Header("Cấu hình kích thước & vị trí trên đầu thực thể")]
         [SerializeField] private Vector3 _headOffset = new Vector3(0f, 0.62f, 0f);
         [SerializeField] private Vector2 _barInnerSize = new Vector2(0.72f, 0.09f);
@@ -36,8 +33,6 @@ namespace SurvivalGame.Gameplay
         private bool _isBarBuilt;
 
         public bool IsVisible => _barRoot != null && _barRoot.gameObject.activeSelf;
-
-        // ==================== STATIC TIỆN ÍCH GỌI TỪ BUILDING / ANIMAL / ZOMBIE ====================
 
         public static void ShowOnHit(
             Transform owner,
@@ -82,12 +77,9 @@ namespace SurvivalGame.Gameplay
 
         public static void HideIfPresent(Transform owner)
         {
-            if (owner == null) return;
-            if (owner.TryGetComponent(out WorldHealthBar2D bar))
+            if (owner != null && owner.TryGetComponent(out WorldHealthBar2D bar))
                 bar.HideImmediate();
         }
-
-        // ==================== VÒNG ĐỜI INSTANCE ====================
 
         private void Awake()
         {
@@ -104,8 +96,7 @@ namespace SurvivalGame.Gameplay
 
         private void LateUpdate()
         {
-            if (_hideTimer <= 0f)
-                return;
+            if (_hideTimer <= 0f) return;
 
             _hideTimer -= Time.deltaTime;
             if (_hideTimer <= 0f)
@@ -114,7 +105,7 @@ namespace SurvivalGame.Gameplay
                 return;
             }
 
-            SyncWorldPose();
+            WorldBarRenderer2D.SyncUprightWorldPose(transform, _barRoot, _headOffset);
         }
 
         public void ConfigureLayout(float yOffset, float width)
@@ -134,7 +125,7 @@ namespace SurvivalGame.Gameplay
             if (!_barRoot.gameObject.activeSelf)
                 _barRoot.gameObject.SetActive(true);
 
-            SyncWorldPose();
+            WorldBarRenderer2D.SyncUprightWorldPose(transform, _barRoot, _headOffset);
             ApplyRatioVisual(normalizedHp);
         }
 
@@ -145,50 +136,21 @@ namespace SurvivalGame.Gameplay
                 _barRoot.gameObject.SetActive(false);
         }
 
-        private void SyncWorldPose()
-        {
-            if (_barRoot == null) return;
-
-            // Giữ thanh máu luôn nằm ngang ngay phía trên đầu thực thể theo tọa độ thế giới,
-            // không bị xoay nghiêng hay lật ngược khi Động vật đảo dấu localScale.x
-            _barRoot.position = transform.position + _headOffset;
-            _barRoot.rotation = Quaternion.identity;
-
-            Vector3 parentLossy = transform.lossyScale;
-            float invX = Mathf.Abs(parentLossy.x) > 0.001f ? (1f / parentLossy.x) : 1f;
-            float invY = Mathf.Abs(parentLossy.y) > 0.001f ? (1f / parentLossy.y) : 1f;
-            _barRoot.localScale = new Vector3(invX, invY, 1f);
-        }
-
         private void ApplyRatioVisual(float ratio)
         {
             _currentRatio = Mathf.Clamp01(ratio);
-            if (_fillRenderer == null) return;
-
-            float innerW = Mathf.Max(0.2f, _barInnerSize.x);
-            float innerH = Mathf.Max(0.04f, _barInnerSize.y);
-
-            if (_bgRenderer != null)
-            {
-                _bgRenderer.transform.localPosition = Vector3.zero;
-                _bgRenderer.transform.localScale = new Vector3(innerW + _borderPadding, innerH + _borderPadding, 1f);
-            }
-
-            if (_trackRenderer != null)
-            {
-                _trackRenderer.transform.localPosition = Vector3.zero;
-                _trackRenderer.transform.localScale = new Vector3(innerW, innerH, 1f);
-            }
-
-            float fillW = innerW * _currentRatio;
-            float leftAlignedX = -innerW * 0.5f + fillW * 0.5f;
-            _fillRenderer.transform.localPosition = new Vector3(leftAlignedX, 0f, 0f);
-            _fillRenderer.transform.localScale = new Vector3(fillW, innerH, 1f);
-
             Color barColor = _currentRatio >= 0.5f
                 ? Color.Lerp(_midHpColor, _highHpColor, (_currentRatio - 0.5f) * 2f)
                 : Color.Lerp(_lowHpColor, _midHpColor, _currentRatio * 2f);
-            _fillRenderer.color = barColor;
+
+            WorldBarRenderer2D.ApplyFillLayout(
+                _bgRenderer,
+                _trackRenderer,
+                _fillRenderer,
+                _barInnerSize,
+                _borderPadding,
+                _currentRatio,
+                barColor);
         }
 
         private void EnsureBarVisualsBuilt()
@@ -196,45 +158,29 @@ namespace SurvivalGame.Gameplay
             if (_isBarBuilt && _barRoot != null && _fillRenderer != null)
                 return;
 
-            Sprite unitSpr = GetOrCreateUnitSprite();
-            Material unlitMat = GetOrCreateUnlitMaterial();
-
             ResolveOwnerSorting(out int sortingLayerId, out int baseOrder);
-
-            if (_barRoot == null)
-            {
-                Transform existing = transform.Find("WorldHpBarRoot");
-                if (existing != null)
-                {
-                    _barRoot = existing;
-                }
-                else
-                {
-                    GameObject rootObj = new GameObject("WorldHpBarRoot");
-                    rootObj.transform.SetParent(transform, false);
-                    _barRoot = rootObj.transform;
-                }
-            }
-
-            _bgRenderer = EnsureChildRenderer(
-                _barRoot, "HpBg", unitSpr, unlitMat,
-                new Color(0.07f, 0.06f, 0.05f, 0.90f), sortingLayerId, baseOrder);
-
-            _trackRenderer = EnsureChildRenderer(
-                _barRoot, "HpTrack", unitSpr, unlitMat,
-                new Color(0.22f, 0.18f, 0.18f, 0.88f), sortingLayerId, baseOrder + 1);
-
-            _fillRenderer = EnsureChildRenderer(
-                _barRoot, "HpFill", unitSpr, unlitMat,
-                _highHpColor, sortingLayerId, baseOrder + 2);
+            WorldBarRenderer2D.EnsureBarHierarchy(
+                transform,
+                "WorldHpBarRoot",
+                "HpBg",
+                "HpTrack",
+                "HpFill",
+                new Color(0.07f, 0.06f, 0.05f, 0.90f),
+                new Color(0.22f, 0.18f, 0.18f, 0.88f),
+                _highHpColor,
+                sortingLayerId,
+                baseOrder,
+                ref _barRoot,
+                ref _bgRenderer,
+                ref _trackRenderer,
+                ref _fillRenderer);
 
             _isBarBuilt = true;
         }
 
         private void ResolveOwnerSorting(out int sortingLayerId, out int baseOrder)
         {
-            SpriteRenderer ownerSr = null;
-            if (!TryGetComponent(out ownerSr))
+            if (!TryGetComponent(out SpriteRenderer ownerSr))
                 ownerSr = GetComponentInChildren<SpriteRenderer>();
 
             if (ownerSr != null && (_barRoot == null || !ownerSr.transform.IsChildOf(_barRoot)))
@@ -248,73 +194,5 @@ namespace SurvivalGame.Gameplay
             sortingLayerId = SortingLayer.IsValid(entitiesId) ? entitiesId : 0;
             baseOrder = 45;
         }
-
-        private static SpriteRenderer EnsureChildRenderer(
-            Transform parent,
-            string childName,
-            Sprite sprite,
-            Material material,
-            Color color,
-            int sortingLayerId,
-            int sortingOrder)
-        {
-            Transform child = parent.Find(childName);
-            GameObject go;
-            if (child != null)
-            {
-                go = child.gameObject;
-            }
-            else
-            {
-                go = new GameObject(childName);
-                go.transform.SetParent(parent, false);
-            }
-
-            if (!go.TryGetComponent(out SpriteRenderer sr))
-                sr = go.AddComponent<SpriteRenderer>();
-
-            if (sr.sprite == null)
-                sr.sprite = sprite;
-
-            if (material != null)
-                sr.sharedMaterial = material;
-
-            sr.color = color;
-            sr.sortingLayerID = sortingLayerId;
-            sr.sortingOrder = sortingOrder;
-            return sr;
-        }
-
-        private static Sprite GetOrCreateUnitSprite()
-        {
-            if (_sharedUnitSprite != null) return _sharedUnitSprite;
-
-            Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
-            {
-                name = "Runtime_WorldHpUnit",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-
-            Color32 white = new Color32(255, 255, 255, 255);
-            Color32[] pixels = { white, white, white, white, white, white, white, white, white, white, white, white, white, white, white, white };
-            tex.SetPixels32(pixels);
-            tex.Apply();
-
-            _sharedUnitSprite = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 4f);
-            return _sharedUnitSprite;
-        }
-
-        private static Material GetOrCreateUnlitMaterial()
-        {
-            if (_sharedUnlitMaterial != null) return _sharedUnlitMaterial;
-
-            Shader unlitShader = Shader.Find("Sprites/Default");
-            if (unlitShader != null)
-                _sharedUnlitMaterial = new Material(unlitShader) { name = "Mat_WorldHpBar_Unlit" };
-
-            return _sharedUnlitMaterial;
-        }
     }
 }
-

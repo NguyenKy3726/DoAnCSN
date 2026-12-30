@@ -7,8 +7,8 @@ using SurvivalGame.Gameplay.Inventory;
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Pure C# Model cho Rương đồ 20 ô (FS-12 / FS-34).
-    /// Quy ước chỉ số toàn cục để Kéo-Thả 2 chiều với InventoryModel:
+    /// Pure C# Model cho Rương đồ 20 ô (FS-12 / FS-34), dùng chung SlotContainerOps với InventoryModel.
+    /// Quy ước chỉ số toàn cục để Kéo-Thả 2 chiều:
     /// - 0..31: Hotbar (0..7) + Ba lô (8..31)
     /// - 100..119: 20 ô của Rương đang mở (StorageSlotIndexOffset + localIndex).
     /// </summary>
@@ -48,9 +48,6 @@ namespace SurvivalGame.Gameplay.Buildings
             return used;
         }
 
-        /// <summary>
-        /// Xử lý kéo-thả 2 chiều: Rương <-> Rương, Túi/Hotbar -> Rương, hoặc Rương -> Túi/Hotbar.
-        /// </summary>
         public bool TryTransferBetweenInventory(InventoryModel inv, int fromGlobal, int toGlobal)
         {
             if (inv == null || fromGlobal == toGlobal) return false;
@@ -65,42 +62,14 @@ namespace SurvivalGame.Gameplay.Buildings
             InventorySlot target = toStorage ? GetSlot(GlobalToLocalIndex(toGlobal)) : inv.GetSlot(toGlobal);
             if (source == null || target == null || source.IsEmpty) return false;
 
-            bool canMerge = !target.IsEmpty
-                && source.item == target.item
-                && !(source.item is EquipmentDataSO)
-                && !source.HasCustomBuildingState
-                && !target.HasCustomBuildingState
-                && source.item.maxStack > 1;
-
-            if (canMerge)
-            {
-                int space = target.item.maxStack - target.quantity;
-                if (space > 0)
-                {
-                    int moved = Mathf.Min(space, source.quantity);
-                    target.quantity += moved;
-                    source.quantity -= moved;
-                    if (source.quantity <= 0) source.Clear();
-
-                    OnStorageChanged?.Invoke();
-                    inv.NotifyInventoryChanged();
-                    return true;
-                }
-            }
-
-            InventorySlot temp = new InventorySlot();
-            temp.CopyFrom(source);
-            source.CopyFrom(target);
-            target.CopyFrom(temp);
+            if (!SlotContainerOps.MergeOrSwap(source, target, allowStackMerge: true))
+                return false;
 
             OnStorageChanged?.Invoke();
             inv.NotifyInventoryChanged();
             return true;
         }
 
-        /// <summary>
-        /// Chuyển nhanh 1 ô từ Túi/Hotbar vào Rương (ưu tiên cộng dồn, sau đó tìm ô trống).
-        /// </summary>
         public bool TryQuickStoreFromInventory(InventoryModel inv, int invIndex)
         {
             if (inv == null || invIndex < 0 || invIndex >= inv.Capacity) return false;
@@ -108,7 +77,8 @@ namespace SurvivalGame.Gameplay.Buildings
             InventorySlot source = inv.GetSlot(invIndex);
             if (source == null || source.IsEmpty) return false;
 
-            int leftover = AddItemInternal(
+            int leftover = SlotContainerOps.AddItemToSlots(
+                _slots,
                 source.item,
                 source.quantity,
                 source.currentDurability,
@@ -125,9 +95,6 @@ namespace SurvivalGame.Gameplay.Buildings
             return true;
         }
 
-        /// <summary>
-        /// Chuyển nhanh 1 ô từ Rương về Túi đồ cá nhân.
-        /// </summary>
         public bool TryQuickTakeToInventory(InventoryModel inv, int storageLocalIndex)
         {
             if (inv == null) return false;
@@ -168,24 +135,12 @@ namespace SurvivalGame.Gameplay.Buildings
             float buildingHpRatio = 1f,
             bool campfireUnlit = false)
         {
-            InventorySlot target = GetSlot(localIndex);
-            if (target == null || item == null || quantity <= 0) return;
-
-            float normalizedHp = buildingHpRatio > 0.001f ? Mathf.Clamp(buildingHpRatio, 0.01f, 1f) : 1f;
-            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
-
-            target.item = item;
-            target.quantity = (item is EquipmentDataSO || hasCustomBuildingState) ? 1 : quantity;
-            target.currentDurability = (item is EquipmentDataSO) ? durability : 0;
-            target.savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
-            target.savedCampfireUnlit = campfireUnlit;
+            SlotContainerOps.SetSlotValueDirect(GetSlot(localIndex), item, quantity, durability, buildingHpRatio, campfireUnlit);
         }
 
         public void ClearAll(bool broadcast = false)
         {
-            for (int i = 0; i < _slots.Length; i++)
-                _slots[i].Clear();
-
+            SlotContainerOps.ClearSlots(_slots);
             if (broadcast)
                 OnStorageChanged?.Invoke();
         }
@@ -195,9 +150,6 @@ namespace SurvivalGame.Gameplay.Buildings
             OnStorageChanged?.Invoke();
         }
 
-        /// <summary>
-        /// Rút toàn bộ vật phẩm đang chứa ra danh sách để rơi vung xuống đất khi Rương bị tháo hoặc phá vỡ (FS-34).
-        /// </summary>
         public List<InventorySlot> ExtractAllNonEmptySlots()
         {
             List<InventorySlot> extracted = new List<InventorySlot>();
@@ -215,49 +167,5 @@ namespace SurvivalGame.Gameplay.Buildings
 
             return extracted;
         }
-
-        private int AddItemInternal(ItemDataSO item, int amount, int durability, float buildingHpRatio, bool campfireUnlit)
-        {
-            if (item == null || amount <= 0) return amount;
-
-            float normalizedHp = Mathf.Clamp(buildingHpRatio, 0.01f, 1f);
-            bool isEquipment = item is EquipmentDataSO;
-            bool hasCustomBuildingState = campfireUnlit || normalizedHp < 0.999f;
-            bool canStack = !isEquipment && !hasCustomBuildingState && item.maxStack > 1;
-
-            int remaining = amount;
-
-            if (canStack)
-            {
-                for (int i = 0; i < _slots.Length && remaining > 0; i++)
-                {
-                    if (_slots[i].item == item && !_slots[i].HasCustomBuildingState && _slots[i].quantity < item.maxStack)
-                    {
-                        int space = item.maxStack - _slots[i].quantity;
-                        int toAdd = Mathf.Min(space, remaining);
-                        _slots[i].quantity += toAdd;
-                        remaining -= toAdd;
-                    }
-                }
-            }
-
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
-            {
-                if (_slots[i].IsEmpty)
-                {
-                    int toAdd = (isEquipment || hasCustomBuildingState) ? 1 : Mathf.Min(item.maxStack, remaining);
-                    _slots[i].item = item;
-                    _slots[i].quantity = toAdd;
-                    _slots[i].currentDurability = isEquipment
-                        ? (durability >= 0 ? durability : ((EquipmentDataSO)item).maxDurability)
-                        : 0;
-                    _slots[i].savedBuildingHpRatio = hasCustomBuildingState ? normalizedHp : 1f;
-                    _slots[i].savedCampfireUnlit = campfireUnlit;
-                    remaining -= toAdd;
-                }
-            }
-
-            return remaining;
-        }
     }
-}
+}

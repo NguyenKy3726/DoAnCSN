@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
@@ -8,7 +6,7 @@ using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.UI
 {
-    public class WaterPurifierPresenter : MonoBehaviour
+    public class WaterPurifierPresenter : ModalPanelPresenter
     {
         [Header("Tham chiếu MVP")]
         [SerializeField] private WaterPurifierPanelView _view;
@@ -19,8 +17,8 @@ namespace SurvivalGame.UI
         private WaterPurifierBuilding _selectedPurifier;
         private Collider2D _selectedCollider;
         private bool _bucketOptionSelected;
-        private int _openedFrame = -1;
-        private bool _countedAsModal;
+
+        protected override bool IsModalActive => _view != null && _view.IsOpen;
 
         private void Awake()
         {
@@ -29,10 +27,10 @@ namespace SurvivalGame.UI
                 _playerInventory = _targetSelector.GetComponent<PlayerInventoryController>();
         }
 
-        private void OnEnable()
+        protected override void OnEnable()
         {
+            base.OnEnable();
             InteractionUIEvents.OnStationPanelRequested += HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested += HandleCloseOtherPanels;
             GameEvents.OnInventoryChanged += HandleInventoryChanged;
 
             if (_view != null)
@@ -45,10 +43,9 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
             InteractionUIEvents.OnStationPanelRequested -= HandleStationRequested;
-            InteractionUIEvents.OnCloseOtherPanelsRequested -= HandleCloseOtherPanels;
             GameEvents.OnInventoryChanged -= HandleInventoryChanged;
 
             if (_view != null)
@@ -61,32 +58,21 @@ namespace SurvivalGame.UI
             }
 
             UnsubscribeCurrentPurifier();
+            base.OnDisable();
         }
 
         private void Update()
         {
-            if (_view == null || !_view.IsOpen || UnityEngine.Time.timeScale <= 0f) return;
+            if (!IsModalActive || UnityEngine.Time.timeScale <= 0f) return;
 
-            if (_selectedPurifier == null || _selectedPurifier.Model == null || IsPlayerOutOfRange())
+            if (_selectedPurifier == null || _selectedPurifier.Model == null ||
+                IsOutOfStationRange(_targetSelector, _selectedPurifier, _selectedCollider))
             {
                 ClosePanel();
                 return;
             }
 
-            if (Time.frameCount == _openedFrame) return;
-
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                ClosePanel();
-                return;
-            }
-
-            var mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
-            {
-                if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-                    ClosePanel();
-            }
+            PollEscapeOrOutsideRightClickToClose();
         }
 
         private void HandleStationRequested(string stationKey, object stationData, GameObject interactor)
@@ -100,7 +86,7 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            InteractionUIEvents.RaiseCloseOtherPanels(this);
+            BeginModalSession();
 
             if (_playerInventory == null && interactor != null)
                 _playerInventory = interactor.GetComponent<PlayerInventoryController>();
@@ -111,22 +97,9 @@ namespace SurvivalGame.UI
             if (_selectedPurifier.Model != null)
                 _selectedPurifier.Model.OnStateChanged += RefreshView;
 
-            _openedFrame = Time.frameCount;
-            if (!_countedAsModal)
-            {
-                _countedAsModal = true;
-                InteractionUIEvents.NotifyModalOpened();
-            }
-
             _view.Show();
             _backpackPresenter?.ShowSharedBagForStation("Purifier");
             RefreshView();
-        }
-
-        private void HandleCloseOtherPanels(object requester)
-        {
-            if (requester == (object)this) return;
-            if (_view != null && _view.IsOpen) ClosePanel();
         }
 
         private void HandleInventoryChanged()
@@ -227,24 +200,13 @@ namespace SurvivalGame.UI
                 : $"Thiếu {containerName} trong túi";
         }
 
-        private bool IsPlayerOutOfRange()
-        {
-            if (_targetSelector == null || _selectedPurifier == null || _selectedPurifier.WorldConfig == null) return false;
-            float maxRange = _selectedPurifier.WorldConfig.interactionRange;
-            Vector2 playerPos = _targetSelector.transform.position;
-            float dist = _selectedCollider != null
-                ? Vector2.Distance(playerPos, _selectedCollider.ClosestPoint(playerPos))
-                : Vector2.Distance(playerPos, _selectedPurifier.transform.position);
-            return dist > maxRange + 0.15f;
-        }
-
         private void UnsubscribeCurrentPurifier()
         {
             if (_selectedPurifier != null && _selectedPurifier.Model != null)
                 _selectedPurifier.Model.OnStateChanged -= RefreshView;
         }
 
-        private void ClosePanel()
+        public override void ClosePanel()
         {
             UnsubscribeCurrentPurifier();
             _selectedPurifier = null;
@@ -252,12 +214,7 @@ namespace SurvivalGame.UI
 
             if (_view != null) _view.Hide();
             _backpackPresenter?.HideSharedBagIfAttached();
-
-            if (_countedAsModal)
-            {
-                _countedAsModal = false;
-                InteractionUIEvents.NotifyModalClosed(Time.frameCount);
-            }
+            EndModalSession();
         }
     }
 }

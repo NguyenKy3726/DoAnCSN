@@ -2,6 +2,7 @@ using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
@@ -12,7 +13,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// - Chuột phải để bón 1 Phân bón (Item_Poo) giúp lớn thành Cây Gỗ ngay lập tức.
     /// - Gõ tay 2 lần (hoặc 1 nhát Búa) để thu hồi lại 1 Mầm cây về túi.
     /// </summary>
-    public class SaplingBuilding : BaseBuilding
+    public class SaplingBuilding : BaseBuilding, ISaveableBuilding
     {
         [Header("Trạng thái sinh trưởng Runtime (Chỉ đọc)")]
         [SerializeField] private int _daysGrown;
@@ -44,6 +45,18 @@ namespace SurvivalGame.Gameplay.Buildings
             {
                 _reclaimHits = 0;
             }
+        }
+
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data == null) return;
+            data.saplingDaysGrown = _daysGrown;
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data == null) return;
+            RestoreSaplingState(data.saplingDaysGrown);
         }
 
         public void RestoreSaplingState(int daysGrown)

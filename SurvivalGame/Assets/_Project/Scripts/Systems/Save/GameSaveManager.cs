@@ -204,36 +204,8 @@ namespace SurvivalGame.Systems.Save
                     hpRatio = b.GetHpRatio()
                 };
 
-                if (b is CampfireBuilding campfire)
-                {
-                    bd.isCampfireLit = campfire.IsLit;
-                    bd.campfireRemainingDays = campfire.RemainingBurnDays;
-                }
-                else if (b is WaterPurifierBuilding purifier && purifier.Model != null)
-                {
-                    bd.purifierPendingInput = purifier.Model.RawWaterUnits;
-                    bd.purifierCompletedOutput = purifier.Model.CleanWaterUnits;
-                    bd.purifierTimer = purifier.Model.CurrentTimer;
-                    bd.purifierWaitingForDrain = purifier.Model.IsWaitingForDrain;
-                }
-                else if (b is SaplingBuilding sapling)
-                {
-                    bd.saplingDaysGrown = sapling.DaysGrown;
-                }
-                else if (b is TentBuilding tent)
-                {
-                    bd.isPrimaryTent = tent.IsPrimaryHomeTent;
-                    bd.isTentBeaconActive = tent.IsBeaconActive;
-                }
-                else if (b is StorageBuilding storage && storage.Model != null)
-                {
-                    for (int s = 0; s < storage.Model.Capacity; s++)
-                    {
-                        InventorySlot slot = storage.Model.GetSlot(s);
-                        if (slot == null || slot.IsEmpty || string.IsNullOrEmpty(slot.item.itemId)) continue;
-                        bd.storageSlots.Add(BuildSlotSaveData(s, slot));
-                    }
-                }
+                if (b is ISaveableBuilding saveable)
+                    saveable.CaptureSaveState(bd);
 
                 m.buildings.Add(bd);
             }
@@ -410,8 +382,6 @@ namespace SurvivalGame.Systems.Save
 
             if (savedBuildings == null) return;
 
-            TentBuilding savedPrimaryTent = null;
-
             for (int i = 0; i < savedBuildings.Count; i++)
             {
                 BuildingSaveData bd = savedBuildings[i];
@@ -426,52 +396,9 @@ namespace SurvivalGame.Systems.Save
                     pushOverlappingPlayer: false,
                     checkPhysicsObstacles: false);
 
-                if (spawned is CampfireBuilding campfire)
-                {
-                    campfire.RestoreCampfireState(bd.isCampfireLit, bd.campfireRemainingDays);
-                }
-                else if (spawned is WaterPurifierBuilding purifier && purifier.Model != null)
-                {
-                    purifier.Model.RestoreState(
-                        bd.purifierPendingInput,
-                        bd.purifierCompletedOutput,
-                        bd.purifierTimer,
-                        bd.purifierWaitingForDrain);
-                }
-                else if (spawned is SaplingBuilding sapling)
-                {
-                    sapling.RestoreSaplingState(bd.saplingDaysGrown);
-                }
-                else if (spawned is TentBuilding tent)
-                {
-                    tent.RestoreTentState(bd.isPrimaryTent, bd.isTentBeaconActive);
-                    if (bd.isPrimaryTent) savedPrimaryTent = tent;
-                }
-                else if (spawned is StorageBuilding storage && storage.Model != null && bd.storageSlots != null)
-                {
-                    storage.Model.ClearAll(broadcast: false);
-                    for (int s = 0; s < bd.storageSlots.Count; s++)
-                    {
-                        SlotSaveData slotData = bd.storageSlots[s];
-                        ItemDataSO item = _saveCatalog.FindItem(slotData.itemId);
-                        if (item != null)
-                        {
-                            float hpRatio = slotData.savedBuildingHpRatio > 0.001f ? slotData.savedBuildingHpRatio : 1f;
-                            storage.Model.SetSlotDirect(
-                                slotData.slotIndex,
-                                item,
-                                slotData.quantity,
-                                slotData.currentDurability,
-                                hpRatio,
-                                slotData.savedCampfireUnlit);
-                        }
-                    }
-                    storage.Model.NotifyChanged();
-                }
+                if (spawned is ISaveableBuilding saveable)
+                    saveable.RestoreSaveState(bd, _saveCatalog);
             }
-
-            if (savedPrimaryTent != null)
-                savedPrimaryTent.SetAsPrimaryHomeTent();
         }
 
         private void RestoreWorldResourcesAndAnimals(MatchSaveData m)
