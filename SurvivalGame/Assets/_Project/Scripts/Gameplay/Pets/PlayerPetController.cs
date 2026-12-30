@@ -68,7 +68,7 @@ namespace SurvivalGame.Gameplay.Pets
             if (_lobbyLoadoutOverride != null)
                 return _lobbyLoadoutOverride;
 
-            string savedId = PetLoadoutSession.SelectedPetId;
+            string savedId = PetLoadoutSession.EffectiveMatchPetId;
             if (string.IsNullOrEmpty(savedId)) return null;
 
             for (int i = 0; i < _allPets.Count; i++)

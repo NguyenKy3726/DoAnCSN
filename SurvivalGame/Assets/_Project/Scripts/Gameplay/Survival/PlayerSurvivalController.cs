@@ -28,6 +28,7 @@ namespace SurvivalGame.Gameplay.Survival
         private readonly HashSet<object> _activeHeatSources = new HashSet<object>();
         private PlayerInventoryController _playerInventory;
         private PlayerController _playerController;
+        private PlayerCharacterController _playerCharacter;
         private bool _lastNightColdExposed;
 
         public SurvivalStatsModel Model { get; private set; }
@@ -39,6 +40,7 @@ namespace SurvivalGame.Gameplay.Survival
         {
             _playerInventory = GetComponent<PlayerInventoryController>();
             _playerController = GetComponent<PlayerController>();
+            TryGetComponent(out _playerCharacter);
             Model = new SurvivalStatsModel(_worldConfig);
             SyncDebugFields();
         }
@@ -71,12 +73,15 @@ namespace SurvivalGame.Gameplay.Survival
         {
             if (Model == null || Model.IsDead) return;
 
-            float hungerPerSec = (_worldConfig != null ? _worldConfig.hungerDrainPerMin : 6.25f) / 60f;
-            float thirstPerSec = (_worldConfig != null ? _worldConfig.thirstDrainPerMin : 6.25f) / 60f;
+            float drainMult = _playerCharacter != null ? _playerCharacter.HungerThirstDrainMultiplier : 1f;
+            float nightTempMult = _playerCharacter != null ? _playerCharacter.NightTempDrainMultiplier : 1f;
+
+            float hungerPerSec = ((_worldConfig != null ? _worldConfig.hungerDrainPerMin : 6.25f) * drainMult) / 60f;
+            float thirstPerSec = ((_worldConfig != null ? _worldConfig.thirstDrainPerMin : 6.25f) * drainMult) / 60f;
             float hygienePerSec = (_worldConfig != null ? _worldConfig.hygieneDrainPerMin : 3.125f) / 60f;
 
             float tempDayDrainPerSec = (_worldConfig != null ? _worldConfig.tempDayDrainPerMin : 6.25f) / 60f;
-            float tempNightDrainPerSec = (_worldConfig != null ? _worldConfig.tempNightDrainPerMin : 12.5f) / 60f;
+            float tempNightDrainPerSec = ((_worldConfig != null ? _worldConfig.tempNightDrainPerMin : 12.5f) * nightTempMult) / 60f;
             float tempHeatRegenPerSec = (_worldConfig != null ? _worldConfig.tempHeatRegenPerMin : 18.75f) / 60f;
 
             Model.Tick(
@@ -152,13 +157,21 @@ namespace SurvivalGame.Gameplay.Survival
 
         public void SyncEquipmentBonuses()
         {
-            if (_playerInventory == null || _playerInventory.Model == null) return;
+            if (_playerCharacter == null)
+                TryGetComponent(out _playerCharacter);
 
-            float hpBonus = _playerInventory.Model.GetArmorMaxHpBonus();
-            float speedBonus = _playerInventory.Model.GetShoesMoveSpeedBonus();
+            float armorHpBonus = (_playerInventory != null && _playerInventory.Model != null)
+                ? _playerInventory.Model.GetArmorMaxHpBonus()
+                : 0f;
+            float shoesSpeedBonus = (_playerInventory != null && _playerInventory.Model != null)
+                ? _playerInventory.Model.GetShoesMoveSpeedBonus()
+                : 0f;
 
-            Model?.SetBonusMaxHP(hpBonus);
-            _playerController?.SetBonusMoveSpeed(speedBonus);
+            float charHpBonus = _playerCharacter != null ? _playerCharacter.BonusMaxHP : 0f;
+            float charSpeedBonus = _playerCharacter != null ? _playerCharacter.BonusMoveSpeed : 0f;
+
+            Model?.SetBonusMaxHP(armorHpBonus + charHpBonus);
+            _playerController?.SetBonusMoveSpeed(shoesSpeedBonus + charSpeedBonus);
             SyncDebugFields();
         }
 

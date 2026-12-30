@@ -29,6 +29,7 @@ namespace SurvivalGame.Systems.Grid
         [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private Transform _playerTransform;
         [SerializeField] private PlayerController _playerController;
+        [SerializeField] private PlayerCharacterController _playerCharacter;
         [SerializeField] private PlayerInventoryController _playerInventory;
         [SerializeField] private PlayerTargetSelector _targetSelector;
 
@@ -96,6 +97,12 @@ namespace SurvivalGame.Systems.Grid
 
             if (_playerController == null)
                 _playerController = FindFirstObjectByType<PlayerController>();
+
+            if (_playerCharacter == null && _playerTransform != null)
+                _playerTransform.TryGetComponent(out _playerCharacter);
+
+            if (_playerCharacter == null)
+                _playerCharacter = FindFirstObjectByType<PlayerCharacterController>();
 
             if (_targetSelector == null && _playerTransform != null)
                 _playerTransform.TryGetComponent(out _targetSelector);
@@ -311,7 +318,9 @@ namespace SurvivalGame.Systems.Grid
             if (_playerController != null)
                 _playerController.SetBuildingConstructWave(true, snappedCenter);
 
-            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float stunMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float charBuildMult = _playerCharacter != null ? _playerCharacter.BuildSpeedMultiplier : 1f;
+            float speedMult = stunMult * charBuildMult;
 
             if (UnityEngine.Time.time >= _nextConstructTapSfxTime)
             {

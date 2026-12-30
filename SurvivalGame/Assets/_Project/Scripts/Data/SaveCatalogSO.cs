@@ -28,12 +28,14 @@ namespace SurvivalGame.Data
         public List<ItemDataSO> items = new List<ItemDataSO>();
         public List<BuildingDataSO> buildings = new List<BuildingDataSO>();
         public List<PetDataSO> pets = new List<PetDataSO>();
+        public List<CharacterDataSO> characters = new List<CharacterDataSO>();
         public List<ResourcePrefabEntry> resourcePrefabs = new List<ResourcePrefabEntry>();
         public List<AnimalPrefabEntry> animalPrefabs = new List<AnimalPrefabEntry>();
 
         private Dictionary<string, ItemDataSO> _itemMap;
         private Dictionary<string, BuildingDataSO> _buildingMap;
         private Dictionary<string, PetDataSO> _petMap;
+        private Dictionary<string, CharacterDataSO> _characterMap;
         private Dictionary<string, GameObject> _resourcePrefabMap;
         private Dictionary<string, GameObject> _animalPrefabMap;
 
@@ -61,6 +63,17 @@ namespace SurvivalGame.Data
                 PetDataSO p = pets[i];
                 if (p != null && !string.IsNullOrEmpty(p.petId))
                     _petMap[p.petId] = p;
+            }
+
+            _characterMap = new Dictionary<string, CharacterDataSO>();
+            if (characters != null)
+            {
+                for (int i = 0; i < characters.Count; i++)
+                {
+                    CharacterDataSO c = characters[i];
+                    if (c != null && !string.IsNullOrEmpty(c.characterId))
+                        _characterMap[c.characterId] = c;
+                }
             }
 
             _resourcePrefabMap = new Dictionary<string, GameObject>();
@@ -105,6 +118,13 @@ namespace SurvivalGame.Data
             if (string.IsNullOrEmpty(petId)) return null;
             if (_petMap == null) BuildLookup();
             return _petMap.TryGetValue(petId, out PetDataSO res) ? res : null;
+        }
+
+        public CharacterDataSO FindCharacter(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId)) return null;
+            if (_characterMap == null) BuildLookup();
+            return _characterMap.TryGetValue(characterId, out CharacterDataSO res) ? res : null;
         }
 
         public GameObject FindResourcePrefab(string nodeId)

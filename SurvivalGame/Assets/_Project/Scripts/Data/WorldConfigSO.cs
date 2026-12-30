@@ -82,5 +82,9 @@ namespace SurvivalGame.Data
         [Min(0.4f)] public float floatingPickupDurationSeconds = 1.1f;
         [Min(0.4f)] public float homeFootArrowRadius = 1.0f;          // Khoảng cách mũi tên dưới chân tới nhân vật (1m)
         [Min(1f)] public float homeFootArrowDurationSeconds = 5.0f;   // Thời gian mũi tên dưới chân tự tắt (5s)
+
+        [Header("Máy quay Gacha Sảnh chờ (Zero-Hardcode - Bước 12.5d)")]
+        [Min(0)] public int characterGachaSpCost = 1000;
+        [Min(0)] public int petGachaSpCost = 1000;
     }
 }

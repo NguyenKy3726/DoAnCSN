@@ -15,6 +15,7 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private Transform _leftHand;
         [SerializeField] private Transform _rightHand;
         [SerializeField] private SpriteRenderer _bodyRenderer;
+        [SerializeField] private SpriteRenderer _hatRenderer;
         [SerializeField] private Camera _mainCamera;
 
         [Header("Phản hồi thị giác khi Choáng (Đi chậm & đánh chậm 40%)")]
@@ -122,6 +123,42 @@ namespace SurvivalGame.Gameplay.Player
             _bonusMoveSpeed = Mathf.Max(0f, bonusSpeed);
         }
 
+        /// <summary>
+        /// Áp dụng ngoại hình Nhân vật (màu trang phục thân, màu hai bàn tay và lớp Mũ phụ kiện trên đầu).
+        /// </summary>
+        public void ApplyCharacterProfile(CharacterDataSO character)
+        {
+            if (character == null) return;
+            CacheHandAndBodyReferences();
+
+            if (_hasBodyRenderer && _bodyRenderer != null)
+            {
+                if (character.inGameBodySprite != null)
+                    _bodyRenderer.sprite = character.inGameBodySprite;
+
+                _originalBodyColor = character.bodyTint;
+                if (!IsStunned)
+                    _bodyRenderer.color = _originalBodyColor;
+            }
+
+            if (_leftHand != null && _leftHand.TryGetComponent(out SpriteRenderer leftSr))
+                leftSr.color = character.handTint;
+
+            if (_rightHand != null && _rightHand.TryGetComponent(out SpriteRenderer rightSr))
+                rightSr.color = character.handTint;
+
+            EnsureHatRenderer();
+            if (_hatRenderer != null)
+            {
+                _hatRenderer.sprite = character.hatAccessorySprite;
+                _hatRenderer.color = Color.white;
+                _hatRenderer.enabled = character.hatAccessorySprite != null;
+                _hatRenderer.transform.localPosition = new Vector3(character.hatLocalOffset.x, character.hatLocalOffset.y, 0f);
+                float s = Mathf.Max(0.2f, character.hatLocalScale);
+                _hatRenderer.transform.localScale = new Vector3(s, s, 1f);
+            }
+        }
+
         public void SetMovementLocked(bool locked)
         {
             _isMovementLocked = locked;
@@ -187,6 +224,34 @@ namespace SurvivalGame.Gameplay.Player
             if (_hasLeftHand) _leftHandRestPos = _leftHand.localPosition;
             if (_hasRightHand) _rightHandRestPos = _rightHand.localPosition;
             if (_hasBodyRenderer) _originalBodyColor = _bodyRenderer.color;
+            EnsureHatRenderer();
+        }
+
+        private void EnsureHatRenderer()
+        {
+            if (_hatRenderer != null || _visualRoot == null) return;
+
+            Transform hatTr = _visualRoot.Find("HatVisual");
+            if (hatTr == null)
+            {
+                GameObject hatObj = new GameObject("HatVisual");
+                hatTr = hatObj.transform;
+                hatTr.SetParent(_visualRoot, false);
+                hatTr.localPosition = Vector3.zero;
+                hatTr.localRotation = Quaternion.identity;
+                hatTr.localScale = Vector3.one;
+            }
+
+            if (!hatTr.TryGetComponent(out _hatRenderer))
+                _hatRenderer = hatTr.gameObject.AddComponent<SpriteRenderer>();
+
+            if (_bodyRenderer != null)
+            {
+                _hatRenderer.sortingLayerID = _bodyRenderer.sortingLayerID;
+                _hatRenderer.sortingOrder = _bodyRenderer.sortingOrder + 2;
+                if (_bodyRenderer.sharedMaterial != null)
+                    _hatRenderer.sharedMaterial = _bodyRenderer.sharedMaterial;
+            }
         }
 
         private void UpdateStunVisualTint()

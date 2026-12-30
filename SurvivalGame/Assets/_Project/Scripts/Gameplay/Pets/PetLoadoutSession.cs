@@ -13,6 +13,8 @@ namespace SurvivalGame.Gameplay.Pets
         private const string PrefUnlockedPetsKey = "SG_Lobby_UnlockedPetIds";
 
         private static string _selectedPetId;
+        private static string _matchOverridePetId;
+        private static bool _hasMatchOverride;
         private static HashSet<string> _unlockedIds;
         private static bool _loaded;
 
@@ -23,6 +25,28 @@ namespace SurvivalGame.Gameplay.Pets
                 EnsureLoaded();
                 return _selectedPetId;
             }
+        }
+
+        public static string EffectiveMatchPetId
+        {
+            get
+            {
+                EnsureLoaded();
+                return _hasMatchOverride ? (_matchOverridePetId ?? string.Empty) : _selectedPetId;
+            }
+        }
+
+        public static void SetMatchOverride(string petId)
+        {
+            EnsureLoaded();
+            _hasMatchOverride = true;
+            _matchOverridePetId = string.IsNullOrEmpty(petId) ? string.Empty : petId;
+        }
+
+        public static void ClearMatchOverride()
+        {
+            _hasMatchOverride = false;
+            _matchOverridePetId = string.Empty;
         }
 
         public static void SelectPetForMatch(string petId)

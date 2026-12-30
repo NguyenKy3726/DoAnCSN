@@ -26,10 +26,14 @@ namespace SurvivalGame.UI
         [SerializeField] private TMP_Text _sfxStateLabel;
         [SerializeField] private Button _mainMenuButton;
         [SerializeField] private Button _restartButton;
+        [SerializeField] private Image _restartButtonBg;
+        [SerializeField] private TMP_Text _restartConfirmLabel;
 
-        [Header("Màu trạng thái Bật / Tắt Âm thanh")]
+        [Header("Màu trạng thái Bật / Tắt Âm thanh & Xác nhận Chơi lại")]
         [SerializeField] private Color _audioOnColor = new Color(0.98f, 0.78f, 0.14f, 1f);
         [SerializeField] private Color _audioOffColor = new Color(0.55f, 0.55f, 0.58f, 1f);
+        [SerializeField] private Color _restartNormalColor = new Color(0.24f, 0.68f, 0.28f, 1f);
+        [SerializeField] private Color _restartConfirmColor = new Color(0.86f, 0.30f, 0.24f, 1f);
 
         public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
 
@@ -52,12 +56,29 @@ namespace SurvivalGame.UI
 
         public void Show()
         {
+            SetRestartConfirmState(false);
             if (_panelRoot != null) _panelRoot.SetActive(true);
         }
 
         public void Hide()
         {
+            SetRestartConfirmState(false);
             if (_panelRoot != null) _panelRoot.SetActive(false);
+        }
+
+        public void SetRestartConfirmState(bool waitingConfirm)
+        {
+            if (_restartButtonBg == null && _restartButton != null)
+                _restartButton.TryGetComponent(out _restartButtonBg);
+
+            if (_restartButtonBg != null)
+                _restartButtonBg.color = waitingConfirm ? _restartConfirmColor : _restartNormalColor;
+
+            if (_restartConfirmLabel != null)
+            {
+                _restartConfirmLabel.text = waitingConfirm ? "Bấm lại = Reset!" : string.Empty;
+                _restartConfirmLabel.gameObject.SetActive(waitingConfirm);
+            }
         }
 
         public void RenderAudioStates(bool isBgmMuted, bool isSfxMuted)

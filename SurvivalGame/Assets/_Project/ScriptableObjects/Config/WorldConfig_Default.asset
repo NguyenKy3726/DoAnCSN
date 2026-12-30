@@ -71,3 +71,5 @@ MonoBehaviour:
   floatingPickupDurationSeconds: 1.1
   homeFootArrowRadius: 1
   homeFootArrowDurationSeconds: 5
+  characterGachaSpCost: 1000
+  petGachaSpCost: 1000

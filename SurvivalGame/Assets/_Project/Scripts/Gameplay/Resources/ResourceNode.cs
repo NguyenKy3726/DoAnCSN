@@ -4,6 +4,7 @@ using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Inventory;
+using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.Gameplay.Resources
 {
@@ -123,7 +124,15 @@ namespace SurvivalGame.Gameplay.Resources
 
             // Đúng công cụ -> nhận full lực; Sai công cụ -> hạ về lực tay không (20)
             float baseStrength = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
-            float finalDamage = (info.ToolUsed == _nodeData.preferredTool) ? info.Amount : baseStrength;
+            float rawDamage = (info.ToolUsed == _nodeData.preferredTool) ? info.Amount : baseStrength;
+
+            float miningMult = 1f;
+            if (info.IsPlayerAttack && info.Attacker != null && info.Attacker.TryGetComponent(out PlayerCharacterController charCtrl))
+            {
+                miningMult = charCtrl.ResourceMiningDamageMultiplier;
+            }
+
+            float finalDamage = rawDamage * miningMult;
 
             CurrentHP = Mathf.Max(0f, CurrentHP - finalDamage);
             Debug.Log($"[Resource] {_nodeData.displayName} chịu {finalDamage} DMG (HP: {CurrentHP}/{MaxHP})");

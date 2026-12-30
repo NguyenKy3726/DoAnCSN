@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 using SurvivalGame.Core;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Pets;
+using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Systems.SceneFlow
@@ -23,6 +24,8 @@ namespace SurvivalGame.Systems.SceneFlow
         public static void LoadMainMenu()
         {
             PendingLoadFromSave = false;
+            CharacterLoadoutSession.ClearMatchOverride();
+            PetLoadoutSession.ClearMatchOverride();
             PrepareForSceneTransition();
             SceneManager.LoadScene(MainMenuSceneName);
         }
@@ -30,6 +33,8 @@ namespace SurvivalGame.Systems.SceneFlow
         public static void StartNewGame()
         {
             PendingLoadFromSave = false;
+            CharacterLoadoutSession.ClearMatchOverride();
+            PetLoadoutSession.ClearMatchOverride();
             PrepareForSceneTransition();
             SceneManager.LoadScene(GameplaySceneName);
         }
@@ -43,9 +48,23 @@ namespace SurvivalGame.Systems.SceneFlow
                 return false;
             }
 
-            // Đồng bộ sẵn Meta (Ví SP + Pet) trước khi tải Scene 02_Gameplay
+            // Đồng bộ sẵn Meta (Ví SP + Nhân vật + Pet) & khóa cứng Loadout riêng của ván đang dở
             GlobalWalletStore.SetSP(data.globalSP);
             PetLoadoutSession.RestoreFromSave(data.unlockedPetIds, data.selectedPetId);
+            CharacterLoadoutSession.RestoreFromSave(data.unlockedCharacterIds, data.selectedCharacterId);
+
+            if (data.activeMatch != null)
+            {
+                if (!string.IsNullOrEmpty(data.activeMatch.matchCharacterId))
+                    CharacterLoadoutSession.SetMatchOverride(data.activeMatch.matchCharacterId);
+                else
+                    CharacterLoadoutSession.ClearMatchOverride();
+
+                if (data.activeMatch.hasMatchPetSelection)
+                    PetLoadoutSession.SetMatchOverride(data.activeMatch.matchPetId);
+                else
+                    PetLoadoutSession.ClearMatchOverride();
+            }
 
             PendingLoadFromSave = true;
             PrepareForSceneTransition();

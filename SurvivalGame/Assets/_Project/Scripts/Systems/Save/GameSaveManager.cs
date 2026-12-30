@@ -7,6 +7,7 @@ using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Crafting;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Pets;
+using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Gameplay.Resources;
 using SurvivalGame.Gameplay.Survival;
 using SurvivalGame.Systems.Factories;
@@ -35,6 +36,7 @@ namespace SurvivalGame.Systems.Save
         [SerializeField] private PlayerSurvivalController _playerSurvival;
         [SerializeField] private PlayerInventoryController _playerInventory;
         [SerializeField] private PlayerCraftingController _playerCrafting;
+        [SerializeField] private PlayerCharacterController _playerCharacter;
 
         private bool _isGameOver;
 
@@ -103,6 +105,8 @@ namespace SurvivalGame.Systems.Save
                 globalSP = GlobalWalletStore.CurrentSP,
                 unlockedPetIds = PetLoadoutSession.GetUnlockedPetIds(),
                 selectedPetId = PetLoadoutSession.SelectedPetId,
+                unlockedCharacterIds = CharacterLoadoutSession.GetUnlockedCharacterIds(),
+                selectedCharacterId = CharacterLoadoutSession.SelectedCharacterId,
                 hasActiveMatch = !_isGameOver && (_playerSurvival == null || _playerSurvival.CurrentHP > 0f),
                 activeMatch = BuildMatchSnapshot()
             };
@@ -123,6 +127,8 @@ namespace SurvivalGame.Systems.Save
                 globalSP = GlobalWalletStore.CurrentSP,
                 unlockedPetIds = PetLoadoutSession.GetUnlockedPetIds(),
                 selectedPetId = PetLoadoutSession.SelectedPetId,
+                unlockedCharacterIds = CharacterLoadoutSession.GetUnlockedCharacterIds(),
+                selectedCharacterId = CharacterLoadoutSession.SelectedCharacterId,
                 hasActiveMatch = false
             };
 
@@ -132,7 +138,14 @@ namespace SurvivalGame.Systems.Save
 
         private MatchSaveData BuildMatchSnapshot()
         {
-            MatchSaveData m = new MatchSaveData();
+            MatchSaveData m = new MatchSaveData
+            {
+                matchCharacterId = _playerCharacter != null
+                    ? _playerCharacter.ActiveCharacterId
+                    : CharacterLoadoutSession.EffectiveMatchCharacterId,
+                matchPetId = PetLoadoutSession.EffectiveMatchPetId,
+                hasMatchPetSelection = true
+            };
 
             if (_timeManager != null)
             {
@@ -344,6 +357,17 @@ namespace SurvivalGame.Systems.Save
                 }
 
                 inv.RestoreSelectedHotbar(m.selectedHotbarIndex);
+            }
+
+            if (!string.IsNullOrEmpty(m.matchCharacterId))
+            {
+                CharacterLoadoutSession.SetMatchOverride(m.matchCharacterId);
+                _playerCharacter?.ApplyCharacterById(m.matchCharacterId);
+            }
+
+            if (m.hasMatchPetSelection)
+            {
+                PetLoadoutSession.SetMatchOverride(m.matchPetId);
             }
 
             if (_playerSurvival != null)
@@ -665,6 +689,7 @@ namespace SurvivalGame.Systems.Save
             if (_playerSurvival == null) _playerSurvival = FindFirstObjectByType<PlayerSurvivalController>();
             if (_playerInventory == null) _playerInventory = FindFirstObjectByType<PlayerInventoryController>();
             if (_playerCrafting == null) _playerCrafting = FindFirstObjectByType<PlayerCraftingController>();
+            if (_playerCharacter == null) _playerCharacter = FindFirstObjectByType<PlayerCharacterController>();
         }
 
 #if UNITY_EDITOR

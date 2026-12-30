@@ -178,7 +178,12 @@ namespace SurvivalGame.Gameplay.Inventory
 
             slot.currentDurability -= amount;
             if (slot.currentDurability <= 0)
+            {
+                string brokenName = !string.IsNullOrEmpty(slot.item.displayName) ? slot.item.displayName : "Công cụ";
                 slot.Clear();
+                GameEvents.RaiseHudToast($"{brokenName} đã bị hỏng!", isWarning: true);
+                AudioEvents.RaiseSfx(SfxType.ResourceDepleted, 0.75f);
+            }
 
             GameEvents.RaiseInventoryChanged();
         }
@@ -190,7 +195,12 @@ namespace SurvivalGame.Gameplay.Inventory
 
             _armorSlot.currentDurability -= amount;
             if (_armorSlot.currentDurability <= 0)
+            {
+                string brokenName = !string.IsNullOrEmpty(eq.displayName) ? eq.displayName : "Áo giáp";
                 _armorSlot.Clear();
+                GameEvents.RaiseHudToast($"{brokenName} đã bị vỡ!", isWarning: true);
+                AudioEvents.RaiseSfx(SfxType.ResourceDepleted, 0.85f);
+            }
 
             GameEvents.RaiseEquipmentChanged();
             GameEvents.RaiseInventoryChanged();

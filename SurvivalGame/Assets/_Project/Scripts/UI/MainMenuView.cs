@@ -17,8 +17,12 @@ namespace SurvivalGame.UI
     {
         [Header("Chỉ số & Sân khấu xem trước")]
         [SerializeField] private TMP_Text _spBalanceText;
+        [SerializeField] private Image _previewCharacterImage;
+        [SerializeField] private TMP_Text _heroNameText;
+        [SerializeField] private TMP_Text _heroPerkSummaryText;
         [SerializeField] private TMP_Text _selectedPetSummaryText;
         [SerializeField] private Image _previewPetImage;
+        [SerializeField] private Button _previewStageButton;
 
         [Header("Các nút Menu chính")]
         [SerializeField] private Button _playButton;
@@ -83,6 +87,7 @@ namespace SurvivalGame.UI
             if (_playButton != null) _playButton.onClick.AddListener(() => OnPlayClicked?.Invoke());
             if (_continueButton != null) _continueButton.onClick.AddListener(() => OnContinueClicked?.Invoke());
             if (_petShopButton != null) _petShopButton.onClick.AddListener(() => OnPetShopClicked?.Invoke());
+            if (_previewStageButton != null) _previewStageButton.onClick.AddListener(() => OnPetShopClicked?.Invoke());
             if (_settingsButton != null) _settingsButton.onClick.AddListener(() => OnSettingsClicked?.Invoke());
             if (_helpButton != null) _helpButton.onClick.AddListener(() => OnHelpClicked?.Invoke());
             if (_quitButton != null) _quitButton.onClick.AddListener(() => OnQuitClicked?.Invoke());
@@ -122,6 +127,22 @@ namespace SurvivalGame.UI
 
             if (_continueButton != null)
                 _continueButton.interactable = canContinueSave;
+        }
+
+        public void RenderLobbyCharacter(string characterName, string perkSummary, Sprite characterSprite)
+        {
+            if (_heroNameText != null && !string.IsNullOrEmpty(characterName))
+                _heroNameText.text = characterName.ToUpperInvariant();
+
+            if (_heroPerkSummaryText != null)
+                _heroPerkSummaryText.text = perkSummary ?? string.Empty;
+
+            if (_previewCharacterImage != null && characterSprite != null)
+            {
+                _previewCharacterImage.sprite = characterSprite;
+                _previewCharacterImage.color = Color.white;
+                _previewCharacterImage.enabled = true;
+            }
         }
 
         public void SetSettingsVisible(bool visible)

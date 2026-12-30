@@ -20,7 +20,11 @@ namespace SurvivalGame.UI
         [SerializeField] private StoragePanelView _storageView;
         [SerializeField] private UpgradePanelView _upgradeView;
 
+        private const float RestartConfirmWindowSeconds = 3.5f;
+
         private bool _wasAnySubPanelOpen;
+        private bool _waitingRestartConfirm;
+        private float _restartConfirmTimer;
 
         public bool IsPaused => _view != null && _view.IsOpen;
 
@@ -59,6 +63,16 @@ namespace SurvivalGame.UI
             if (_view == null) return;
             if (_gameOverView != null && _gameOverView.IsOpen) return;
 
+            if (_waitingRestartConfirm)
+            {
+                _restartConfirmTimer -= UnityEngine.Time.unscaledDeltaTime;
+                if (_restartConfirmTimer <= 0f)
+                {
+                    _waitingRestartConfirm = false;
+                    _view.SetRestartConfirmState(false);
+                }
+            }
+
             var kb = Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
 
@@ -87,6 +101,7 @@ namespace SurvivalGame.UI
         {
             if (_view == null) return;
 
+            _waitingRestartConfirm = false;
             UnityEngine.Time.timeScale = 0f;
             RefreshAudioButtons();
             _view.Show();
@@ -97,6 +112,7 @@ namespace SurvivalGame.UI
         {
             if (_view == null) return;
 
+            _waitingRestartConfirm = false;
             _view.Hide();
             UnityEngine.Time.timeScale = 1f;
             AudioEvents.RaiseSfx(SfxType.UiClick);
@@ -126,6 +142,17 @@ namespace SurvivalGame.UI
         private void HandleRestartClicked()
         {
             AudioEvents.RaiseSfx(SfxType.UiClick);
+
+            if (!_waitingRestartConfirm)
+            {
+                _waitingRestartConfirm = true;
+                _restartConfirmTimer = RestartConfirmWindowSeconds;
+                _view?.SetRestartConfirmState(true);
+                return;
+            }
+
+            _waitingRestartConfirm = false;
+            _view?.SetRestartConfirmState(false);
             SceneFlowManager.RestartGameplay();
         }
 

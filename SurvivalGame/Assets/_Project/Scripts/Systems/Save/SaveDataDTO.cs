@@ -13,6 +13,8 @@ namespace SurvivalGame.Systems.Save
         public int globalSP;
         public List<string> unlockedPetIds = new List<string>();
         public string selectedPetId = string.Empty;
+        public List<string> unlockedCharacterIds = new List<string>();
+        public string selectedCharacterId = string.Empty;
 
         public bool hasActiveMatch;
         public MatchSaveData activeMatch = new MatchSaveData();
@@ -21,6 +23,10 @@ namespace SurvivalGame.Systems.Save
     [Serializable]
     public class MatchSaveData
     {
+        public string matchCharacterId = string.Empty;
+        public string matchPetId = string.Empty;
+        public bool hasMatchPetSelection;
+
         public int currentDay = 1;
         public float timeInHours = 5f;
         public WeatherState weatherState = WeatherState.Clear;

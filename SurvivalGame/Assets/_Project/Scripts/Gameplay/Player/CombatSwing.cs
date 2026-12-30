@@ -28,6 +28,7 @@ namespace SurvivalGame.Gameplay.Player
         [SerializeField] private PlayerTargetSelector _targetSelector;
         [SerializeField] private PlayerInventoryController _playerInventory;
         [SerializeField] private PlayerController _playerController;
+        [SerializeField] private PlayerCharacterController _playerCharacter;
         [SerializeField] private BuildingPlacementController _placementController;
         [SerializeField] private EquipmentDataSO _equippedTool;
         [SerializeField] private Transform _rightHand;
@@ -50,6 +51,9 @@ namespace SurvivalGame.Gameplay.Player
 
             if (_playerController == null)
                 _playerController = GetComponent<PlayerController>();
+
+            if (_playerCharacter == null)
+                TryGetComponent(out _playerCharacter);
 
             if (_placementController == null)
                 _placementController = FindFirstObjectByType<BuildingPlacementController>();
@@ -195,16 +199,18 @@ namespace SurvivalGame.Gameplay.Player
                 return;
 
             float baseStr = _worldConfig != null ? _worldConfig.playerBaseStrength : 20f;
+            float charMeleeBonus = _playerCharacter != null ? _playerCharacter.BonusMeleeStrength : 0f;
             float toolBonus = _equippedTool != null ? _equippedTool.powerOrDefense : 0f;
 
             bool isResourceNode = targetObj.TryGetComponent(out ResourceNode _)
                                || targetObj.GetComponentInParent<ResourceNode>() != null;
 
-            // - Mỏ tài nguyên: ResourceNode.TakeDamage tự so khớp preferredTool (sai công cụ tự hạ về baseStr = 20).
-            // - Quái (Zombie) & Động vật: CHỈ Kiếm (ToolType.Sword) cộng toolBonus; sai chức năng chỉ gây baseStr = 20!
-            float finalDamage = (isResourceNode || toolType == ToolType.Sword)
+            // - Mỏ tài nguyên: ResourceNode.TakeDamage tự so khớp preferredTool & nhân hệ số đào mỏ của Nhân vật (nếu có).
+            // - Quái (Zombie) & Động vật: cộng nội tại cận chiến Nhân vật; CHỈ Kiếm (ToolType.Sword) cộng thêm toolBonus!
+            float meleeBase = baseStr + charMeleeBonus;
+            float finalDamage = isResourceNode
                 ? (baseStr + toolBonus)
-                : baseStr;
+                : (toolType == ToolType.Sword ? (meleeBase + toolBonus) : meleeBase);
 
             var info = new DamageInfo(finalDamage, toolType, gameObject, true, hitPoint);
             target.TakeDamage(info);
