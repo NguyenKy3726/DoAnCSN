@@ -7,7 +7,6 @@ using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Resources;
-using SurvivalGame.Systems.Grid;
 
 namespace SurvivalGame.Gameplay.Player
 {

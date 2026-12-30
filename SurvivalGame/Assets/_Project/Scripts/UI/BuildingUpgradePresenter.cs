@@ -80,9 +80,9 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void HandleOpenRequested(BaseBuilding building, GameObject interactor)
+        private void HandleOpenRequested(MonoBehaviour buildingBehaviour, GameObject interactor)
         {
-            if (building == null || _view == null) return;
+            if (!(buildingBehaviour is BaseBuilding building) || _view == null) return;
             if (Time.frameCount == ClosedFrame) return;
 
             if (_view.IsOpen)

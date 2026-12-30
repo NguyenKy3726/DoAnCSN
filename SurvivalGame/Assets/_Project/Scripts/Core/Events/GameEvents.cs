@@ -1,7 +1,5 @@
 using System;
 using UnityEngine;
-using SurvivalGame.Gameplay.Buildings;
-using SurvivalGame.Gameplay.Resources;
 
 namespace SurvivalGame.Core
 {
@@ -26,14 +24,14 @@ namespace SurvivalGame.Core
 
         // --- Chiến đấu & Khai thác ---
         public static event Action<int> OnEnemyKilled;                 // spReward (đọc từ EntityStatsSO)
-        public static event Action<ResourceNode> OnPlayerMinedResource; // Báo cho Thú Khai Thác đào cùng mục tiêu
+        public static event Action<MonoBehaviour> OnPlayerMinedResource; // Báo cho Thú Khai Thác đào cùng mục tiêu
 
         // --- Túi đồ, Trang bị & Căn cứ ---
         public static event Action OnInventoryChanged;
         public static event Action<int> OnHotbarSelectionChanged;
         public static event Action OnEquipmentChanged;
         public static event Action<int, int> OnDefenseCapChanged;      // used, maxCap
-        public static event Action<BaseBuilding, float> OnBuildingDismantled; // building, savedHpRatio
+        public static event Action<MonoBehaviour, float> OnBuildingDismantled; // building, savedHpRatio
 
         // --- Phản hồi HUD trực quan (Strict MVP — Bước 12.5b) ---
         public static event Action<string, int, Vector3> OnItemPickedUp; // itemDisplayName, amount, worldPos
@@ -58,13 +56,13 @@ namespace SurvivalGame.Core
         public static void RaisePlayerDied() => OnPlayerDied?.Invoke();
 
         public static void RaiseEnemyKilled(int spReward) => OnEnemyKilled?.Invoke(spReward);
-        public static void RaisePlayerMinedResource(ResourceNode node) => OnPlayerMinedResource?.Invoke(node);
+        public static void RaisePlayerMinedResource(MonoBehaviour node) => OnPlayerMinedResource?.Invoke(node);
 
         public static void RaiseInventoryChanged() => OnInventoryChanged?.Invoke();
         public static void RaiseHotbarSelectionChanged(int slotIndex) => OnHotbarSelectionChanged?.Invoke(slotIndex);
         public static void RaiseEquipmentChanged() => OnEquipmentChanged?.Invoke();
         public static void RaiseDefenseCapChanged(int used, int maxCap) => OnDefenseCapChanged?.Invoke(used, maxCap);
-        public static void RaiseBuildingDismantled(BaseBuilding building, float savedHpRatio) => OnBuildingDismantled?.Invoke(building, savedHpRatio);
+        public static void RaiseBuildingDismantled(MonoBehaviour building, float savedHpRatio) => OnBuildingDismantled?.Invoke(building, savedHpRatio);
 
         public static void RaiseItemPickedUp(string itemName, int amount, Vector3 worldPos) => OnItemPickedUp?.Invoke(itemName, amount, worldPos);
         public static void RaiseHudToast(string message, bool isWarning = true) => OnHudToastRequested?.Invoke(message, isWarning);

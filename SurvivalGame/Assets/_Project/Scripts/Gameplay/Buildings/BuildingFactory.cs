@@ -1,11 +1,10 @@
 using UnityEngine;
 using SurvivalGame.Data;
-using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Defense;
 using SurvivalGame.Systems.Grid;
 
-namespace SurvivalGame.Systems.Factories
+namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
     /// Factory Pattern: Nhận duy nhất 1 BuildingDataSO + tọa độ ô lưới -> kiểm tra điều kiện -> sinh Prefab -> nạp SO -> đăng ký lưới.

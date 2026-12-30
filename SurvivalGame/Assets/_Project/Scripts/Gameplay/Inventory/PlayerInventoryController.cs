@@ -53,9 +53,9 @@ namespace SurvivalGame.Gameplay.Inventory
             else if (kb.digit8Key.wasPressedThisFrame) Model.SelectHotbarSlot(7);
         }
 
-        private void HandleBuildingDismantled(BaseBuilding building, float savedHpRatio)
+        private void HandleBuildingDismantled(MonoBehaviour buildingBehaviour, float savedHpRatio)
         {
-            if (building == null || building.Data == null) return;
+            if (!(buildingBehaviour is BaseBuilding building) || building.Data == null) return;
 
             ItemDataSO returnItem = building.Data.returnItemOnDismantle;
             if (returnItem == null)

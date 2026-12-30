@@ -1,0 +1,27 @@
+{
+    "name": "SurvivalGame.Editor",
+    "rootNamespace": "SurvivalGame.Editor",
+    "references": [
+        "SurvivalGame.Core",
+        "SurvivalGame.Data",
+        "SurvivalGame.Systems",
+        "SurvivalGame.Gameplay",
+        "SurvivalGame.Systems.Orchestration",
+        "SurvivalGame.UI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
+

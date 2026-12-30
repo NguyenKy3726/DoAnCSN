@@ -1,0 +1,20 @@
+{
+    "name": "SurvivalGame.Systems.Orchestration",
+    "rootNamespace": "SurvivalGame.Systems",
+    "references": [
+        "SurvivalGame.Core",
+        "SurvivalGame.Data",
+        "SurvivalGame.Systems",
+        "SurvivalGame.Gameplay"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
+

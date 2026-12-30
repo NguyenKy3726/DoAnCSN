@@ -10,7 +10,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// Lớp nền (Base Class) cho mọi công trình đặt trên lưới 1x1.
     /// Đọc 100% thông số tĩnh từ BuildingDataSO và WorldConfigSO (Flyweight Pattern, không hardcode).
     /// </summary>
-    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable
+    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable, IPlayerPassableObstacle
     {
         [Header("Dữ liệu Flyweight (ScriptableObjects)")]
         [SerializeField] protected BuildingDataSO _data;
@@ -33,6 +33,7 @@ namespace SurvivalGame.Gameplay.Buildings
         public float CurrentHP => _currentHp;
         public float MaxHP => _maxHp;
         public bool HasHealth => _data == null || _data.hasHealth;
+        public bool AllowsPlayerPassThrough => _data != null && (_data.zombiePassThrough || _data.autoOpenForPlayer);
         public virtual bool CanUpgrade => _data != null && _data.nextUpgrade != null && _data.nextUpgrade.prefab != null;
 
         public event Action<BaseBuilding, float, float> OnHealthChanged;

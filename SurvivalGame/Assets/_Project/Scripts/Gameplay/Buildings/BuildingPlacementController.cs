@@ -3,13 +3,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
-using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Inventory;
 using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Defense;
-using SurvivalGame.Systems.Factories;
+using SurvivalGame.Systems.Grid;
 
-namespace SurvivalGame.Systems.Grid
+namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
     /// Điều khiển đặt công trình bám lưới 1x1 với bóng mờ xanh/đỏ & tiến trình nhấn giữ chuột trái để xây:

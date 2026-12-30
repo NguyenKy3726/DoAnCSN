@@ -95,6 +95,7 @@ namespace SurvivalGame.Systems.SceneFlow
             InteractionUIEvents.ClearAll();
             VfxEvents.ClearAll();
             AudioEvents.ClearAll();
+            NightLightRegistry.Clear();
             GlobalWalletStore.ClearListeners();
         }
 

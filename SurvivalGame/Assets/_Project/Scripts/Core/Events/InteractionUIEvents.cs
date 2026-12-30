@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using SurvivalGame.Gameplay.Buildings;
 
 namespace SurvivalGame.Core
 {
@@ -10,7 +9,7 @@ namespace SurvivalGame.Core
     /// </summary>
     public static class InteractionUIEvents
     {
-        public static event Action<BaseBuilding, GameObject> OnUpgradePanelRequested;
+        public static event Action<MonoBehaviour, GameObject> OnUpgradePanelRequested;
         public static event Action<string, object, GameObject> OnStationPanelRequested;
         public static event Action<object> OnCloseOtherPanelsRequested;
 
@@ -31,7 +30,7 @@ namespace SurvivalGame.Core
             OnCloseOtherPanelsRequested?.Invoke(requester);
         }
 
-        public static void RaiseUpgradePanelRequested(BaseBuilding building, GameObject interactor)
+        public static void RaiseUpgradePanelRequested(MonoBehaviour building, GameObject interactor)
         {
             OnUpgradePanelRequested?.Invoke(building, interactor);
         }

@@ -6,7 +6,7 @@ using SurvivalGame.Data;
 namespace SurvivalGame.Gameplay.Player
 {
     [RequireComponent(typeof(Rigidbody2D))]
-    public class PlayerController : MonoBehaviour
+    public class PlayerController : MonoBehaviour, IPlayerEntity
     {
         [Header("Dữ liệu & Tham chiếu")]
         [SerializeField] private EntityStatsSO _stats;
@@ -69,8 +69,14 @@ namespace SurvivalGame.Gameplay.Player
             CacheHandAndBodyReferences();
         }
 
+        private void OnEnable()
+        {
+            NightLightRegistry.RegisterPlayer(transform);
+        }
+
         private void OnDisable()
         {
+            NightLightRegistry.UnregisterPlayer(transform);
             ResetConstructWaveImmediate();
             RestoreBodyColorIfNeeded();
         }

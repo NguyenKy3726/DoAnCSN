@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using SurvivalGame.Core;
 using SurvivalGame.Data;
-using SurvivalGame.Gameplay.Buildings;
-using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.Systems.Grid
 {
@@ -226,8 +225,10 @@ namespace SurvivalGame.Systems.Grid
             // 2. Kiểm tra công trình đã đăng ký trên ô
             if (_occupiedCells.TryGetValue(candidateCell, out GridCellData cellData) && cellData.BlocksMovement)
             {
-                BaseBuilding b = cellData.BuildingObject != null ? cellData.BuildingObject.GetComponent<BaseBuilding>() : null;
-                bool playerCanPass = b != null && b.Data != null && (b.Data.zombiePassThrough || b.Data.autoOpenForPlayer);
+                IPlayerPassableObstacle passable = cellData.BuildingObject != null
+                    ? cellData.BuildingObject.GetComponent<IPlayerPassableObstacle>()
+                    : null;
+                bool playerCanPass = passable != null && passable.AllowsPlayerPassThrough;
                 if (!playerCanPass) return false;
             }
 
@@ -241,8 +242,9 @@ namespace SurvivalGame.Systems.Grid
                     if (hit == null || hit.isTrigger) continue;
                     if (playerTransform != null && hit.transform.IsChildOf(playerTransform)) continue;
 
-                    BaseBuilding b = hit.GetComponent<BaseBuilding>() ?? hit.GetComponentInParent<BaseBuilding>();
-                    if (b != null && b.Data != null && (b.Data.zombiePassThrough || b.Data.autoOpenForPlayer))
+                    IPlayerPassableObstacle passable = hit.GetComponent<IPlayerPassableObstacle>()
+                                                    ?? hit.GetComponentInParent<IPlayerPassableObstacle>();
+                    if (passable != null && passable.AllowsPlayerPassThrough)
                         continue;
 
                     return false;
@@ -258,17 +260,16 @@ namespace SurvivalGame.Systems.Grid
             if (offset.sqrMagnitude > 0.0025f)
                 return offset.normalized;
 
-            PlayerController controller = playerTransform.GetComponent<PlayerController>();
-            if (controller != null && controller.FacingDirection.sqrMagnitude > 0.01f)
-                return -controller.FacingDirection.normalized;
+            if (playerTransform.TryGetComponent(out IPlayerEntity player) && player.FacingDirection.sqrMagnitude > 0.01f)
+                return -player.FacingDirection.normalized;
 
             return Vector2.down;
         }
 
         private static bool IsPlayerCollider(Collider2D col)
         {
-            return col.GetComponent<PlayerController>() != null
-                || col.GetComponentInParent<PlayerController>() != null;
+            return col.GetComponent<IPlayerEntity>() != null
+                || col.GetComponentInParent<IPlayerEntity>() != null;
         }
 
         public bool RegisterCell(GridCellData cellData)

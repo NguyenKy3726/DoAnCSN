@@ -1,0 +1,21 @@
+{
+    "name": "SurvivalGame.Systems",
+    "rootNamespace": "SurvivalGame.Systems",
+    "references": [
+        "SurvivalGame.Core",
+        "SurvivalGame.Data",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
+

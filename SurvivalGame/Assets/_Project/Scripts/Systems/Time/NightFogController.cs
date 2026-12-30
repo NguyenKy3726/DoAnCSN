@@ -1,8 +1,6 @@
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
-using SurvivalGame.Gameplay.Buildings;
-using SurvivalGame.Gameplay.Player;
 
 namespace SurvivalGame.Systems.Time
 {
@@ -137,11 +135,7 @@ namespace SurvivalGame.Systems.Time
         {
             if (_mainCamera == null) _mainCamera = Camera.main;
             if (_timeManager == null) _timeManager = FindFirstObjectByType<TimeManager>();
-            if (_playerTransform == null)
-            {
-                PlayerController player = FindFirstObjectByType<PlayerController>();
-                if (player != null) _playerTransform = player.transform;
-            }
+            if (_playerTransform == null) _playerTransform = NightLightRegistry.PlayerTransform;
         }
 
         private void CreateFogOverlayRenderer()
@@ -204,6 +198,9 @@ namespace SurvivalGame.Systems.Time
 
             int count = 0;
 
+            if (_playerTransform == null)
+                _playerTransform = NightLightRegistry.PlayerTransform;
+
             if (_playerTransform != null)
             {
                 Vector3 p = _playerTransform.position;
@@ -215,15 +212,15 @@ namespace SurvivalGame.Systems.Time
                 ? Mathf.Pow(_mainCamera.orthographicSize * (_mainCamera.aspect + 1f) + 10f, 2f)
                 : 900f;
 
-            foreach (CampfireBuilding fire in CampfireBuilding.ActiveLitSources)
+            foreach (INightLightEmitter emitter in NightLightRegistry.ActiveEmitters)
             {
                 if (count >= MaxRevealCircles) break;
-                if (fire == null || !fire.IsLit || !fire.isActiveAndEnabled) continue;
+                if (emitter == null || !emitter.IsEmittingNightLight) continue;
 
-                Vector3 pos = fire.transform.position;
+                Vector3 pos = emitter.WorldPosition;
                 if (((Vector2)pos - camPos).sqrMagnitude > cullDistSqr) continue;
 
-                float outer = fire.HeatRadius * _config.lightSourceOuterMultiplier;
+                float outer = emitter.LightHeatRadius * _config.lightSourceOuterMultiplier;
                 float inner = outer * _config.lightSourceInnerRatio;
                 _circleBuffer[count++] = new Vector4(pos.x, pos.y, inner, outer);
             }

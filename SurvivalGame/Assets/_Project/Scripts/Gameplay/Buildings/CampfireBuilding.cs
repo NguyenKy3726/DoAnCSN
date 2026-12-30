@@ -16,7 +16,7 @@ namespace SurvivalGame.Gameplay.Buildings
     /// - Lửa trại: cháy tối đa 7 ngày, hết giờ tự tắt; nạp 1 Gỗ đầy lại 7 ngày kể cả khi đã tắt;
     ///   nhấn hoặc GIỮ chuột phải khi cầm Thịt sống sẽ nướng chín tức thì (0s) và rơi Thịt chín tự hút (~0.5s).
     /// </summary>
-    public class CampfireBuilding : BaseBuilding, ISaveableBuilding
+    public class CampfireBuilding : BaseBuilding, ISaveableBuilding, INightLightEmitter
     {
         private const float SecondsPerGameDay = 86400f;
 
@@ -47,6 +47,10 @@ namespace SurvivalGame.Gameplay.Buildings
         public float MaxBurnDays => _data != null ? Mathf.Max(0f, _data.campfireMaxBurnDays) : 7f;
         public float RemainingBurnDays => IsPermanentLight ? 0f : _remainingBurnDays;
         public float HeatRadius => _data != null ? Mathf.Max(0.5f, _data.heatRadius) : 5f;
+
+        bool INightLightEmitter.IsEmittingNightLight => _isLit && isActiveAndEnabled;
+        Vector3 INightLightEmitter.WorldPosition => transform.position;
+        float INightLightEmitter.LightHeatRadius => HeatRadius;
 
         public override void Initialize(
             BuildingDataSO data,
@@ -106,12 +110,14 @@ namespace SurvivalGame.Gameplay.Buildings
         private void OnDisable()
         {
             _activeLitSources.Remove(this);
+            NightLightRegistry.UnregisterEmitter(this);
             ReleaseHeatFromPlayer();
         }
 
         private void OnDestroy()
         {
             _activeLitSources.Remove(this);
+            NightLightRegistry.UnregisterEmitter(this);
             ReleaseHeatFromPlayer();
         }
 
@@ -219,9 +225,15 @@ namespace SurvivalGame.Gameplay.Buildings
             _isLit = IsPermanentLight || lit;
 
             if (_isLit && isActiveAndEnabled)
+            {
                 _activeLitSources.Add(this);
+                NightLightRegistry.RegisterEmitter(this);
+            }
             else
+            {
                 _activeLitSources.Remove(this);
+                NightLightRegistry.UnregisterEmitter(this);
+            }
 
             if (_fireLight != null)
             {

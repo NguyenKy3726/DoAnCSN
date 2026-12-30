@@ -164,10 +164,11 @@ namespace SurvivalGame.Gameplay.Pets
 
         // ==================== NHẬN LỆNH KHAI THÁC TỪ CHỦ (PET MINER) ====================
 
-        private void HandlePlayerMinedResource(ResourceNode node)
+        private void HandlePlayerMinedResource(MonoBehaviour nodeBehaviour)
         {
             if (_data == null || _data.petType != PetType.Miner || Owner == null) return;
-            if (node == null || node.CurrentHP <= 0f || !node.gameObject.activeInHierarchy) return;
+            if (!(nodeBehaviour is ResourceNode node)) return;
+            if (node.CurrentHP <= 0f || !node.gameObject.activeInHierarchy) return;
 
             // Chỉ nhận mục tiêu nếu chủ đang đứng trong phạm vi dây dắt (10m)
             if (Vector2.Distance(Owner.position, transform.position) > _data.maxLeashDistance)
