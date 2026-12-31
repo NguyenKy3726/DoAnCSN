@@ -36,7 +36,7 @@ namespace SurvivalGame.Gameplay.Enemies
             BaseBuilding lockedBuilding = _zombie.CurrentBuildingTarget;
             if (lockedBuilding != null)
             {
-                if (!lockedBuilding.HasHealth || lockedBuilding.CurrentHP <= 0f)
+                if (!lockedBuilding.HasHealth || lockedBuilding.CurrentHP <= 0f || lockedBuilding.IsCurrentlyPassThrough)
                 {
                     _zombie.SetBuildingTarget(null);
                 }

@@ -59,7 +59,7 @@ namespace SurvivalGame.Gameplay.Buildings
             // 4. Kiểm tra trường hợp đặt công trình CỨNG (không thể đi xuyên) lên đúng chỗ Player đang đứng
             bool needsPushPlayer = false;
             Vector2 pushTargetPos = Vector2.zero;
-            bool playerCanPassThrough = data.zombiePassThrough || data.autoOpenForPlayer;
+            bool playerCanPassThrough = data.zombiePassThrough;
 
             if (pushOverlappingPlayer && !playerCanPassThrough)
             {

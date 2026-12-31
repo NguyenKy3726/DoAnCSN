@@ -44,8 +44,6 @@ namespace SurvivalGame.Data
         public int defenseCapBonus;
         public bool countsAsBoundary = true;
         public bool zombiePassThrough;
-        public bool autoOpenForPlayer;
-        [Min(0.5f)] public float doorOpenRadius = 1.6f;
         public int hammerHitsRequired = 4;
 
         [Header("Thông số Tháp / Bẫy (Nếu có)")]

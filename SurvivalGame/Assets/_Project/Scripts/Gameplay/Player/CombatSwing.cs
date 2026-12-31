@@ -123,10 +123,16 @@ namespace SurvivalGame.Gameplay.Player
             if (_playerController != null && _playerController.IsMovementLocked)
                 return;
 
-            if (!mouse.leftButton.isPressed || _cooldownTimer > 0f)
-                return;
+            bool isFreshClick = mouse.leftButton.wasPressedThisFrame;
 
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            // Ưu tiên nhấp Chuột trái Đóng/Mở Cửa ngay lập tức (không bị trễ bởi cooldown vung vũ khí)
+            if (isFreshClick && TryInstantToggleTargetedDoor())
+                return;
+
+            if (!mouse.leftButton.isPressed || _cooldownTimer > 0f)
                 return;
 
             PerformSwing();
@@ -157,6 +163,31 @@ namespace SurvivalGame.Gameplay.Player
             {
                 _equippedTool = null;
             }
+        }
+
+        private bool TryInstantToggleTargetedDoor()
+        {
+            if (_targetSelector == null || _targetSelector.CurrentTargetObject == null)
+                return false;
+
+            DoorBuilding door = _targetSelector.CurrentTargetObject.GetComponentInParent<DoorBuilding>();
+            if (door == null)
+                return false;
+
+            ToolType toolType = _equippedTool != null ? _equippedTool.toolType : ToolType.Unarmed;
+
+            // Nhường cho Búa tháo dỡ nhanh hoặc Cờ lê sửa chữa khi Cửa đang mất máu
+            if (toolType == ToolType.Hammer)
+                return false;
+            if (toolType == ToolType.Wrench && door.NeedsRepair())
+                return false;
+
+            door.ToggleDoor(transform);
+
+            float speedMult = _playerController != null ? Mathf.Max(0.15f, _playerController.ActionSpeedMultiplier) : 1f;
+            float baseCooldown = _worldConfig != null ? _worldConfig.swingCooldown : 0.5f;
+            _cooldownTimer = baseCooldown / speedMult;
+            return true;
         }
 
         private void PerformSwing()

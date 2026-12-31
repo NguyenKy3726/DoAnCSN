@@ -219,7 +219,7 @@ namespace SurvivalGame.Gameplay.Enemies
 
                 BaseBuilding building = hit.collider.GetComponent<BaseBuilding>()
                                      ?? hit.collider.GetComponentInParent<BaseBuilding>();
-                if (building != null && building.HasHealth && (building.Data == null || !building.Data.zombiePassThrough))
+                if (building != null && building.HasHealth && !building.IsCurrentlyPassThrough)
                     continue;
 
                 return true;
@@ -358,7 +358,7 @@ namespace SurvivalGame.Gameplay.Enemies
         private static bool IsValidAttackableBuilding(BaseBuilding building)
         {
             if (building == null || !building.HasHealth || building.CurrentHP <= 0f) return false;
-            if (building.Data != null && building.Data.zombiePassThrough) return false;
+            if (building.IsCurrentlyPassThrough) return false;
             return true;
         }
 

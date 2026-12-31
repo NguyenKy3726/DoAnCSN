@@ -471,7 +471,7 @@ namespace SurvivalGame.Gameplay.Buildings
             bool cellAvailable = _gridSystem.CanPlaceAt(cellPos, checkPhysicsObstacles: true, ignorePlayer: true);
             if (!cellAvailable) return false;
 
-            bool playerCanPassThrough = _selectedData.zombiePassThrough || _selectedData.autoOpenForPlayer;
+            bool playerCanPassThrough = _selectedData.zombiePassThrough;
             if (!playerCanPassThrough && _playerTransform != null)
             {
                 float clearance = _worldConfig != null ? _worldConfig.playerPushClearanceRadius : 0.35f;

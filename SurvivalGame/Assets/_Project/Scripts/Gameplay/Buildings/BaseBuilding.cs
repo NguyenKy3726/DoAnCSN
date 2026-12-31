@@ -7,10 +7,12 @@ using SurvivalGame.Systems.Grid;
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Lớp nền (Base Class) cho mọi công trình đặt trên lưới 1x1.
-    /// Đọc 100% thông số tĩnh từ BuildingDataSO và WorldConfigSO (Flyweight Pattern, không hardcode).
+    /// Lớp nền (Base Class) thuần cốt lõi cho mọi công trình đặt trên lưới 1x1:
+    /// - Đọc 100% thông số tĩnh từ BuildingDataSO và WorldConfigSO (Flyweight Pattern, Zero-Hardcode).
+    /// - Quản lý Máu (IDamageable), Tháo dỡ (IDismantlable), Sửa chữa (IRepairable) và Nâng cấp tại chỗ (IInteractable).
+    /// - Các công trình có hành vi riêng (DoorBuilding, CampfireBuilding, TentBuilding, StorageBuilding...) kế thừa lớp này.
     /// </summary>
-    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable, IPlayerPassableObstacle
+    public class BaseBuilding : MonoBehaviour, IDamageable, IDismantlable, IRepairable, IInteractable
     {
         [Header("Dữ liệu Flyweight (ScriptableObjects)")]
         [SerializeField] protected BuildingDataSO _data;
@@ -21,7 +23,7 @@ namespace SurvivalGame.Gameplay.Buildings
         [SerializeField] protected float _maxHp;
 
         private Vector2Int _cellPosition;
-        private GridSystem _gridSystem;
+        protected GridSystem _gridSystem;
         private float _dismantleProgress;
         private int _hammerHitsCount;
         private float _lastDismantleHitTime;
@@ -33,7 +35,7 @@ namespace SurvivalGame.Gameplay.Buildings
         public float CurrentHP => _currentHp;
         public float MaxHP => _maxHp;
         public bool HasHealth => _data == null || _data.hasHealth;
-        public bool AllowsPlayerPassThrough => _data != null && (_data.zombiePassThrough || _data.autoOpenForPlayer);
+        public virtual bool IsCurrentlyPassThrough => _data != null && _data.zombiePassThrough;
         public virtual bool CanUpgrade => _data != null && _data.nextUpgrade != null && _data.nextUpgrade.prefab != null;
 
         public event Action<BaseBuilding, float, float> OnHealthChanged;
@@ -115,8 +117,6 @@ namespace SurvivalGame.Gameplay.Buildings
             }
             else
             {
-                // Chuẩn FS-34 / D-14 / AC-095: Tích 40 điểm/nhát vào ngưỡng MaxHP (⌈MaxHP / 40⌉ nhát);
-                // riêng công trình không có thanh máu dùng hammerHitsRequired * 40 (Torch = 1 nhát, Campfire = 4 nhát).
                 float pointsPerHit = _worldConfig != null ? Mathf.Max(1f, _worldConfig.dismantlePointsPerHit) : 40f;
                 float threshold = HasHealth
                     ? Mathf.Max(pointsPerHit, _maxHp)
@@ -174,10 +174,6 @@ namespace SurvivalGame.Gameplay.Buildings
             InteractionUIEvents.RaiseUpgradePanelRequested(this, interactor);
         }
 
-        /// <summary>
-        /// Mặc định công trình chỉ tương tác 1 lần mỗi cú click (mở UI, đi Toilet...).
-        /// Công trình nào hỗ trợ giữ chuột phải lặp thao tác (VD: Campfire nướng Thịt sống) sẽ override trả về true.
-        /// </summary>
         public virtual bool CanHoldRepeatInteract(GameObject interactor) => false;
 
         public virtual BaseBuilding UpgradeInPlace()
@@ -194,7 +190,9 @@ namespace SurvivalGame.Gameplay.Buildings
             newObj.name = $"{nextData.buildingId}_{_cellPosition.x}_{_cellPosition.y}";
 
             if (newObj.TryGetComponent(out BaseBuilding newBuilding))
+            {
                 newBuilding.Initialize(nextData, _cellPosition, _gridSystem, _worldConfig, hpRatio: 1f);
+            }
 
             if (_gridSystem != null)
             {

@@ -1,37 +1,34 @@
 using UnityEngine;
 using SurvivalGame.Core;
 using SurvivalGame.Data;
-using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Systems.Grid;
+using SurvivalGame.Systems.Save;
 
 namespace SurvivalGame.Gameplay.Buildings
 {
     /// <summary>
-    /// Công trình Cửa căn cứ (Door_T1+):
-    /// Hiển thị dạng hình chữ nhật nhỏ nằm gọn bên trong ô lưới 1m²,
-    /// tự xoay mở cho Player đi qua khi lại gần nhưng vẫn chặn cứng Zombie & giữ biên bo kín.
+    /// Công trình Cửa (Door T1 -> T6) kế thừa BaseBuilding:
+    /// - Không tự mở khi lại gần; mặc định Đóng (chặn cả Người chơi và Zombie).
+    /// - Nhấp Chuột trái trong tầm 1m để Đóng/Mở thủ công: cánh cửa xoay bản lề 90° và bật/tắt isTrigger
+    ///   cho phép đi xuyên qua (hệt như Campfire), đồng thời vẫn tính là biên bo kín lãnh địa BFS.
+    /// - Chuột phải mở bảng Nâng cấp (Door T1 -> T6) và giữ nguyên trạng thái Đóng/Mở qua nâng cấp & Save/Load.
     /// </summary>
-    [RequireComponent(typeof(Collider2D))]
-    public class DoorBuilding : BaseBuilding
+    public class DoorBuilding : BaseBuilding, IPlayerPassableObstacle, ISaveableBuilding
     {
-        [Header("Thành phần vật lý & hiển thị Cửa")]
+        private static readonly Vector3 OpenHingeOffset = new Vector3(-0.30f, 0.30f, 0f);
+
+        [Header("Thành phần Cửa (Collider & Visual xoay 90°)")]
         [SerializeField] private Collider2D _solidCollider;
         [SerializeField] private SpriteRenderer _visualRenderer;
         [SerializeField] private Color _closedColor = Color.white;
-        [SerializeField] private Color _openColor = new Color(1f, 1f, 1f, 0.55f);
+        [SerializeField] private Color _openColor = new Color(1f, 1f, 1f, 0.72f);
 
-        private Transform _playerTransform;
-        private Collider2D[] _playerColliders;
-        private bool _isOpen;
+        [Header("Trạng thái Runtime (Chỉ đọc)")]
+        [SerializeField] private bool _isOpen;
 
         public bool IsOpen => _isOpen;
-        private float OpenRadius => _data != null ? Mathf.Max(0.5f, _data.doorOpenRadius) : 1.6f;
-
-        private void Awake()
-        {
-            if (_solidCollider == null) _solidCollider = GetComponent<Collider2D>();
-            if (_visualRenderer == null) _visualRenderer = GetComponentInChildren<SpriteRenderer>();
-        }
+        public override bool IsCurrentlyPassThrough => base.IsCurrentlyPassThrough || _isOpen;
+        public bool AllowsPlayerPassThrough => IsCurrentlyPassThrough;
 
         public override void Initialize(
             BuildingDataSO data,
@@ -41,97 +38,140 @@ namespace SurvivalGame.Gameplay.Buildings
             float hpRatio = 1f)
         {
             base.Initialize(data, cellPos, gridSystem, worldConfig, hpRatio);
-            CachePlayerReferences();
-            ApplyDoorVisual(false);
+            CacheComponents();
+            SetOpen(false, playSfx: false);
         }
 
         protected override void Start()
         {
             base.Start();
-            CachePlayerReferences();
-            ApplyDoorVisual(false);
+            CacheComponents();
+            ApplyVisualAndPhysics(_isOpen);
         }
 
-        protected override void Update()
+        public void ToggleDoor(Transform actorTransform = null)
         {
-            base.Update();
+            SetOpen(!_isOpen, playSfx: true, actorTransform: actorTransform);
+        }
 
-            if (_data == null || !_data.autoOpenForPlayer) return;
+        public void SetOpen(bool open, bool playSfx = true, Transform actorTransform = null)
+        {
+            CacheComponents();
 
-            if (_playerTransform == null)
-                CachePlayerReferences();
-
-            if (_playerTransform == null) return;
-
-            float dist = Vector2.Distance(transform.position, _playerTransform.position);
-            bool shouldOpen = dist <= OpenRadius;
-
-            if (shouldOpen != _isOpen)
+            // Nếu đóng cửa khi nhân vật đang đứng đè giữa khe cửa -> đẩy nhẹ sang ô an toàn để không kẹt Collider cứng
+            if (!open && actorTransform != null && IsOverlappingDoorway(actorTransform))
             {
-                SetDoorOpen(shouldOpen);
+                NudgeActorOutOfDoorway(actorTransform);
             }
-        }
 
-        private void OnDisable()
-        {
-            RestorePlayerCollision();
-        }
-
-        private void OnDestroy()
-        {
-            RestorePlayerCollision();
-        }
-
-        private void CachePlayerReferences()
-        {
-            PlayerController player = FindFirstObjectByType<PlayerController>();
-            if (player == null) return;
-
-            _playerTransform = player.transform;
-            _playerColliders = player.GetComponentsInChildren<Collider2D>();
-        }
-
-        private void SetDoorOpen(bool open)
-        {
             _isOpen = open;
+            ApplyVisualAndPhysics(_isOpen);
 
-            if (_solidCollider != null && _playerColliders != null)
-            {
-                for (int i = 0; i < _playerColliders.Length; i++)
-                {
-                    if (_playerColliders[i] != null && !_playerColliders[i].isTrigger)
-                    {
-                        Physics2D.IgnoreCollision(_solidCollider, _playerColliders[i], _isOpen);
-                    }
-                }
-            }
-
-            ApplyDoorVisual(_isOpen);
-            AudioEvents.RaiseSfx(SfxType.UiClick, 0.55f);
+            if (playSfx)
+                AudioEvents.RaiseSfx(SfxType.UiClick, 0.7f);
         }
 
-        private void ApplyDoorVisual(bool open)
+        public override string GetPromptText()
         {
-            if (_visualRenderer == null) return;
+            if (_data == null) return string.Empty;
 
-            _visualRenderer.color = open ? _openColor : _closedColor;
-            // Xoay cánh cửa chữ nhật 80 độ bên trong ô 1m² khi mở cho Player đi qua
-            _visualRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, open ? 80f : 0f);
+            string doorAction = _isOpen ? "Đóng Cửa" : "Mở Cửa";
+            if (CanUpgrade)
+                return $"Chuột trái: {doorAction}  |  Chuột phải: Nâng cấp {_data.displayName} -> {_data.nextUpgrade.displayName}";
+
+            return $"{_data.displayName}  |  Chuột trái: {doorAction}";
         }
 
-        private void RestorePlayerCollision()
+        public override BaseBuilding UpgradeInPlace()
         {
-            if (!_isOpen || _solidCollider == null || _playerColliders == null) return;
-
-            for (int i = 0; i < _playerColliders.Length; i++)
+            bool wasOpen = _isOpen;
+            BaseBuilding upgraded = base.UpgradeInPlace();
+            if (wasOpen && upgraded is DoorBuilding upgradedDoor)
             {
-                if (_playerColliders[i] != null)
+                upgradedDoor.SetOpen(true, playSfx: false);
+            }
+            return upgraded;
+        }
+
+        public void CaptureSaveState(BuildingSaveData data)
+        {
+            if (data != null)
+                data.isDoorOpen = _isOpen;
+        }
+
+        public void RestoreSaveState(BuildingSaveData data, SaveCatalogSO catalog)
+        {
+            if (data != null)
+                SetOpen(data.isDoorOpen, playSfx: false);
+        }
+
+        private void CacheComponents()
+        {
+            if (_solidCollider == null)
+                TryGetComponent(out _solidCollider);
+
+            if (_visualRenderer == null)
+            {
+                Transform childVis = transform.Find("DoorVisual");
+                if (childVis != null)
+                    childVis.TryGetComponent(out _visualRenderer);
+
+                if (_visualRenderer == null)
+                    _visualRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+        }
+
+        private void ApplyVisualAndPhysics(bool open)
+        {
+            if (_solidCollider != null)
+                _solidCollider.isTrigger = open;
+
+            if (_visualRenderer != null)
+            {
+                _visualRenderer.color = open ? _openColor : _closedColor;
+                Transform visTr = _visualRenderer.transform;
+
+                if (visTr != transform)
                 {
-                    Physics2D.IgnoreCollision(_solidCollider, _playerColliders[i], false);
+                    visTr.localPosition = open ? OpenHingeOffset : Vector3.zero;
+                    visTr.localRotation = Quaternion.Euler(0f, 0f, open ? 90f : 0f);
+                }
+                else
+                {
+                    visTr.localRotation = Quaternion.Euler(0f, 0f, open ? 90f : 0f);
                 }
             }
+        }
 
-            _isOpen = false;
+        private bool IsOverlappingDoorway(Transform actor)
+        {
+            Vector2 d = (Vector2)actor.position - (Vector2)transform.position;
+            return Mathf.Abs(d.x) < 0.68f && Mathf.Abs(d.y) < 0.48f;
+        }
+
+        private void NudgeActorOutOfDoorway(Transform actor)
+        {
+            if (_gridSystem != null && _gridSystem.TryFindSafePushPosition(CellPosition, actor, _worldConfig, out Vector2 safePos))
+            {
+                RelocateTransform2D(actor, safePos);
+                return;
+            }
+
+            float dirY = actor.position.y >= transform.position.y ? 1f : -1f;
+            Vector2 fallback = new Vector2(actor.position.x, transform.position.y + dirY * 0.58f);
+            RelocateTransform2D(actor, fallback);
+        }
+
+        private static void RelocateTransform2D(Transform actor, Vector2 targetPos)
+        {
+            actor.position = new Vector3(targetPos.x, targetPos.y, 0f);
+            if (actor.TryGetComponent(out Rigidbody2D rb))
+            {
+                rb.position = targetPos;
+                rb.linearVelocity = Vector2.zero;
+            }
+            Physics2D.SyncTransforms();
         }
     }
 }
+

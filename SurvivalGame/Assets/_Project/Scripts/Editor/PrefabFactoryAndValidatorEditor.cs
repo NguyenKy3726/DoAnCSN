@@ -23,9 +23,8 @@ namespace SurvivalGame.Editor
         public enum PrefabTemplateKind
         {
             Building1x1 = 0,
-            DoorBuilding = 1,
-            ResourceNode = 2,
-            WildAnimal = 3
+            ResourceNode = 1,
+            WildAnimal = 2
         }
 
         private static readonly string[] CoreScenes =
@@ -97,7 +96,6 @@ namespace SurvivalGame.Editor
             switch (_kind)
             {
                 case PrefabTemplateKind.Building1x1:
-                case PrefabTemplateKind.DoorBuilding:
                     _buildingData = (BuildingDataSO)EditorGUILayout.ObjectField("BuildingDataSO", _buildingData, typeof(BuildingDataSO), false);
                     break;
                 case PrefabTemplateKind.ResourceNode:
@@ -135,24 +133,30 @@ namespace SurvivalGame.Editor
                 sr.sprite = _sprite;
                 sr.sortingOrder = 5;
 
-                if (_kind == PrefabTemplateKind.Building1x1 || _kind == PrefabTemplateKind.DoorBuilding)
+                if (_kind == PrefabTemplateKind.Building1x1)
                 {
                     targetFolder = "Assets/_Project/Prefabs/Buildings";
                     int buildingLayer = LayerMask.NameToLayer("Building");
                     if (buildingLayer >= 0) tempRoot.layer = buildingLayer;
 
+                    bool isDoor = _buildingData != null && _buildingData.category == BuildingCategory.Door;
                     BoxCollider2D col = tempRoot.AddComponent<BoxCollider2D>();
-                    col.size = _kind == PrefabTemplateKind.DoorBuilding
+                    col.size = isDoor
                         ? new Vector2(0.96f, 0.42f)
                         : new Vector2(0.92f, 0.92f);
 
-                    BaseBuilding bComp = _kind == PrefabTemplateKind.DoorBuilding
+                    BaseBuilding bComp = isDoor
                         ? tempRoot.AddComponent<DoorBuilding>()
                         : tempRoot.AddComponent<BaseBuilding>();
 
                     SerializedObject bSO = new SerializedObject(bComp);
                     bSO.FindProperty("_data").objectReferenceValue = _buildingData;
                     bSO.FindProperty("_worldConfig").objectReferenceValue = worldConfig;
+                    if (isDoor)
+                    {
+                        bSO.FindProperty("_solidCollider").objectReferenceValue = col;
+                        bSO.FindProperty("_visualRenderer").objectReferenceValue = sr;
+                    }
                     bSO.ApplyModifiedPropertiesWithoutUndo();
 
                     WorldHealthBar2D hpBar = tempRoot.AddComponent<WorldHealthBar2D>();
@@ -204,7 +208,7 @@ namespace SurvivalGame.Editor
                 string prefabPath = $"{targetFolder}/{safeName}.prefab";
                 GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(tempRoot, prefabPath);
 
-                if (_buildingData != null && (_kind == PrefabTemplateKind.Building1x1 || _kind == PrefabTemplateKind.DoorBuilding))
+                if (_buildingData != null && _kind == PrefabTemplateKind.Building1x1)
                 {
                     _buildingData.prefab = savedPrefab;
                     if (_sprite != null && _buildingData.icon == null) _buildingData.icon = _sprite;
