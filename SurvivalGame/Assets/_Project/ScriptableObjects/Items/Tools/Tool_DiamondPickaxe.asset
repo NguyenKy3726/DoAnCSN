@@ -19,6 +19,7 @@ MonoBehaviour:
   maxStack: 1
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
@@ -26,6 +27,7 @@ MonoBehaviour:
   returnContainerOnConsume: {fileID: 0}
   filledWaterItem: {fileID: 0}
   waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}
   slotType: 0
   toolType: 2
@@ -38,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 0}
+  equippedVisualSprite: {fileID: 21300000, guid: b5070c55b39aef643babae8f6165c02d, type: 3}

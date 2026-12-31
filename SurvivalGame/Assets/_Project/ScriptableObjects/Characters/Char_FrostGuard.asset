@@ -16,11 +16,11 @@ MonoBehaviour:
   displayName: "Th\u1EE3 S\u0103n Tuy\u1EBFt"
   isDefaultUnlocked: 0
   previewSprite: {fileID: 21300000, guid: e2c303eb8223fcc4aa14faa9c87ab8c9, type: 3}
-  inGameBodySprite: {fileID: 0}
-  bodyTint: {r: 0.3, g: 0.78, b: 0.86, a: 1}
+  inGameBodySprite: {fileID: 21300000, guid: ddaf9a235797e6547a8424426f594633, type: 3}
+  bodyTint: {r: 1, g: 1, b: 1, a: 1}
   handTint: {r: 0.96, g: 0.8, b: 0.66, a: 1}
   hatAccessorySprite: {fileID: 21300000, guid: 147b31d9b53737e499589cd3ed875d19, type: 3}
-  hatLocalOffset: {x: 0, y: 0.02}
+  hatLocalOffset: {x: 0, y: 0}
   hatLocalScale: 1
   bonusMaxHP: 25
   bonusMeleeStrength: 0

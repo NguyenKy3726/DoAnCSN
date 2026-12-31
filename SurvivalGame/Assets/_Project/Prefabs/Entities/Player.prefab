@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1550401254365469706}
   - component: {fileID: 1976552061813769724}
+  - component: {fileID: 3089115061307822220}
   m_Layer: 0
   m_Name: RightHand
   m_TagString: Untagged
@@ -27,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.35, y: 0.45, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.25, z: 1}
+  m_LocalScale: {x: 0.26, y: 0.26, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6351067768534902334}
@@ -78,8 +79,8 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -145831393
   m_SortingLayer: 4
-  m_SortingOrder: 12
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+  m_SortingOrder: 13
+  m_Sprite: {fileID: 21300000, guid: ec23a56b40d7d554da58ea1cda30a517, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -90,6 +91,27 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &3089115061307822220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2700178750527832496}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4751c0650924e9b4fbdcaf8f0102479c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurvivalGame.Gameplay::SurvivalGame.Gameplay.Player.HandItemRenderer
+  _playerInventory: {fileID: 0}
+  _handTransform: {fileID: 0}
+  _handSpriteRenderer: {fileID: 0}
+  _heldSpriteRenderer: {fileID: 0}
+  _localGripOffset: {x: 0, y: 0.02}
+  _weaponWorldScale: 0.88
+  _sortingOrderOffset: -1
+  _restTiltAngleZ: -10
+  _swingChopAngleZ: 26
 --- !u!1 &2986706391351933852
 GameObject:
   m_ObjectHideFlags: 0
@@ -117,7 +139,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.35, y: 0.45, z: 0}
-  m_LocalScale: {x: 0.25, y: 0.25, z: 1}
+  m_LocalScale: {x: 0.26, y: 0.26, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6351067768534902334}
@@ -168,8 +190,8 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -145831393
   m_SortingLayer: 4
-  m_SortingOrder: 12
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+  m_SortingOrder: 13
+  m_Sprite: {fileID: 21300000, guid: ec23a56b40d7d554da58ea1cda30a517, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -536,7 +558,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -145831393
   m_SortingLayer: 4
-  m_SortingOrder: 12
+  m_SortingOrder: 14
   m_Sprite: {fileID: 21300000, guid: 3c5542e928456a7449c740ba6a8ba7c1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -575,7 +597,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.9, y: 0.9, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6351067768534902334}
@@ -627,8 +649,8 @@ SpriteRenderer:
   m_SortingLayerID: -145831393
   m_SortingLayer: 4
   m_SortingOrder: 10
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.9333334, g: 0.8666667, b: 0.509804, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 148d55c065513b94d9968aaff5510d6c, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

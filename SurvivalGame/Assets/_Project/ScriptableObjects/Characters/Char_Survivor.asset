@@ -16,11 +16,11 @@ MonoBehaviour:
   displayName: "Ng\u01B0\u1EDDi S\u1ED1ng S\xF3t"
   isDefaultUnlocked: 1
   previewSprite: {fileID: 21300000, guid: 8b64a0d6c8bfa6545afcccb6fd4e5604, type: 3}
-  inGameBodySprite: {fileID: 0}
-  bodyTint: {r: 0.28, g: 0.64, b: 0.94, a: 1}
+  inGameBodySprite: {fileID: 21300000, guid: 79e7c58957969904ab64d3e7e307d0d0, type: 3}
+  bodyTint: {r: 1, g: 1, b: 1, a: 1}
   handTint: {r: 0.96, g: 0.8, b: 0.66, a: 1}
   hatAccessorySprite: {fileID: 21300000, guid: 3c5542e928456a7449c740ba6a8ba7c1, type: 3}
-  hatLocalOffset: {x: 0, y: 0.02}
+  hatLocalOffset: {x: 0, y: 0}
   hatLocalScale: 1
   bonusMaxHP: 0
   bonusMeleeStrength: 0
