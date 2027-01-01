@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_storage
   displayName: "R\u01B0\u01A1ng \u0111\u1ED3 (20 \xF4)"
   category: 6
-  icon: {fileID: 21300000, guid: 139332091c5c25d4c9bd8f2149385286, type: 3}
+  icon: {fileID: 21300000, guid: cd919f3bedbf2d94fb22f2232f52f025, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (4.0s) \u0111\u1EC3 \u0111\u1EB7t R\u01B0\u01A1ng \u0111\u1ED3 (20 \xF4)."

@@ -15,12 +15,17 @@ MonoBehaviour:
   itemId: magic_red
   displayName: "\u0110\xE1 Ma Ph\xE1p \u0110\u1ECF"
   category: 0
-  icon: {fileID: 21300000, guid: 25cb6e11a32f41147832c2a5c26a1d39, type: 3}
+  icon: {fileID: 21300000, guid: 37f9b02bc84458b47b8294c817a1442e, type: 3}
   maxStack: 99
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}

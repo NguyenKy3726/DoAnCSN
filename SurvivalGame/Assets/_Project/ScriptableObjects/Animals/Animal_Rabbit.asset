@@ -15,7 +15,7 @@ MonoBehaviour:
   animalId: animal_rabbit
   displayName: "Th\u1ECF tr\u1EAFng"
   temperament: 0
-  icon: {fileID: 21300000, guid: 217320e22c8231141b4d21d49c8062dd, type: 3}
+  icon: {fileID: 21300000, guid: bc20ec6d1e67f7b459b246a2384f068d, type: 3}
   maxHP: 45
   walkSpeed: 1.6
   runSpeed: 4

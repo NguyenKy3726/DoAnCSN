@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "B\u1EABy G\u1ED7"
   category: 4
   tier: 1
-  icon: {fileID: 21300000, guid: 046c2abd4886ced4c8c4bc68aec61e46, type: 3}
+  icon: {fileID: 21300000, guid: 8d7374bc73b4b8a46920bb76d9366011, type: 3}
   prefab: {fileID: 4496406057278391437, guid: 4ad6b5ead6debde44a71af069bf78980, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1
@@ -25,8 +25,6 @@ MonoBehaviour:
   defenseCapBonus: 0
   countsAsBoundary: 1
   zombiePassThrough: 0
-  autoOpenForPlayer: 0
-  doorOpenRadius: 1.6
   hammerHitsRequired: 2
   attackDamage: 0
   attackRange: 0

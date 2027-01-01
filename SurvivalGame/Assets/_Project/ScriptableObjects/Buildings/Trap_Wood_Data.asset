@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Wood Trap
   category: 4
   tier: 1
-  icon: {fileID: 21300000, guid: 046c2abd4886ced4c8c4bc68aec61e46, type: 3}
+  icon: {fileID: 21300000, guid: 8d7374bc73b4b8a46920bb76d9366011, type: 3}
   prefab: {fileID: 8673681143357364548, guid: 66865690fd3c0a54baa76bdecdeb8524, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1

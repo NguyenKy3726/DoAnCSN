@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: stone_pickaxe
   displayName: "Cu\u1ED1c \u0110\xE1"
   category: 2
-  icon: {fileID: 21300000, guid: 9a0d2e9aea7445d48be424d1ac1cb746, type: 3}
+  icon: {fileID: 21300000, guid: 29a17c1f4d92bda409b62f44407246ef, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 9a0d2e9aea7445d48be424d1ac1cb746, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: f997a723f974e0740bf23987385da87e, type: 3}

@@ -15,7 +15,7 @@ MonoBehaviour:
   animalId: animal_bear
   displayName: "G\u1EA5u n\xE2u"
   temperament: 2
-  icon: {fileID: 21300000, guid: 7b5240686ac926b429051826584f2680, type: 3}
+  icon: {fileID: 21300000, guid: 314ad64f9748f714b8c363c3701278b9, type: 3}
   maxHP: 220
   walkSpeed: 1.6
   runSpeed: 3.4

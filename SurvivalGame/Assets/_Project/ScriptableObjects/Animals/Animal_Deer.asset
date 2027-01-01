@@ -15,7 +15,7 @@ MonoBehaviour:
   animalId: animal_deer
   displayName: "H\u01B0\u01A1u"
   temperament: 1
-  icon: {fileID: 21300000, guid: 7809b903ab2068246bc0739872141efd, type: 3}
+  icon: {fileID: 21300000, guid: 99667a1e62ba4e94baad5bdb7cc4a4b9, type: 3}
   maxHP: 100
   walkSpeed: 1.8
   runSpeed: 3.8

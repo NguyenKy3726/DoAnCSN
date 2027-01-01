@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Wood Tesla Tower
   category: 8
   tier: 1
-  icon: {fileID: 21300000, guid: 13d6c2185e211074a8b168a41c518e2d, type: 3}
+  icon: {fileID: 21300000, guid: 7750f1b5322b8204698ae2e6ec6cb147, type: 3}
   prefab: {fileID: 456917343297410922, guid: c83bf34535013ab45a4ba223f02bde39, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1

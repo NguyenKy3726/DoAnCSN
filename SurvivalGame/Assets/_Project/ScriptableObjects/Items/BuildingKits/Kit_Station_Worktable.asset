@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_station_worktable
   displayName: "B\xE0n ch\u1EBF t\u1EA1o (T1)"
   category: 6
-  icon: {fileID: 21300000, guid: 638d589a18a27d14ba2ee20a967821f1, type: 3}
+  icon: {fileID: 21300000, guid: 2559743453b02a44bb1579179589dd1d, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (3.0s) \u0111\u1EC3 \u0111\u1EB7t B\xE0n ch\u1EBF t\u1EA1o (T1)."

@@ -15,12 +15,17 @@ MonoBehaviour:
   itemId: diamond
   displayName: "Kim C\u01B0\u01A1ng"
   category: 0
-  icon: {fileID: 21300000, guid: e8360c74c89b66c439b7186a56d8c42d, type: 3}
+  icon: {fileID: 21300000, guid: 3036b930cd28b3c4db7ff9cfc1bf5ca5, type: 3}
   maxStack: 99
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}

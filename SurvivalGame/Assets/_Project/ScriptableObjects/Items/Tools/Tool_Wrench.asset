@@ -38,4 +38,4 @@ MonoBehaviour:
   cooldown: 0.5
   canRepairAtAnvil: 0
   repairIngredients: []
-  equippedVisualSprite: {fileID: 21300000, guid: 6a6bf9ce981b88b47b5e8208cc2d61e4, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 0948e63f1fb5ab14499e1c3b32810319, type: 3}

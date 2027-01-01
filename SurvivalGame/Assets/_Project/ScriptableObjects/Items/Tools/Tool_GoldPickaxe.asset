@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: gold_pickaxe
   displayName: "Cu\u1ED1c V\xE0ng"
   category: 2
-  icon: {fileID: 21300000, guid: 1542e9e5a2e397843989fad1e6c1e245, type: 3}
+  icon: {fileID: 21300000, guid: ec85041c697f9484ca371390c7893692, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 1542e9e5a2e397843989fad1e6c1e245, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 08142761adeae174aa842370310cb205, type: 3}

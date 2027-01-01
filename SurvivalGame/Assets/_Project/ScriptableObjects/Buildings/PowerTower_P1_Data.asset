@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Power Tower Phase 1
   category: 5
   tier: 1
-  icon: {fileID: 21300000, guid: 9c4c6b00ecb0b814eb5c80c7fcc92b2d, type: 3}
+  icon: {fileID: 21300000, guid: 652e93adfb727184abea06c472456828, type: 3}
   prefab: {fileID: 7617399951674030236, guid: ea753b73b207d314ab238375192f783e, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1

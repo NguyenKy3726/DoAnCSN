@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: diamond_sword
   displayName: "Ki\u1EBFm Kim C\u01B0\u01A1ng"
   category: 3
-  icon: {fileID: 21300000, guid: bccae151069250d409721b2324f739d3, type: 3}
+  icon: {fileID: 21300000, guid: 017d4dc541be7f846882044d308fdd54, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: bccae151069250d409721b2324f739d3, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 1926e8b2ffd76044abce2b9e3fb51809, type: 3}

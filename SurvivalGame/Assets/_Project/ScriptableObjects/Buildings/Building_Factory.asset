@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Nh\xE0 m\xE1y (T2)"
   category: 1
   tier: 2
-  icon: {fileID: 21300000, guid: f7fcbfe8945971c44bce29a8bb42e626, type: 3}
+  icon: {fileID: 21300000, guid: c8e87609449c19543adc2abfd763b538, type: 3}
   prefab: {fileID: 1953310344777813637, guid: e3137d5a2e6c1b941bba522cfbc47e3b, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1

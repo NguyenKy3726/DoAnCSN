@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: gold_sword
   displayName: "Ki\u1EBFm V\xE0ng"
   category: 3
-  icon: {fileID: 21300000, guid: 2ccb32f4f8e00e34e93039498867e1fc, type: 3}
+  icon: {fileID: 21300000, guid: 86841a65a4a1aba4a9affa818c4fc033, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: ef5714fdef1d116429db1fe6c2d72a24, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 2ccb32f4f8e00e34e93039498867e1fc, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 8de106bd39132144fbc5d2ae0b372ade, type: 3}

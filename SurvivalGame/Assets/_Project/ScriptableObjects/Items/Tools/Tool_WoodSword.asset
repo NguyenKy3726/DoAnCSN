@@ -15,10 +15,11 @@ MonoBehaviour:
   itemId: wood_sword
   displayName: "Ki\u1EBFm G\u1ED7"
   category: 3
-  icon: {fileID: 21300000, guid: 935e7f6f5425f70488f34d37bff0fe7a, type: 3}
+  icon: {fileID: 21300000, guid: 47fee1ecda9e3334eb74453e5f9ce729, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
@@ -26,6 +27,7 @@ MonoBehaviour:
   returnContainerOnConsume: {fileID: 0}
   filledWaterItem: {fileID: 0}
   waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}
   slotType: 0
   toolType: 4
@@ -38,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 38cb852093cddd447802cb0fca512cb1, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 0}
+  equippedVisualSprite: {fileID: 21300000, guid: 590537072559a254691e7ce48204dfc7, type: 3}

@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_power_tower_p4
   displayName: "Th\xE1p N\u0103ng L\u01B0\u1EE3ng (P4)"
   category: 6
-  icon: {fileID: 21300000, guid: a1762a19a6279a447a805d5bc6a38b7d, type: 3}
+  icon: {fileID: 21300000, guid: 7ef009ea9c2a85742a5871218bdae1b9, type: 3}
   maxStack: 1
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (8.5s) \u0111\u1EC3 \u0111\u1EB7t Th\xE1p N\u0103ng L\u01B0\u1EE3ng (P4)."

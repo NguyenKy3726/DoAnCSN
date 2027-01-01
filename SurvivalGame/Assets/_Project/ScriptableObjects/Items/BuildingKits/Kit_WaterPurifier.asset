@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_water_purifier
   displayName: "M\xE1y l\u1ECDc n\u01B0\u1EDBc"
   category: 6
-  icon: {fileID: 21300000, guid: 03ec1e73513fd3941bf0461075452dfd, type: 3}
+  icon: {fileID: 21300000, guid: 4da4ba8a6e6df224d92215047fbb3fd9, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (5.0s) \u0111\u1EC3 \u0111\u1EB7t M\xE1y l\u1ECDc n\u01B0\u1EDBc."

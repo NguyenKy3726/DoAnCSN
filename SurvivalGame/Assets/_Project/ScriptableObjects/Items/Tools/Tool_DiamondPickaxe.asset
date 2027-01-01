@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: diamond_pickaxe
   displayName: "Cu\u1ED1c Kim C\u01B0\u01A1ng"
   category: 2
-  icon: {fileID: 21300000, guid: b5070c55b39aef643babae8f6165c02d, type: 3}
+  icon: {fileID: 21300000, guid: 5ac456b0e2129d04d9424cedcb44d96a, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: b5070c55b39aef643babae8f6165c02d, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: c3c15ac027bceb847ba145e14ea6d54c, type: 3}

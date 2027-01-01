@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: silver_sword
   displayName: "Ki\u1EBFm B\u1EA1c"
   category: 3
-  icon: {fileID: 21300000, guid: 58639b07308317849ab7e1f61c6f9c0a, type: 3}
+  icon: {fileID: 21300000, guid: 2b9faf96c6a16a3428b05fb93da8744c, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 332158f28d516a846b99b49cce171f98, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 58639b07308317849ab7e1f61c6f9c0a, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 15404c4ec452f9f448bd13e195eca4a6, type: 3}

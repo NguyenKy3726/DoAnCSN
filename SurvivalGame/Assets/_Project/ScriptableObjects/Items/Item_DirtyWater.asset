@@ -15,11 +15,12 @@ MonoBehaviour:
   itemId: dirty_water
   displayName: "Chai n\u01B0\u1EDBc b\u1EA9n"
   category: 1
-  icon: {fileID: 21300000, guid: 6047bd3d6d73d164890f33b7006887e6, type: 3}
+  icon: {fileID: 21300000, guid: 54b2649605dc49640b3d7248f083a7b7, type: 3}
   maxStack: 99
   description: "N\u01B0\u1EDBc m\xFAc t\u1EEB h\u1ED3. U\u1ED1ng s\u1ED1ng b\u1ECB
     ph\u1EA1t -5% MaxHP & Cho\xE1ng 5s."
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 15
   hygieneChange: 7.5
@@ -27,4 +28,5 @@ MonoBehaviour:
   returnContainerOnConsume: {fileID: 11400000, guid: 513210795051a234c9608b37c8a5016c, type: 2}
   filledWaterItem: {fileID: 0}
   waterUnits: 1
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}

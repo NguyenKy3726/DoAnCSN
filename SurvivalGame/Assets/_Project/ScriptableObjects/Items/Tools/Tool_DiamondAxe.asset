@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: diamond_axe
   displayName: "R\xECu Kim C\u01B0\u01A1ng"
   category: 2
-  icon: {fileID: 21300000, guid: c0d5bafb0ab178d49b90c448f764946c, type: 3}
+  icon: {fileID: 21300000, guid: 175ffdd2f299b1f408df51e07d48b52e, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: cb5c61af75adcb847bf7557e1bd8afa3, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: c0d5bafb0ab178d49b90c448f764946c, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 99797f593467d3d4ba328d77c60903d4, type: 3}

@@ -265,6 +265,21 @@ namespace SurvivalGame.Editor
                 changed = true;
             }
 
+            bool isTerrainTile = fileName.StartsWith("Tile_", StringComparison.OrdinalIgnoreCase);
+            TextureWrapMode targetWrap = isTerrainTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (importer.wrapMode != targetWrap)
+            {
+                importer.wrapMode = targetWrap;
+                changed = true;
+            }
+
+            if (isTerrainTile && settings.spriteMeshType != SpriteMeshType.FullRect)
+            {
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                changed = true;
+            }
+
             if (settings.spriteAlignment != (int)targetAlignment ||
                 Vector2.Distance(settings.spritePivot, targetPivot) > 0.001f)
             {
@@ -285,11 +300,12 @@ namespace SurvivalGame.Editor
         private static void ResolvePpuAndPivot(string fileName, int texWidth, out float ppu, out Vector2 pivot)
         {
             pivot = new Vector2(0.5f, 0.5f);
+            int safeWidth = texWidth > 0 ? texWidth : 128;
 
-            // 1. Vũ khí cầm trên tay (HandItemRenderer): mũi hướng +Y, tâm xoay ở chuôi (0.5, 0.18)
+            // 1. Vũ khí cầm trên tay (HandItemRenderer): mũi hướng +Y, tâm xoay ở chuôi (0.5, 0.18), tự khớp khung 1x1m theo cỡ ảnh bất kỳ
             if (fileName.StartsWith("Held_Tool_", StringComparison.OrdinalIgnoreCase))
             {
-                ppu = texWidth >= 256 ? 256f : 128f;
+                ppu = safeWidth;
                 pivot = new Vector2(0.5f, 0.18f);
                 return;
             }
@@ -297,19 +313,19 @@ namespace SurvivalGame.Editor
             // 2. Nòng Tháp Pháo (TurretHead): miệng chĩa sang +X, tâm xoay lùi về bệ (0.35, 0.5)
             if (fileName.StartsWith("Spr_Bld_CannonHead_", StringComparison.OrdinalIgnoreCase))
             {
-                ppu = texWidth >= 256 ? 256f : 128f;
+                ppu = safeWidth;
                 pivot = new Vector2(0.35f, 0.5f);
                 return;
             }
 
-            // 3. Ô địa hình Seamless 256x256 -> phủ khít 1x1m
+            // 3. Ô địa hình Seamless -> luôn phủ khít đúng 1x1m dù người dùng thay bằng ảnh 256, 512 hay 1024
             if (fileName.StartsWith("Tile_", StringComparison.OrdinalIgnoreCase))
             {
-                ppu = texWidth >= 256 ? texWidth : 256f;
+                ppu = safeWidth;
                 return;
             }
 
-            // 4. Avatar Sảnh chờ (UI Image)
+            // 4. Avatar Sảnh chờ (UI Image có preserveAspect = true)
             if (fileName.StartsWith("Preview_Char_", StringComparison.OrdinalIgnoreCase) ||
                 fileName.StartsWith("Preview_pet_", StringComparison.OrdinalIgnoreCase))
             {
@@ -317,32 +333,15 @@ namespace SurvivalGame.Editor
                 return;
             }
 
-            // 5. Thân, Mũ Top-Down của Player & Thú cưng trong trận: giữ chuẩn khung 1x1m bất kể ảnh 128 hay 256
-            if (fileName.StartsWith("HatTopDown_Char_", StringComparison.OrdinalIgnoreCase) ||
-                fileName.StartsWith("BodyTopDown_Char_", StringComparison.OrdinalIgnoreCase) ||
-                fileName.Equals("Spr_Player_Body_Chibi", StringComparison.OrdinalIgnoreCase) ||
-                fileName.StartsWith("Spr_Pet_", StringComparison.OrdinalIgnoreCase))
-            {
-                ppu = texWidth >= 256 ? 256f : 128f;
-                return;
-            }
-
-            // 6. Bàn tay Chibi 64x64: PPU = 64 để khớp 1.0m đơn vị với RightHand/LeftHand localScale ~0.26
-            if (fileName.Equals("Spr_Player_Hand_Chibi", StringComparison.OrdinalIgnoreCase) ||
-                fileName.Equals("Spr_Projectile_CannonBall", StringComparison.OrdinalIgnoreCase))
-            {
-                ppu = texWidth > 0 ? texWidth : 64f;
-                return;
-            }
-
-            // 7. Gấu hoang vạm vỡ (160x160 @ PPU 100 -> 1.6m to hơn Sói/Hươu 1.0m)
+            // 5. Gấu hoang vạm vỡ (~1.6m to hơn Sói/Hươu 1.0m với mọi độ phân giải ảnh thay thế)
             if (fileName.Equals("Spr_Animal_Bear", StringComparison.OrdinalIgnoreCase))
             {
-                ppu = texWidth >= 150 ? 100f : 128f;
+                ppu = Mathf.Round(safeWidth / 1.6f);
                 return;
             }
 
-            ppu = texWidth >= 256 ? 256f : 128f;
+            // 6. Mọi thực thể & công trình Top-Down 1x1m còn lại: PPU = chiều rộng ảnh để thay ảnh độ phân giải nào cũng vừa khít 1 ô lưới!
+            ppu = safeWidth;
         }
 
         private static Dictionary<string, Sprite> BuildPrioritizedSpriteLookup()

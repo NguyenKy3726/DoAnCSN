@@ -15,12 +15,17 @@ MonoBehaviour:
   itemId: white_flower
   displayName: "Hoa tr\u1EAFng"
   category: 0
-  icon: {fileID: 21300000, guid: 7d14426a59acbb344a86d048d68de06c, type: 3}
+  icon: {fileID: 21300000, guid: ad0cb3f4d6715eb4aa40828c921a2655, type: 3}
   maxStack: 99
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}

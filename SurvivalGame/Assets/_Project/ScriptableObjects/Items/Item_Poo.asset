@@ -15,12 +15,17 @@ MonoBehaviour:
   itemId: poo
   displayName: "Ph\xE2n b\xF3n (Poo)"
   category: 7
-  icon: {fileID: 21300000, guid: df83385b92591bb44b9af78cb7078dbf, type: 3}
+  icon: {fileID: 21300000, guid: 9c80e81b666095f41a52dd1841c341ca, type: 3}
   maxStack: 99
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}

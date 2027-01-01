@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Th\xE1p N\u0103ng L\u01B0\u1EE3ng (P5)"
   category: 5
   tier: 5
-  icon: {fileID: 21300000, guid: 984e605da01f9194db5d131d35fec644, type: 3}
+  icon: {fileID: 21300000, guid: 6e966afcf6142f14fb4c8d82330501e9, type: 3}
   prefab: {fileID: 5468889472034479954, guid: f2be8f810da3fd346968d1d629c02dc0, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1
@@ -25,8 +25,6 @@ MonoBehaviour:
   defenseCapBonus: 600
   countsAsBoundary: 1
   zombiePassThrough: 0
-  autoOpenForPlayer: 0
-  doorOpenRadius: 1.6
   hammerHitsRequired: 4
   attackDamage: 0
   attackRange: 0

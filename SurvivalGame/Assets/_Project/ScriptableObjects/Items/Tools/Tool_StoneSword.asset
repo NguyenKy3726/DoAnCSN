@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: stone_sword
   displayName: "Ki\u1EBFm \u0110\xE1"
   category: 3
-  icon: {fileID: 21300000, guid: 04973ce3574bc7846890ce6dd8392493, type: 3}
+  icon: {fileID: 21300000, guid: df993b16e9c0ce140861057c11869852, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 04973ce3574bc7846890ce6dd8392493, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: c01bf57c77d8cfa44aa1bf0f809f715a, type: 3}

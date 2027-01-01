@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "Th\xE1p \u0110i\u1EC7n Kim C\u01B0\u01A1ng (T6)"
   category: 8
   tier: 6
-  icon: {fileID: 21300000, guid: bb78efa451f888c408b2def85eb3e196, type: 3}
+  icon: {fileID: 21300000, guid: 1737eefdff1c5bd49819590fd4d76cf8, type: 3}
   prefab: {fileID: 2056676659173491254, guid: 6f51d23202218034ebe3285356dd806f, type: 3}
   gridSize: {x: 1, y: 1}
   hasHealth: 1
@@ -25,8 +25,6 @@ MonoBehaviour:
   defenseCapBonus: 0
   countsAsBoundary: 1
   zombiePassThrough: 0
-  autoOpenForPlayer: 0
-  doorOpenRadius: 1.6
   hammerHitsRequired: 4
   attackDamage: 90
   attackRange: 8.5

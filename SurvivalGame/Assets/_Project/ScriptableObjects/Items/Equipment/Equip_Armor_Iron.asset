@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: armor_iron
   displayName: "\xC1o gi\xE1p S\u1EAFt"
   category: 4
-  icon: {fileID: 21300000, guid: 20afc2e73ede8154086a430cd30aeabf, type: 3}
+  icon: {fileID: 21300000, guid: 68adb938bbdec8f418c60ba52f3cd0ab, type: 3}
   maxStack: 1
   description: "M\u1EB7c v\xE0o \xF4 \xC1o gi\xE1p \u0111\u1EC3 t\u0103ng +50 Max
     HP."
@@ -43,4 +43,4 @@ MonoBehaviour:
     amount: 1
   - item: {fileID: 11400000, guid: 1199f913c5d106f47a1d66e18326398d, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 20afc2e73ede8154086a430cd30aeabf, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 68adb938bbdec8f418c60ba52f3cd0ab, type: 3}

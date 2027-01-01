@@ -15,10 +15,11 @@ MonoBehaviour:
   itemId: wood_pickaxe
   displayName: "Cu\u1ED1c G\u1ED7"
   category: 2
-  icon: {fileID: 21300000, guid: 352903e5c9e36e0438a4686b87049f69, type: 3}
+  icon: {fileID: 21300000, guid: 2b99c521309048846b1b8f26e5b0afba, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
@@ -26,6 +27,7 @@ MonoBehaviour:
   returnContainerOnConsume: {fileID: 0}
   filledWaterItem: {fileID: 0}
   waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}
   slotType: 0
   toolType: 2
@@ -38,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 38cb852093cddd447802cb0fca512cb1, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 0}
+  equippedVisualSprite: {fileID: 21300000, guid: 532fefc9b97b8e947a36912a97e4f3c5, type: 3}

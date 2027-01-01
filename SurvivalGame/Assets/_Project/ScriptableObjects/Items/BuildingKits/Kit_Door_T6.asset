@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_door_t6
   displayName: "C\u1EEDa Kim C\u01B0\u01A1ng (T6)"
   category: 6
-  icon: {fileID: 21300000, guid: 6264ba34081084e4b952788de86dc528, type: 3}
+  icon: {fileID: 21300000, guid: 74891a0a8a6a6a548acf1b1c04ef28f9, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (7.0s) \u0111\u1EC3 \u0111\u1EB7t C\u1EEDa Kim C\u01B0\u01A1ng (T6)."

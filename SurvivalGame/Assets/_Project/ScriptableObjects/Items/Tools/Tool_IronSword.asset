@@ -15,10 +15,11 @@ MonoBehaviour:
   itemId: iron_sword
   displayName: "Ki\u1EBFm S\u1EAFt"
   category: 3
-  icon: {fileID: 21300000, guid: 935e7f6f5425f70488f34d37bff0fe7a, type: 3}
+  icon: {fileID: 21300000, guid: e229527dc659f3343a38eeb2ed2a4f8d, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
@@ -26,6 +27,7 @@ MonoBehaviour:
   returnContainerOnConsume: {fileID: 0}
   filledWaterItem: {fileID: 0}
   waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}
   slotType: 0
   toolType: 4
@@ -38,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 24cf2c74cabd22d478b6dc1fc3911946, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 0}
+  equippedVisualSprite: {fileID: 21300000, guid: 741bf8a0fbb527249b66449f6ace81db, type: 3}

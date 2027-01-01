@@ -15,7 +15,7 @@ MonoBehaviour:
   animalId: animal_boar
   displayName: "L\u1EE3n r\u1EEBng"
   temperament: 1
-  icon: {fileID: 21300000, guid: 60b56b28c04d0034ba29dd66b006161a, type: 3}
+  icon: {fileID: 21300000, guid: 17d042deef997904e82f9f4e13ce90c9, type: 3}
   maxHP: 120
   walkSpeed: 1.7
   runSpeed: 3.5

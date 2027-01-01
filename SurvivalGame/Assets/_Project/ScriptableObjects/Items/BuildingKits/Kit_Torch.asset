@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_torch
   displayName: "\u0110u\u1ED1c"
   category: 6
-  icon: {fileID: 21300000, guid: 4f2e24380a874b94b9233305c26758b7, type: 3}
+  icon: {fileID: 21300000, guid: e98538a044f48054fb4f6b782f19bafc, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (1.5s) \u0111\u1EC3 \u0111\u1EB7t \u0110u\u1ED1c."

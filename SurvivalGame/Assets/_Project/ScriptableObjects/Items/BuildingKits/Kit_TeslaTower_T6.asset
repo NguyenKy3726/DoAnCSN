@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_tesla_t6
   displayName: "Th\xE1p \u0110i\u1EC7n Kim C\u01B0\u01A1ng (T6)"
   category: 6
-  icon: {fileID: 21300000, guid: bb78efa451f888c408b2def85eb3e196, type: 3}
+  icon: {fileID: 21300000, guid: 1737eefdff1c5bd49819590fd4d76cf8, type: 3}
   maxStack: 1
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (10.0s) \u0111\u1EC3 \u0111\u1EB7t Th\xE1p \u0110i\u1EC7n Kim C\u01B0\u01A1ng

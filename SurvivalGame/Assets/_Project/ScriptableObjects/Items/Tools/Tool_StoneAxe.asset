@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: stone_axe
   displayName: "R\xECu \u0110\xE1"
   category: 2
-  icon: {fileID: 21300000, guid: 920dcbd5c443d9446b8b08afb0a8df01, type: 3}
+  icon: {fileID: 21300000, guid: 8bce2da46d4a13c449c95ff705589462, type: 3}
   maxStack: 1
   description: 
   hpRestore: 0
@@ -40,4 +40,4 @@ MonoBehaviour:
   repairIngredients:
   - item: {fileID: 11400000, guid: 69bfb3d195f02954692d55630f815612, type: 2}
     amount: 1
-  equippedVisualSprite: {fileID: 21300000, guid: 920dcbd5c443d9446b8b08afb0a8df01, type: 3}
+  equippedVisualSprite: {fileID: 21300000, guid: 54d943e297bbb6f49a3907f7528be5f0, type: 3}

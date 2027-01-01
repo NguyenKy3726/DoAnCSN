@@ -100,6 +100,7 @@ MonoBehaviour:
   _visualRenderer: {fileID: 7813752819106748185}
   _closedColor: {r: 1, g: 1, b: 1, a: 1}
   _openColor: {r: 1, g: 1, b: 1, a: 0.72}
+  _isOpen: 0
 --- !u!1 &6741707431631292788
 GameObject:
   m_ObjectHideFlags: 0
@@ -179,7 +180,7 @@ SpriteRenderer:
   m_SortingLayerID: -1252248263
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: eb0075e41fed04c439726f6c616fea78, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6c13f07cdf004ac439906921aaf70370, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

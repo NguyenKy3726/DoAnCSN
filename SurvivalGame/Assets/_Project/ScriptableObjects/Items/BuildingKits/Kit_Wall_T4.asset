@@ -15,7 +15,7 @@ MonoBehaviour:
   itemId: kit_wall_t4
   displayName: "T\u01B0\u1EDDng B\u1EA1c (T4)"
   category: 6
-  icon: {fileID: 21300000, guid: fa88f75472b0e284291551c95e1e7300, type: 3}
+  icon: {fileID: 21300000, guid: a529780c9ffc6e94d99fa31aa651b72d, type: 3}
   maxStack: 99
   description: "Ch\u1ECDn tr\xEAn Hotbar v\xE0 nh\u1EA5n gi\u1EEF Chu\u1ED9t tr\xE1i
     (5.5s) \u0111\u1EC3 \u0111\u1EB7t T\u01B0\u1EDDng B\u1EA1c (T4)."

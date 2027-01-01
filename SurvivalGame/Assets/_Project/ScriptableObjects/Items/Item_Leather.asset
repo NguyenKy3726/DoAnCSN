@@ -15,12 +15,17 @@ MonoBehaviour:
   itemId: leather
   displayName: "Da th\xFA"
   category: 0
-  icon: {fileID: 21300000, guid: d8346d1d3d99f6645af70f29071ef82e, type: 3}
+  icon: {fileID: 21300000, guid: d84aeff46e28bc646b8883bf0e12e0ca, type: 3}
   maxStack: 99
   description: 
   hpRestore: 0
+  hpRestoreMaxHpPercent: 0
   hungerRestore: 0
   thirstRestore: 0
   hygieneChange: 0
   causesRawFoodPenalty: 0
+  returnContainerOnConsume: {fileID: 0}
+  filledWaterItem: {fileID: 0}
+  waterUnits: 0
+  teleportsToTent: 0
   buildingToPlace: {fileID: 0}
