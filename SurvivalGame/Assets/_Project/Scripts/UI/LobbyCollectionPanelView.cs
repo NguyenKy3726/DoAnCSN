@@ -95,6 +95,7 @@ namespace SurvivalGame.UI
         private bool _dragConsumed;
         private float _charMachineBounceTimer;
         private float _petMachineBounceTimer;
+        private bool _hasExplicitVisibilityRequest;
         private readonly List<int> _renderOrderIndices = new List<int>(12);
 
         public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
@@ -127,7 +128,8 @@ namespace SurvivalGame.UI
             if (_revealContinueButton != null) _revealContinueButton.onClick.AddListener(() => OnRevealContinueClicked?.Invoke());
 
             HideRevealPopup();
-            Hide();
+            if (!_hasExplicitVisibilityRequest)
+                Hide();
         }
 
         private void Update()
@@ -151,12 +153,14 @@ namespace SurvivalGame.UI
 
         public void Show(bool snapCarouselImmediate = true)
         {
+            _hasExplicitVisibilityRequest = true;
             _snapImmediateNextLayout = snapCarouselImmediate;
             if (_panelRoot != null) _panelRoot.SetActive(true);
         }
 
         public void Hide()
         {
+            _hasExplicitVisibilityRequest = true;
             HideRevealPopup();
             if (_panelRoot != null) _panelRoot.SetActive(false);
         }
@@ -324,6 +328,7 @@ namespace SurvivalGame.UI
             if (_revealArtworkImage != null)
             {
                 _revealArtworkImage.sprite = artwork;
+                _revealArtworkImage.preserveAspect = true;
                 _revealArtworkImage.enabled = artwork != null;
                 _revealArtworkImage.color = Color.white;
             }

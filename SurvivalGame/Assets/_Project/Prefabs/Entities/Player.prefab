@@ -474,9 +474,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d0b45dd778d33d7418550bf465fcd303, type: 2}
   - {fileID: 11400000, guid: 45e439da510ff0b4cb6e2abc33966ad1, type: 2}
   - {fileID: 11400000, guid: 2e8a30f1a79eb6d43aaab1859352ecce, type: 2}
-  - {fileID: 11400000, guid: 3ec4999851936e144af84f19b843aa36, type: 2}
   - {fileID: 11400000, guid: 3781fcbad202f5945be20c1ff1489f69, type: 2}
   - {fileID: 11400000, guid: 57b58ec3736f7da4b9067f10c36e5c75, type: 2}
+  - {fileID: 11400000, guid: 3ec4999851936e144af84f19b843aa36, type: 2}
   _characterOverride: {fileID: 0}
   _activeCharacterId: Char_Survivor
   _activeCharacterName: "Ng\u01B0\u1EDDi S\u1ED1ng S\xF3t"

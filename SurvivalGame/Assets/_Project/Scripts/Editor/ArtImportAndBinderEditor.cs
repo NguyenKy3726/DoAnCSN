@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay.Animals;
@@ -142,10 +144,19 @@ namespace SurvivalGame.Editor
             int kitCount = SyncBuildingKitIcons(spriteMap);
             int tileCount = BindTerrainTiles(spriteMap);
 
+            string prevScene = SceneManager.GetActiveScene().path;
+            List<string> lobbyReport = new List<string>();
+            PrefabFactoryAndValidatorEditor.RepairLobbyAndGameplayCharacterWiring(lobbyReport);
             PrefabFactoryAndValidatorEditor.SyncSaveCatalog(out string catalogSummary);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+
+            if (!string.IsNullOrEmpty(prevScene) && File.Exists(prevScene) &&
+                SceneManager.GetActiveScene().path != prevScene)
+            {
+                EditorSceneManager.OpenScene(prevScene, OpenSceneMode.Single);
+            }
 
             Debug.Log(
                 $"[ArtBinder] HOÀN TẤT IMPORT & AUTO-BIND ART (BƯỚC 13.1)!\n" +
@@ -157,6 +168,7 @@ namespace SurvivalGame.Editor
                 $"• Zombie & Động vật hoang dã: {entityCount} cập nhật\n" +
                 $"• Mỏ tài nguyên & Công trình / Đạn pháo: {resCount + bldCount} cập nhật\n" +
                 $"• Ô địa hình Tilemap: {tileCount} cập nhật\n" +
+                $"{string.Join("\n", lobbyReport)}\n" +
                 $"• SaveCatalog: {catalogSummary}");
         }
 

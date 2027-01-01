@@ -49,6 +49,7 @@ namespace SurvivalGame.UI
             if (_artworkImage != null)
             {
                 _artworkImage.sprite = data.PreviewSprite;
+                _artworkImage.preserveAspect = true;
                 _artworkImage.enabled = data.PreviewSprite != null;
                 _artworkImage.color = data.IsUnlocked ? Color.white : SilhouetteLockedColor;
             }

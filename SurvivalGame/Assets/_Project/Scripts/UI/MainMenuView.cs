@@ -122,6 +122,7 @@ namespace SurvivalGame.UI
             if (_previewPetImage != null)
             {
                 _previewPetImage.sprite = selectedPetSprite;
+                _previewPetImage.preserveAspect = true;
                 _previewPetImage.enabled = selectedPetSprite != null;
             }
 
@@ -140,6 +141,7 @@ namespace SurvivalGame.UI
             if (_previewCharacterImage != null && characterSprite != null)
             {
                 _previewCharacterImage.sprite = characterSprite;
+                _previewCharacterImage.preserveAspect = true;
                 _previewCharacterImage.color = Color.white;
                 _previewCharacterImage.enabled = true;
             }

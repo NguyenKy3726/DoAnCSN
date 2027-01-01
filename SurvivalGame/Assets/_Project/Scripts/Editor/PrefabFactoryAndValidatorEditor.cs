@@ -1,22 +1,33 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay;
 using SurvivalGame.Gameplay.Animals;
 using SurvivalGame.Gameplay.Buildings;
+using SurvivalGame.Gameplay.Player;
 using SurvivalGame.Gameplay.Resources;
+using SurvivalGame.UI;
 
 namespace SurvivalGame.Editor
 {
     /// <summary>
-    /// Bộ công cụ Editor cốt lõi phục vụ lâu dài cho dự án:
-    /// 1. Tạo nhanh Prefab chuẩn hóa (Công trình 1x1 / Cửa 0.96x0.42 / Mỏ tài nguyên / Động vật) nối sẵn Data SO & SaveCatalog.
-    /// 2. Đồng bộ 1-Click SaveCatalog_Default.asset + Dọn sạch Missing Script & kiểm tra tính toàn vẹn trên toàn bộ Prefab & 3 Scene.
+    /// Bộ công cụ Editor cốt lõi phục vụ kiểm định, khởi tạo bù tham chiếu Scene & tạo Prefab chuẩn hóa:
+    /// 1. Validate, Clean Scenes, Repair Lobby (6 Nhân vật + 4 Thú cưng) & Sync SaveCatalog (1-Click):
+    ///    - Quét dọn 100% Missing Script trên toàn bộ Prefab & 3 Scene cốt lõi.
+    ///    - Xóa sạch bảng dọc cũ (PetRosterPanel / PetShopPanel) còn sót bất kỳ đâu trong 01_MainMenu.
+    ///    - Tự động nạp đủ 6 CharacterDataSO (Char_Survivor đứng đầu) & 4 PetDataSO vào MainMenuPresenter,
+    ///      nối lại MainMenuView, LobbyCollectionPanelView (8 ô CarouselSlot_0..7), cập nhật PlayerPreview
+    ///      ngoài Edit Mode sang Chibi mới và đồng bộ 6 Nhân vật sang Player.prefab & 02_Gameplay.unity.
+    ///    - Đồng bộ SaveCatalog_Default.asset.
+    /// 2. Prefab Creator Wizard: Tạo nhanh Prefab chuẩn hóa (Công trình 1x1 / Cửa / Mỏ tài nguyên / Động vật).
     /// </summary>
     public class PrefabFactoryAndValidatorEditor : EditorWindow
     {
@@ -27,11 +38,25 @@ namespace SurvivalGame.Editor
             WildAnimal = 2
         }
 
+        private const string MainMenuScenePath = "Assets/_Project/Scenes/01_MainMenu.unity";
+        private const string GameplayScenePath = "Assets/_Project/Scenes/02_Gameplay.unity";
+        private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Entities/Player.prefab";
+
         private static readonly string[] CoreScenes =
         {
             "Assets/_Project/Scenes/00_Bootstrap.unity",
-            "Assets/_Project/Scenes/01_MainMenu.unity",
-            "Assets/_Project/Scenes/02_Gameplay.unity"
+            MainMenuScenePath,
+            GameplayScenePath
+        };
+
+        private static readonly string[] PreferredCharacterOrder =
+        {
+            "Char_Survivor",
+            "Char_Warrior",
+            "Char_Scout",
+            "Char_Engineer",
+            "Char_Prospector",
+            "Char_FrostGuard"
         };
 
         private PrefabTemplateKind _kind = PrefabTemplateKind.Building1x1;
@@ -51,9 +76,11 @@ namespace SurvivalGame.Editor
             }
 
             string prevScene = SceneManager.GetActiveScene().path;
+            List<string> lobbyReport = new List<string>();
 
             int cleanedPrefabs = CleanAndAuditAllPrefabs(out int prefabTotal);
             int cleanedScenes = CleanLegacyNodesAndMissingScriptsInScenes();
+            RepairLobbyAndGameplayCharacterWiring(lobbyReport);
             SyncSaveCatalog(out string catalogSummary);
 
             AssetDatabase.SaveAssets();
@@ -66,9 +93,10 @@ namespace SurvivalGame.Editor
             }
 
             Debug.Log(
-                $"[Validator] KIỂM TRA HOÀN TẤT (0 Missing Scripts)!\n" +
+                $"[Validator] KIỂM TRA, SỬA SẢNH CHỜ & ĐỒNG BỘ HOÀN TẤT (0 Missing Scripts)!\n" +
                 $"• Prefab đã quét: {prefabTotal} (đã gỡ {cleanedPrefabs} khe script cũ nếu có)\n" +
-                $"• 3 Scene chuẩn: Đã dọn {cleanedScenes} thành phần thừa/cũ\n" +
+                $"• 3 Scene chuẩn: Đã dọn {cleanedScenes} thành phần thừa/cũ (PetRosterPanel/PetShopPanel)\n" +
+                $"{string.Join("\n", lobbyReport)}\n" +
                 $"• SaveCatalog_Default: {catalogSummary}");
         }
 
@@ -79,6 +107,343 @@ namespace SurvivalGame.Editor
             win.minSize = new Vector2(440f, 300f);
             win.Show();
         }
+
+        // ==================== KIỂM TRA & KHỞI TẠO ĐẦY ĐỦ SẢNH CHỜ 6 NHÂN VẬT + 4 THÚ CƯNG ====================
+
+        /// <summary>
+        /// Kiểm tra và bù toàn bộ tham chiếu còn thiếu ở 01_MainMenu.unity, Player.prefab và 02_Gameplay.unity.
+        /// Được gọi chung bởi cả Menu 1 (Validate & Clean) lẫn Menu 3 (Import & Auto-Bind Art).
+        /// </summary>
+        public static void RepairLobbyAndGameplayCharacterWiring(List<string> report = null)
+        {
+            // QUAN TRỌNG: Phải gọi LoadSortedCharacters / LoadSortedPets SAU MỖI LỆNH EditorSceneManager.OpenScene(..., Single)
+            // vì OpenScene(Single) tự gọi UnloadUnusedAssets() sẽ hủy native pointer của các ScriptableObject chưa được Scene cũ tham chiếu!
+
+            // 1. Mở 01_MainMenu.unity trước, sau đó nạp tươi 6 CharacterDataSO & 4 PetDataSO từ AssetDatabase
+            if (File.Exists(MainMenuScenePath))
+            {
+                Scene menuScene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+                List<CharacterDataSO> menuChars = LoadSortedCharacters();
+                List<PetDataSO> menuPets = LoadSortedPets();
+                WorldConfigSO worldConfig = EditorAssetHelper.FindFirstAsset<WorldConfigSO>();
+
+                report?.Add($"• Bộ sưu tập nạp sau khi mở 01_MainMenu: {menuChars.Count} CharacterDataSO, {menuPets.Count} PetDataSO.");
+                if (menuChars.Count < 6)
+                    report?.Add($"  [CẢNH BÁO] Chưa đủ 6 CharacterDataSO (hiện có {menuChars.Count}).");
+
+                if (RepairMainMenuScene(menuScene, menuChars, menuPets, worldConfig, report))
+                {
+                    EditorSceneManager.SaveScene(menuScene, MainMenuScenePath);
+                }
+            }
+            else
+            {
+                report?.Add($"  [LỖI] Không tìm thấy {MainMenuScenePath}");
+            }
+
+            // 2. Đồng bộ 6 Nhân vật tươi sang Player.prefab & 02_Gameplay.unity
+            SyncGameplayAndPrefabCharacters(report);
+        }
+
+        private static bool RepairMainMenuScene(
+            Scene scene,
+            List<CharacterDataSO> characters,
+            List<PetDataSO> pets,
+            WorldConfigSO worldConfig,
+            List<string> report)
+        {
+            bool dirty = false;
+
+            // A. Xóa sạch bảng dọc cũ PetRosterPanel / PetShopPanel còn sót ở bất kỳ tầng con nào
+            int removedLegacy = EditorAssetHelper.RemoveObjectsByNamesInScene(scene, "PetRosterPanel", "PetShopPanel");
+            if (removedLegacy > 0)
+            {
+                report?.Add($"• 01_MainMenu: Đã xóa {removedLegacy} bảng cũ (PetRosterPanel/PetShopPanel) còn sót.");
+                dirty = true;
+            }
+
+            MainMenuPresenter presenter = EditorAssetHelper.FindInScene<MainMenuPresenter>(scene);
+            MainMenuView menuView = EditorAssetHelper.FindInScene<MainMenuView>(scene);
+            LobbyCollectionPanelView collectionView = EditorAssetHelper.FindInScene<LobbyCollectionPanelView>(scene);
+
+            if (presenter == null) report?.Add("  [LỖI] Không tìm thấy MainMenuPresenter trong 01_MainMenu!");
+            if (menuView == null) report?.Add("  [LỖI] Không tìm thấy MainMenuView trong 01_MainMenu!");
+            if (collectionView == null) report?.Add("  [LỖI] Không tìm thấy LobbyCollectionPanelView trong 01_MainMenu!");
+
+            // B. Nạp đủ 6 Nhân vật (loại sạch phần tử null) + 4 Thú cưng vào MainMenuPresenter
+            if (presenter != null)
+            {
+                SerializedObject pSO = new SerializedObject(presenter);
+                SerializedProperty charsProp = pSO.FindProperty("_lobbyCharacters");
+                int validOldChars = CountNonNullElements(charsProp);
+                bool hadCollectionView = pSO.FindProperty("_collectionView").objectReferenceValue != null;
+
+                pSO.FindProperty("_menuView").objectReferenceValue = menuView;
+                pSO.FindProperty("_collectionView").objectReferenceValue = collectionView;
+                if (worldConfig != null)
+                    pSO.FindProperty("_worldConfig").objectReferenceValue = worldConfig;
+
+                EditorAssetHelper.WriteObjectList(charsProp, characters);
+                EditorAssetHelper.WriteObjectList(pSO.FindProperty("_lobbyPets"), pets);
+                pSO.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(presenter);
+                dirty = true;
+
+                report?.Add($"• MainMenuPresenter: _lobbyCharacters hợp lệ {validOldChars} -> {characters.Count}, " +
+                            $"_lobbyPets -> {pets.Count}, _collectionView={(hadCollectionView ? "OK" : "ĐÃ NỐI")}.");
+            }
+
+            // C. Nối MainMenuView & cập nhật trực tiếp PlayerPreview ngoài Edit Mode sang Char_Survivor Chibi mới
+            CharacterDataSO defaultChar = characters.Count > 0 ? characters[0] : null;
+            if (menuView != null)
+            {
+                SerializedObject vSO = new SerializedObject(menuView);
+
+                Transform playerPreviewTr = EditorAssetHelper.FindTransformInScene(scene, "PlayerPreview");
+                Transform petPreviewTr = EditorAssetHelper.FindTransformInScene(scene, "PetPreview");
+                Transform heroNameTr = EditorAssetHelper.FindTransformInScene(scene, "HeroNameText");
+                Transform heroPerkTr = EditorAssetHelper.FindTransformInScene(scene, "HeroPerkSummaryText");
+                Transform petSummaryTr = EditorAssetHelper.FindTransformInScene(scene, "SelectedPetSummaryText");
+                Transform stageTr = EditorAssetHelper.FindTransformInScene(scene, "CharacterPreviewStage");
+                Transform leftShopBtnTr = EditorAssetHelper.FindTransformInScene(scene, "Left_PetShopButton");
+
+                Image playerImg = playerPreviewTr != null ? playerPreviewTr.GetComponent<Image>() : null;
+                Image petImg = petPreviewTr != null ? petPreviewTr.GetComponent<Image>() : null;
+                TMP_Text heroNameTxt = heroNameTr != null ? heroNameTr.GetComponent<TMP_Text>() : null;
+                TMP_Text heroPerkTxt = heroPerkTr != null ? heroPerkTr.GetComponent<TMP_Text>() : null;
+                TMP_Text petSummaryTxt = petSummaryTr != null ? petSummaryTr.GetComponent<TMP_Text>() : null;
+
+                Button stageBtn = null;
+                if (stageTr != null)
+                {
+                    stageBtn = EditorAssetHelper.GetOrAddComponent<Button>(stageTr.gameObject);
+                    if (!stageTr.TryGetComponent(out Image stageHitBg))
+                    {
+                        stageHitBg = stageTr.gameObject.AddComponent<Image>();
+                        stageHitBg.color = new Color(1f, 1f, 1f, 0f);
+                    }
+                    stageHitBg.raycastTarget = true;
+                }
+
+                Button leftShopBtn = leftShopBtnTr != null ? leftShopBtnTr.GetComponent<Button>() : null;
+
+                if (playerImg != null) vSO.FindProperty("_previewCharacterImage").objectReferenceValue = playerImg;
+                if (petImg != null) vSO.FindProperty("_previewPetImage").objectReferenceValue = petImg;
+                if (heroNameTxt != null) vSO.FindProperty("_heroNameText").objectReferenceValue = heroNameTxt;
+                if (heroPerkTxt != null) vSO.FindProperty("_heroPerkSummaryText").objectReferenceValue = heroPerkTxt;
+                if (petSummaryTxt != null) vSO.FindProperty("_selectedPetSummaryText").objectReferenceValue = petSummaryTxt;
+                if (stageBtn != null) vSO.FindProperty("_previewStageButton").objectReferenceValue = stageBtn;
+                if (leftShopBtn != null) vSO.FindProperty("_petShopButton").objectReferenceValue = leftShopBtn;
+
+                vSO.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(menuView);
+
+                if (defaultChar != null)
+                {
+                    Sprite targetPreview = defaultChar.previewSprite != null
+                        ? defaultChar.previewSprite
+                        : AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Characters/Preview_Char_Survivor.png");
+
+                    if (playerImg != null && targetPreview != null)
+                    {
+                        string oldSprName = playerImg.sprite != null ? playerImg.sprite.name : "NULL";
+                        playerImg.sprite = targetPreview;
+                        playerImg.color = Color.white;
+                        playerImg.preserveAspect = true;
+                        playerImg.enabled = true;
+                        EditorUtility.SetDirty(playerImg);
+                        report?.Add($"• Sân khấu Sảnh chờ (PlayerPreview): '{oldSprName}' -> '{targetPreview.name}'.");
+                    }
+
+                    if (heroNameTxt != null)
+                    {
+                        heroNameTxt.text = defaultChar.displayName.ToUpperInvariant();
+                        EditorUtility.SetDirty(heroNameTxt);
+                    }
+
+                    if (heroPerkTxt != null)
+                    {
+                        heroPerkTxt.text = LobbyCollectionService.BuildCompactLobbyCharacterLine(defaultChar);
+                        EditorUtility.SetDirty(heroPerkTxt);
+                    }
+                }
+
+                if (petImg != null)
+                {
+                    petImg.preserveAspect = true;
+                    EditorUtility.SetDirty(petImg);
+                }
+
+                if (leftShopBtnTr != null)
+                {
+                    TMP_Text btnLabel = leftShopBtnTr.GetComponentInChildren<TMP_Text>(true);
+                    if (btnLabel != null)
+                    {
+                        btnLabel.text = "NHÂN VẬT\n& THÚ CƯNG";
+                        EditorUtility.SetDirty(btnLabel);
+                    }
+                }
+
+                dirty = true;
+            }
+
+            // D. Kiểm tra & nối đủ 8 ô CarouselSlot_0..7 của LobbyCollectionPanelView
+            if (collectionView != null)
+            {
+                SerializedObject cSO = new SerializedObject(collectionView);
+
+                Transform panelTr = EditorAssetHelper.FindTransformInScene(scene, "LobbyCollectionPanel");
+                if (panelTr != null && cSO.FindProperty("_panelRoot").objectReferenceValue == null)
+                    cSO.FindProperty("_panelRoot").objectReferenceValue = panelTr.gameObject;
+
+                List<CarouselItemSlotView> slots = new List<CarouselItemSlotView>(8);
+                for (int i = 0; i < 8; i++)
+                {
+                    Transform slotTr = EditorAssetHelper.FindTransformInScene(scene, $"CarouselSlot_{i}");
+                    if (slotTr == null) continue;
+
+                    CarouselItemSlotView slotView = EditorAssetHelper.GetOrAddComponent<CarouselItemSlotView>(slotTr.gameObject);
+                    WireCarouselSlot(slotView, slotTr);
+                    slots.Add(slotView);
+                }
+
+                if (slots.Count > 0)
+                    EditorAssetHelper.WriteObjectList(cSO.FindProperty("_carouselSlots"), slots);
+
+                Transform revealArtTr = EditorAssetHelper.FindTransformInScene(scene, "RevealArtwork");
+                if (revealArtTr != null && revealArtTr.TryGetComponent(out Image revealImg))
+                {
+                    revealImg.preserveAspect = true;
+                    EditorUtility.SetDirty(revealImg);
+                    if (cSO.FindProperty("_revealArtworkImage").objectReferenceValue == null)
+                        cSO.FindProperty("_revealArtworkImage").objectReferenceValue = revealImg;
+                }
+
+                cSO.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(collectionView);
+                dirty = true;
+
+                report?.Add($"• LobbyCollectionPanelView: Đã nối chuẩn {slots.Count} ô CarouselSlot & bật preserveAspect.");
+            }
+
+            return dirty;
+        }
+
+        private static void WireCarouselSlot(CarouselItemSlotView slotView, Transform slotTr)
+        {
+            SerializedObject sSO = new SerializedObject(slotView);
+            sSO.FindProperty("_slotRect").objectReferenceValue = slotTr.GetComponent<RectTransform>();
+
+            Button btn = slotTr.GetComponent<Button>();
+            if (btn != null) sSO.FindProperty("_clickButton").objectReferenceValue = btn;
+
+            Transform artTr = slotTr.Find("Artwork");
+            if (artTr != null && artTr.TryGetComponent(out Image artImg))
+            {
+                artImg.preserveAspect = true;
+                EditorUtility.SetDirty(artImg);
+                sSO.FindProperty("_artworkImage").objectReferenceValue = artImg;
+            }
+
+            Transform checkTr = slotTr.Find("EquippedMiniCheck");
+            if (checkTr != null && checkTr.TryGetComponent(out Image checkImg))
+                sSO.FindProperty("_equippedBadgeImage").objectReferenceValue = checkImg;
+
+            Transform shadowTr = slotTr.Find("GroundShadow");
+            if (shadowTr != null && shadowTr.TryGetComponent(out Image shadowImg))
+                sSO.FindProperty("_groundShadowImage").objectReferenceValue = shadowImg;
+
+            sSO.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(slotView);
+        }
+
+        private static void SyncGameplayAndPrefabCharacters(List<string> report)
+        {
+            if (File.Exists(PlayerPrefabPath))
+            {
+                List<CharacterDataSO> prefabChars = LoadSortedCharacters();
+                GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+                try
+                {
+                    if (root.TryGetComponent(out PlayerCharacterController pcc))
+                    {
+                        SerializedObject so = new SerializedObject(pcc);
+                        so.Update();
+                        EditorAssetHelper.WriteObjectList(so.FindProperty("_allCharacters"), prefabChars);
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+                        report?.Add($"• Player.prefab: Đã đồng bộ {prefabChars.Count} CharacterDataSO vào PlayerCharacterController.");
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            if (File.Exists(GameplayScenePath))
+            {
+                Scene gpScene = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+                List<CharacterDataSO> gpChars = LoadSortedCharacters();
+                PlayerCharacterController gpPcc = EditorAssetHelper.FindInScene<PlayerCharacterController>(gpScene);
+                if (gpPcc != null)
+                {
+                    SerializedObject so = new SerializedObject(gpPcc);
+                    so.Update();
+                    EditorAssetHelper.WriteObjectList(so.FindProperty("_allCharacters"), gpChars);
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(gpPcc);
+                    EditorUtility.SetDirty(gpPcc);
+                    EditorSceneManager.SaveScene(gpScene, GameplayScenePath);
+                    report?.Add($"• 02_Gameplay.unity: Đã đồng bộ {gpChars.Count} CharacterDataSO vào Player.");
+                }
+            }
+        }
+
+        private static List<CharacterDataSO> LoadSortedCharacters()
+        {
+            List<CharacterDataSO> raw = EditorAssetHelper.FindAllAssets<CharacterDataSO>();
+            raw.Sort((a, b) =>
+            {
+                int ia = GetPreferredCharRank(a);
+                int ib = GetPreferredCharRank(b);
+                if (ia != ib) return ia.CompareTo(ib);
+                return string.Compare(a.characterId, b.characterId, StringComparison.OrdinalIgnoreCase);
+            });
+            return raw;
+        }
+
+        private static int GetPreferredCharRank(CharacterDataSO c)
+        {
+            if (c == null) return 999;
+            for (int i = 0; i < PreferredCharacterOrder.Length; i++)
+            {
+                if (string.Equals(c.characterId, PreferredCharacterOrder[i], StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            return c.isDefaultUnlocked ? 0 : 100;
+        }
+
+        private static List<PetDataSO> LoadSortedPets()
+        {
+            List<PetDataSO> raw = EditorAssetHelper.FindAllAssets<PetDataSO>();
+            raw.Sort((a, b) => ((int)a.petType).CompareTo((int)b.petType));
+            return raw;
+        }
+
+        private static int CountNonNullElements(SerializedProperty arrayProp)
+        {
+            if (arrayProp == null || !arrayProp.isArray) return 0;
+            int valid = 0;
+            for (int i = 0; i < arrayProp.arraySize; i++)
+            {
+                if (arrayProp.GetArrayElementAtIndex(i).objectReferenceValue != null)
+                    valid++;
+            }
+            return valid;
+        }
+
+        // ==================== GIAO DIỆN TẠO PREFAB CHUẨN HÓA (FLYWEIGHT) ====================
 
         private void OnGUI()
         {
@@ -275,20 +640,18 @@ namespace SurvivalGame.Editor
                 Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
                 bool modified = false;
 
+                int removedLegacyPanels = EditorAssetHelper.RemoveObjectsByNamesInScene(scene, "PetRosterPanel", "PetShopPanel");
+                if (removedLegacyPanels > 0)
+                {
+                    totalCleaned += removedLegacyPanels;
+                    modified = true;
+                }
+
                 GameObject[] roots = scene.GetRootGameObjects();
                 for (int r = 0; r < roots.Length; r++)
                 {
                     GameObject root = roots[r];
                     if (root == null) continue;
-
-                    // Xóa hẳn bảng PetShopPanel dọc cũ còn sót trong 01_MainMenu (đã thay bằng LobbyCollectionPanel 3 Tab)
-                    Transform legacyPetPanel = root.transform.Find("PetShopPanel");
-                    if (legacyPetPanel != null)
-                    {
-                        DestroyImmediate(legacyPetPanel.gameObject);
-                        totalCleaned++;
-                        modified = true;
-                    }
 
                     int removedMissing = EditorAssetHelper.RemoveAllMissingScriptsInHierarchy(root);
                     if (removedMissing > 0)
@@ -351,4 +714,3 @@ namespace SurvivalGame.Editor
     }
 }
 #endif
-
