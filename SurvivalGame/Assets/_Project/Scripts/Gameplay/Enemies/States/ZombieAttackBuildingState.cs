@@ -45,15 +45,19 @@ namespace SurvivalGame.Gameplay.Enemies
                 return;
             }
 
+            _zombie.FaceWorldPoint(target.transform.position, deltaTime);
+
             _attackTimer -= deltaTime;
             if (_attackTimer <= 0f)
             {
                 _attackTimer = _zombie.EffectiveAttackCooldown;
+                _zombie.TriggerAttackLunge();
 
                 // IsPlayerAttack = false để TrapBuilding tự kích hoạt phản sát thương chuẩn 1 lần
                 target.TakeDamage(new DamageInfo
                 {
                     Amount = _zombie.EffectiveAttackDamage,
+                    Attacker = _zombie.gameObject,
                     IsPlayerAttack = false
                 });
             }

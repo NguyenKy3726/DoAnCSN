@@ -48,6 +48,8 @@ namespace SurvivalGame.UI
         private bool _isNightChilled;
         private float _currentTempRatio = 1f;
         private float _currentFrostAlpha;
+        private float _lastKnownHp = -1f;
+        private float _hpHurtBlinkTimer;
 
         private void Awake()
         {
@@ -71,11 +73,27 @@ namespace SurvivalGame.UI
             ApplyRingBlink(_thirstMeter, _thirstCritical, blinkColor);
             ApplyRingBlink(_hygieneMeter, _hygieneCritical, blinkColor);
 
+            if (_hpHurtBlinkTimer > 0f)
+            {
+                _hpHurtBlinkTimer = Mathf.Max(0f, _hpHurtBlinkTimer - Time.unscaledDeltaTime);
+                float t = Mathf.Clamp01(_hpHurtBlinkTimer / 0.28f);
+                if (_hpMeter.warningRing != null)
+                    _hpMeter.warningRing.color = Color.Lerp(_normalRingColor, _dangerRingColor, t);
+                if (_hpMeter.valueText != null)
+                    _hpMeter.valueText.color = Color.Lerp(Color.white, new Color(1f, 0.35f, 0.35f, 1f), t);
+            }
+
             UpdateFrostOverlay(pulse);
         }
 
         public void SetHealth(float current, float max)
         {
+            if (_lastKnownHp > 0f && current < _lastKnownHp - 0.1f)
+            {
+                _hpHurtBlinkTimer = 0.28f;
+            }
+            _lastKnownHp = current;
+
             float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
             if (_hpMeter.fillImage != null) _hpMeter.fillImage.fillAmount = ratio;
             if (_hpMeter.valueText != null) _hpMeter.valueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";

@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 using SurvivalGame.Data;
+using SurvivalGame.Gameplay;
 using SurvivalGame.Gameplay.Animals;
 using SurvivalGame.Gameplay.Buildings;
 using SurvivalGame.Gameplay.Pets;
@@ -108,6 +109,44 @@ namespace SurvivalGame.Editor
             { "node_magic_yellow", "Spr_Resource_MagicYellow" }
         };
 
+        private readonly struct AnimalTopDownSpec
+        {
+            public readonly float TargetLengthMeters;
+            public readonly float TextureHeightFill;
+            public readonly bool UseCapsuleCollider;
+            public readonly Vector2 ColliderSize;
+            public readonly float HpBarYOffset;
+            public readonly float HpBarWidth;
+
+            public AnimalTopDownSpec(
+                float targetLengthMeters,
+                float textureHeightFill,
+                bool useCapsuleCollider,
+                Vector2 colliderSize,
+                float hpBarYOffset,
+                float hpBarWidth)
+            {
+                TargetLengthMeters = targetLengthMeters;
+                TextureHeightFill = textureHeightFill;
+                UseCapsuleCollider = useCapsuleCollider;
+                ColliderSize = colliderSize;
+                HpBarYOffset = hpBarYOffset;
+                HpBarWidth = hpBarWidth;
+            }
+        }
+
+        // Bảng kích thước phân cấp tự nhiên Top-Down (+Y): Gà 1x1 | Thỏ 1x1.1 | Sói 1.1x1.8 | Heo 1.2x2.0 | Hươu 1.1x2.0 | Gấu 1.5x2.4
+        private static readonly Dictionary<string, AnimalTopDownSpec> AnimalSpecs =
+            new Dictionary<string, AnimalTopDownSpec>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Chicken", new AnimalTopDownSpec(1.00f, 0.99f,  false, new Vector2(0.84f, 0.84f), 0.68f, 0.68f) },
+            { "Rabbit",  new AnimalTopDownSpec(1.10f, 0.92f,  true,  new Vector2(0.76f, 0.96f), 0.74f, 0.68f) },
+            { "Wolf",    new AnimalTopDownSpec(1.80f, 0.945f, true,  new Vector2(0.94f, 1.62f), 1.10f, 0.86f) },
+            { "Boar",    new AnimalTopDownSpec(2.00f, 0.96f,  true,  new Vector2(1.06f, 1.80f), 1.20f, 0.92f) },
+            { "Deer",    new AnimalTopDownSpec(2.00f, 0.97f,  true,  new Vector2(0.94f, 1.78f), 1.20f, 0.88f) },
+            { "Bear",    new AnimalTopDownSpec(2.40f, 0.95f,  true,  new Vector2(1.36f, 2.16f), 1.40f, 1.10f) }
+        };
+
         private static readonly (string tileAsset, string spriteName)[] TileBindings =
         {
             ("GrassTile", "Tile_Grass"),
@@ -147,6 +186,7 @@ namespace SurvivalGame.Editor
             string prevScene = SceneManager.GetActiveScene().path;
             List<string> lobbyReport = new List<string>();
             PrefabFactoryAndValidatorEditor.RepairLobbyAndGameplayCharacterWiring(lobbyReport);
+            PrefabFactoryAndValidatorEditor.UpgradeAndBindCrispVietnameseFont(lobbyReport);
             PrefabFactoryAndValidatorEditor.SyncSaveCatalog(out string catalogSummary);
 
             AssetDatabase.SaveAssets();
@@ -204,10 +244,11 @@ namespace SurvivalGame.Editor
             if (importer == null) return false;
 
             string fileName = Path.GetFileNameWithoutExtension(assetPath);
-            importer.GetSourceTextureWidthAndHeight(out int texW, out int _);
+            importer.GetSourceTextureWidthAndHeight(out int texW, out int texH);
             if (texW <= 0) texW = 128;
+            if (texH <= 0) texH = texW;
 
-            ResolvePpuAndPivot(fileName, texW, out float targetPpu, out Vector2 targetPivot);
+            ResolvePpuAndPivot(fileName, texW, texH, out float targetPpu, out Vector2 targetPivot);
 
             bool isCenterPivot = Mathf.Approximately(targetPivot.x, 0.5f) && Mathf.Approximately(targetPivot.y, 0.5f);
             SpriteAlignment targetAlignment = isCenterPivot ? SpriteAlignment.Center : SpriteAlignment.Custom;
@@ -253,9 +294,9 @@ namespace SurvivalGame.Editor
                 changed = true;
             }
 
-            if (importer.maxTextureSize < 512)
+            if (importer.maxTextureSize < 1024)
             {
-                importer.maxTextureSize = 512;
+                importer.maxTextureSize = 1024;
                 changed = true;
             }
 
@@ -297,10 +338,11 @@ namespace SurvivalGame.Editor
             return changed;
         }
 
-        private static void ResolvePpuAndPivot(string fileName, int texWidth, out float ppu, out Vector2 pivot)
+        private static void ResolvePpuAndPivot(string fileName, int texWidth, int texHeight, out float ppu, out Vector2 pivot)
         {
             pivot = new Vector2(0.5f, 0.5f);
             int safeWidth = texWidth > 0 ? texWidth : 128;
+            int safeHeight = texHeight > 0 ? texHeight : safeWidth;
 
             // 1. Vũ khí cầm trên tay (HandItemRenderer): mũi hướng +Y, tâm xoay ở chuôi (0.5, 0.18), tự khớp khung 1x1m theo cỡ ảnh bất kỳ
             if (fileName.StartsWith("Held_Tool_", StringComparison.OrdinalIgnoreCase))
@@ -333,14 +375,25 @@ namespace SurvivalGame.Editor
                 return;
             }
 
-            // 5. Gấu hoang vạm vỡ (~1.6m to hơn Sói/Hươu 1.0m với mọi độ phân giải ảnh thay thế)
-            if (fileName.Equals("Spr_Animal_Bear", StringComparison.OrdinalIgnoreCase))
+            // 5. 6 Động vật hoang dã Top-Down (+Y): tự tính PPU theo chiều dài thân thực tế (Gà 1.0m, Thỏ 1.1m, Sói 1.8m, Heo 2.0m, Hươu 2.0m, Gấu 2.4m)
+            if (fileName.StartsWith("Spr_Animal_", StringComparison.OrdinalIgnoreCase))
             {
-                ppu = Mathf.Round(safeWidth / 1.6f);
+                string shortAnimal = fileName.Substring("Spr_Animal_".Length);
+                if (AnimalSpecs.TryGetValue(shortAnimal, out AnimalTopDownSpec spec))
+                {
+                    ppu = Mathf.Max(16f, Mathf.Round((safeHeight * spec.TextureHeightFill) / spec.TargetLengthMeters));
+                    return;
+                }
+            }
+
+            // 6. Zombie Top-Down (+Y): khớp kích thước 1.0x1.0m với Player
+            if (fileName.Equals("Spr_Zombie_Normal", StringComparison.OrdinalIgnoreCase))
+            {
+                ppu = Mathf.Max(16f, Mathf.Round(safeWidth * 0.88f));
                 return;
             }
 
-            // 6. Mọi thực thể & công trình Top-Down 1x1m còn lại: PPU = chiều rộng ảnh để thay ảnh độ phân giải nào cũng vừa khít 1 ô lưới!
+            // 7. Mọi thực thể & công trình Top-Down 1x1m còn lại: PPU = chiều rộng ảnh để thay ảnh độ phân giải nào cũng vừa khít 1 ô lưới!
             ppu = safeWidth;
         }
 
@@ -573,7 +626,7 @@ namespace SurvivalGame.Editor
                 if (inGameSpr != null && pet.prefab != null)
                 {
                     string prefabPath = AssetDatabase.GetAssetPath(pet.prefab);
-                    if (UpdateSinglePrefabRootSprite(prefabPath, inGameSpr, resetTintToWhite: true))
+                    if (UpdatePetTopDownPrefab(prefabPath, inGameSpr))
                         count++;
                 }
             }
@@ -683,11 +736,12 @@ namespace SurvivalGame.Editor
             return count;
         }
 
-        // ==================== 6. ZOMBIE & 6 ĐỘNG VẬT HOANG DÃ ====================
+        // ==================== 6. ZOMBIE & 6 ĐỘNG VẬT HOANG DÃ (TOP-DOWN +Y & KÍCH THƯỚC THỰC) ====================
 
         private static int BindZombieAndWildAnimals(Dictionary<string, Sprite> map)
         {
             int count = 0;
+            WorldConfigSO worldConfig = EditorAssetHelper.FindFirstAsset<WorldConfigSO>();
 
             Sprite zombieSpr = GetSprite(map, "Spr_Zombie_Normal");
             if (zombieSpr != null)
@@ -717,12 +771,177 @@ namespace SurvivalGame.Editor
                     count++;
                 }
 
+                if (!AnimalSpecs.TryGetValue(shortName, out AnimalTopDownSpec spec))
+                    spec = new AnimalTopDownSpec(1.00f, 0.95f, false, new Vector2(0.84f, 0.84f), 0.68f, 0.68f);
+
                 string prefabPath = $"Assets/_Project/Prefabs/Animals/Animal_{shortName}.prefab";
-                if (UpdateSinglePrefabRootSprite(prefabPath, spr, resetTintToWhite: true))
+                if (UpdateAnimalTopDownPrefab(prefabPath, spr, spec, worldConfig))
                     count++;
             }
 
             return count;
+        }
+
+        private static bool UpdatePetTopDownPrefab(string prefabPath, Sprite newSprite)
+        {
+            if (string.IsNullOrEmpty(prefabPath) || !File.Exists(prefabPath) || newSprite == null)
+                return false;
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                bool changed = false;
+                Vector3 targetScale = new Vector3(0.80f, 0.80f, 1f);
+                if (Vector3.Distance(root.transform.localScale, targetScale) > 0.001f)
+                {
+                    root.transform.localScale = targetScale;
+                    changed = true;
+                }
+
+                SpriteRenderer sr = root.GetComponent<SpriteRenderer>() ?? root.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null)
+                {
+                    if (sr.sprite != newSprite || sr.color != Color.white || sr.flipX || sr.flipY)
+                    {
+                        sr.sprite = newSprite;
+                        sr.color = Color.white;
+                        sr.flipX = false;
+                        sr.flipY = false;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+
+                return changed;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static bool UpdateAnimalTopDownPrefab(
+            string prefabPath,
+            Sprite newSprite,
+            AnimalTopDownSpec spec,
+            WorldConfigSO worldConfig)
+        {
+            if (string.IsNullOrEmpty(prefabPath) || !File.Exists(prefabPath) || newSprite == null)
+                return false;
+
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                bool changed = false;
+
+                // Chuẩn hóa localScale về (1, 1, 1) để PPU và Collider2D phản ánh đúng kích thước mét thực trên lưới
+                if (Vector3.Distance(root.transform.localScale, Vector3.one) > 0.001f)
+                {
+                    root.transform.localScale = Vector3.one;
+                    changed = true;
+                }
+
+                SpriteRenderer sr = root.GetComponent<SpriteRenderer>() ?? root.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null && (sr.sprite != newSprite || sr.color != Color.white || sr.flipX || sr.flipY))
+                {
+                    sr.sprite = newSprite;
+                    sr.color = Color.white;
+                    sr.flipX = false;
+                    sr.flipY = false;
+                    changed = true;
+                }
+
+                // Cập nhật Collider2D: thêm Collider mới TRƯỚC khi xóa Collider cũ để thỏa [RequireComponent(typeof(Collider2D))]
+                if (spec.UseCapsuleCollider)
+                {
+                    if (!root.TryGetComponent(out CapsuleCollider2D cap))
+                    {
+                        cap = root.AddComponent<CapsuleCollider2D>();
+                        changed = true;
+                    }
+
+                    if (cap.direction != CapsuleDirection2D.Vertical ||
+                        Vector2.Distance(cap.size, spec.ColliderSize) > 0.001f ||
+                        cap.offset != Vector2.zero ||
+                        cap.isTrigger)
+                    {
+                        cap.direction = CapsuleDirection2D.Vertical;
+                        cap.size = spec.ColliderSize;
+                        cap.offset = Vector2.zero;
+                        cap.isTrigger = false;
+                        changed = true;
+                    }
+
+                    Collider2D[] allCols = root.GetComponents<Collider2D>();
+                    for (int i = allCols.Length - 1; i >= 0; i--)
+                    {
+                        if (allCols[i] != null && allCols[i] != cap)
+                        {
+                            UnityEngine.Object.DestroyImmediate(allCols[i]);
+                            changed = true;
+                        }
+                    }
+                }
+                else
+                {
+                    float targetRadius = spec.ColliderSize.x * 0.5f;
+                    if (!root.TryGetComponent(out CircleCollider2D cir))
+                    {
+                        cir = root.AddComponent<CircleCollider2D>();
+                        changed = true;
+                    }
+
+                    if (!Mathf.Approximately(cir.radius, targetRadius) || cir.offset != Vector2.zero || cir.isTrigger)
+                    {
+                        cir.radius = targetRadius;
+                        cir.offset = Vector2.zero;
+                        cir.isTrigger = false;
+                        changed = true;
+                    }
+
+                    Collider2D[] allCols = root.GetComponents<Collider2D>();
+                    for (int i = allCols.Length - 1; i >= 0; i--)
+                    {
+                        if (allCols[i] != null && allCols[i] != cir)
+                        {
+                            UnityEngine.Object.DestroyImmediate(allCols[i]);
+                            changed = true;
+                        }
+                    }
+                }
+
+                // Đồng bộ vị trí & bề rộng thanh máu WorldHealthBar2D khớp kích thước loài thú
+                WorldHealthBar2D hpBar = EditorAssetHelper.GetOrAddComponent<WorldHealthBar2D>(root);
+                SerializedObject hbSO = new SerializedObject(hpBar);
+                Vector3 desiredOffset = new Vector3(0f, spec.HpBarYOffset, 0f);
+                Vector2 desiredBarSize = new Vector2(spec.HpBarWidth, 0.09f);
+
+                SerializedProperty offsetProp = hbSO.FindProperty("_headOffset");
+                SerializedProperty sizeProp = hbSO.FindProperty("_barInnerSize");
+                if (offsetProp != null && Vector3.Distance(offsetProp.vector3Value, desiredOffset) > 0.001f)
+                {
+                    offsetProp.vector3Value = desiredOffset;
+                    changed = true;
+                }
+                if (sizeProp != null && Vector2.Distance(sizeProp.vector2Value, desiredBarSize) > 0.001f)
+                {
+                    sizeProp.vector2Value = desiredBarSize;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    hbSO.ApplyModifiedPropertiesWithoutUndo();
+                    PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                }
+
+                return changed;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         // ==================== 7. 13 MỎ TÀI NGUYÊN THIÊN NHIÊN ====================

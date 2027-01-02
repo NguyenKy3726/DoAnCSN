@@ -26,8 +26,9 @@ namespace SurvivalGame.UI
         [SerializeField] private BuildingPlacementController _placementController;
         [SerializeField] private TimeManager _timeManager;
 
-        [Header("Màu Chữ nổi nhặt đồ")]
+        [Header("Màu Chữ nổi nhặt đồ & Sát thương mất máu")]
         [SerializeField] private Color _pickupTextColor = new Color(1f, 0.94f, 0.48f, 1f);
+        [SerializeField] private Color _damageTextColor = new Color(1f, 0.26f, 0.26f, 1f);
 
         private float _lastPickupBurstTime;
         private int _pickupBurstStackIndex;
@@ -42,6 +43,7 @@ namespace SurvivalGame.UI
         private void OnEnable()
         {
             GameEvents.OnItemPickedUp += HandleItemPickedUp;
+            GameEvents.OnPlayerDamaged += HandlePlayerDamaged;
             GameEvents.OnHudToastRequested += HandleToastRequested;
             GameEvents.OnDawnReached += HandleDawnReached;
             GameEvents.OnWeatherChanged += HandleWeatherChanged;
@@ -54,6 +56,7 @@ namespace SurvivalGame.UI
         private void OnDisable()
         {
             GameEvents.OnItemPickedUp -= HandleItemPickedUp;
+            GameEvents.OnPlayerDamaged -= HandlePlayerDamaged;
             GameEvents.OnHudToastRequested -= HandleToastRequested;
             GameEvents.OnDawnReached -= HandleDawnReached;
             GameEvents.OnWeatherChanged -= HandleWeatherChanged;
@@ -103,6 +106,24 @@ namespace SurvivalGame.UI
 
             float dur = _worldConfig != null ? _worldConfig.floatingPickupDurationSeconds : 1.1f;
             _view.SpawnFloatingText(pt, $"+{amount} {itemName}", _pickupTextColor, dur);
+        }
+
+        private void HandlePlayerDamaged(float damageAmount, Vector3 sourceWorldPos, bool isCombatHit)
+        {
+            if (_view == null || damageAmount <= 0.05f) return;
+            ResolveReferencesIfMissing();
+
+            float flashIntensity = isCombatHit
+                ? Mathf.Clamp(0.38f + damageAmount * 0.011f, 0.38f, 0.78f)
+                : 0.30f;
+            _view.TriggerDamageFlash(flashIntensity);
+
+            Vector3 anchorWorld = _playerController != null ? _playerController.transform.position : sourceWorldPos;
+            if (!_view.TryWorldToOverlayPoint(_worldCamera, anchorWorld + new Vector3(0f, 0.85f, 0f), out Vector2 pt))
+                pt = new Vector2(0f, 56f);
+
+            int roundedLoss = Mathf.Max(1, Mathf.RoundToInt(damageAmount));
+            _view.SpawnFloatingText(pt, $"-{roundedLoss} HP", _damageTextColor, 0.95f);
         }
 
         private void HandleToastRequested(string message, bool isWarning)

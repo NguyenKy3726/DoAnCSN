@@ -27,10 +27,16 @@ namespace SurvivalGame.Gameplay.Enemies
         [SerializeField] private LayerMask _buildingLayerMask;
         [SerializeField] private LayerMask _obstacleLayerMask;
 
-        [Header("Phản hồi thị giác")]
+        private static PhysicsMaterial2D _sharedZeroFrictionMat;
+
+        [Header("Phản hồi thị giác, Xoay Top-Down 360° (+Y) & Chồm Tấn Công")]
         [SerializeField] private SpriteRenderer _spriteRenderer;
         [SerializeField] private Color _hitFlashColor = Color.red;
         [SerializeField] private float _hitFlashDuration = 0.12f;
+        [SerializeField] private float _turnSpeedDegPerSec = 600f;
+        [SerializeField] private float _attackLungeDistance = 0.30f;
+        [SerializeField] private float _attackRecoilDistance = 0.12f;
+        [SerializeField] private float _attackAnimDuration = 0.32f;
 
         [Header("Trạng thái Runtime (Chỉ đọc trong Inspector)")]
         [SerializeField] private float _currentHp;
@@ -39,6 +45,9 @@ namespace SurvivalGame.Gameplay.Enemies
         [SerializeField] private string _debugCurrentState;
 
         private Rigidbody2D _rb;
+        private Transform _attackVisualRoot;
+        private float _attackAnimTimer;
+        private float _activeAttackAnimDuration;
         private StateMachine _stateMachine;
         private int _preferredAvoidSide = 1; // +1: lách trái, -1: lách phải
         private float _avoidLockTimer;
@@ -87,8 +96,13 @@ namespace SurvivalGame.Gameplay.Enemies
             _rb = GetComponent<Rigidbody2D>();
             ConfigureRigidbody();
 
+            // Tự động bao gồm cả lớp Default (0) và Water (4) để Zombie lách mượt qua cây, đá và mép hồ
+            _obstacleLayerMask |= (1 << 0) | (1 << 4);
+
             if (_spriteRenderer == null)
                 _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+            EnsureAttackVisualPivot();
 
             if (_spriteRenderer != null)
                 _originalColor = _spriteRenderer.color;
@@ -99,6 +113,53 @@ namespace SurvivalGame.Gameplay.Enemies
             AttackBuildingState = new ZombieAttackBuildingState(this);
             AttackPlayerState = new ZombieAttackPlayerState(this);
             DeadState = new ZombieDeadState(this);
+        }
+
+        private void EnsureAttackVisualPivot()
+        {
+            if (_attackVisualRoot != null || _spriteRenderer == null)
+                return;
+
+            if (_spriteRenderer.transform != transform)
+            {
+                _attackVisualRoot = _spriteRenderer.transform;
+                return;
+            }
+
+            Transform existing = transform.Find("AttackVisual");
+            GameObject visObj;
+            if (existing != null)
+            {
+                visObj = existing.gameObject;
+            }
+            else
+            {
+                visObj = new GameObject("AttackVisual");
+                visObj.layer = gameObject.layer;
+                visObj.transform.SetParent(transform, false);
+                visObj.transform.localPosition = Vector3.zero;
+                visObj.transform.localRotation = Quaternion.identity;
+                visObj.transform.localScale = Vector3.one;
+            }
+
+            _attackVisualRoot = visObj.transform;
+            if (!visObj.TryGetComponent(out SpriteRenderer childSr))
+                childSr = visObj.AddComponent<SpriteRenderer>();
+
+            SpriteRenderer rootSr = _spriteRenderer;
+            childSr.sprite = rootSr.sprite;
+            childSr.color = rootSr.color;
+            childSr.sharedMaterial = rootSr.sharedMaterial;
+            childSr.sortingLayerID = rootSr.sortingLayerID;
+            childSr.sortingOrder = rootSr.sortingOrder;
+            childSr.flipX = rootSr.flipX;
+            childSr.flipY = rootSr.flipY;
+            childSr.drawMode = rootSr.drawMode;
+            childSr.maskInteraction = rootSr.maskInteraction;
+            childSr.spriteSortPoint = rootSr.spriteSortPoint;
+
+            rootSr.enabled = false;
+            _spriteRenderer = childSr;
         }
 
         protected virtual void OnEnable()
@@ -152,6 +213,7 @@ namespace SurvivalGame.Gameplay.Enemies
             _avoidLockTimer = 0f;
             _nextHitVfxTime = 0f;
             CurrentBuildingTarget = null;
+            ResetAttackLungeImmediate();
             WorldHealthBar2D.HideIfPresent(transform);
 
             if (_spriteRenderer != null)
@@ -257,12 +319,14 @@ namespace SurvivalGame.Gameplay.Enemies
 
         protected virtual void Update()
         {
-            UpdateVisualFlash(Time.deltaTime);
-            UpdateDebuffTimers(Time.deltaTime);
+            float dt = Time.deltaTime;
+            UpdateVisualFlash(dt);
+            UpdateDebuffTimers(dt);
+            UpdateAttackLungeAnimation(dt);
 
             if (!_isDead)
             {
-                _stateMachine.Tick(Time.deltaTime);
+                _stateMachine.Tick(dt);
                 _debugCurrentState = _stateMachine.CurrentState != null
                     ? _stateMachine.CurrentState.GetType().Name
                     : "None";
@@ -280,7 +344,101 @@ namespace SurvivalGame.Gameplay.Enemies
         public void MoveInDirection(Vector2 direction)
         {
             if (_rb == null) return;
-            _rb.linearVelocity = direction.normalized * EffectiveMoveSpeed;
+            if (direction.sqrMagnitude > 0.0004f)
+            {
+                Vector2 norm = direction.normalized;
+                _rb.linearVelocity = norm * EffectiveMoveSpeed;
+                RotateTowardsDirection(norm, Time.fixedDeltaTime);
+            }
+            else
+            {
+                _rb.linearVelocity = Vector2.zero;
+            }
+        }
+
+        public void RotateTowardsDirection(Vector2 direction, float deltaTime)
+        {
+            if (direction.sqrMagnitude < 0.0004f) return;
+            float targetAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
+            float nextAngle = Mathf.MoveTowardsAngle(transform.eulerAngles.z, targetAngle, _turnSpeedDegPerSec * deltaTime);
+            transform.rotation = Quaternion.Euler(0f, 0f, nextAngle);
+        }
+
+        public void FaceWorldPoint(Vector3 worldPos, float deltaTime)
+        {
+            RotateTowardsDirection((Vector2)worldPos - (Vector2)transform.position, deltaTime);
+        }
+
+        public void TriggerAttackLunge()
+        {
+            EnsureAttackVisualPivot();
+            float cd = EffectiveAttackCooldown;
+            _activeAttackAnimDuration = Mathf.Min(_attackAnimDuration, Mathf.Max(0.22f, cd * 0.85f));
+            _attackAnimTimer = _activeAttackAnimDuration;
+            AudioEvents.RaiseSfx(SfxType.MeleeSwing, 0.55f);
+        }
+
+        private void UpdateAttackLungeAnimation(float dt)
+        {
+            if (_attackVisualRoot == null || _attackAnimTimer <= 0f)
+                return;
+
+            _attackAnimTimer -= dt;
+            if (_attackAnimTimer <= 0f || _activeAttackAnimDuration <= 0.01f)
+            {
+                ResetAttackLungeImmediate();
+                return;
+            }
+
+            float t = 1f - Mathf.Clamp01(_attackAnimTimer / _activeAttackAnimDuration);
+            float recoilDepth = -Mathf.Abs(_attackRecoilDistance);
+            float localY;
+            float scaleX;
+            float scaleY;
+
+            if (t < 0.16f)
+            {
+                float p = t / 0.16f;
+                localY = Mathf.Lerp(0f, -0.06f, p);
+                scaleX = Mathf.Lerp(1f, 1.06f, p);
+                scaleY = Mathf.Lerp(1f, 0.92f, p);
+            }
+            else if (t < 0.42f)
+            {
+                float p = (t - 0.16f) / 0.26f;
+                float eased = 1f - (1f - p) * (1f - p);
+                localY = Mathf.Lerp(-0.06f, _attackLungeDistance, eased);
+                scaleX = Mathf.Lerp(1.06f, 0.90f, eased);
+                scaleY = Mathf.Lerp(0.92f, 1.13f, eased);
+            }
+            else if (t < 0.72f)
+            {
+                float p = (t - 0.42f) / 0.30f;
+                float eased = p * (2f - p);
+                localY = Mathf.Lerp(_attackLungeDistance, recoilDepth, eased);
+                scaleX = Mathf.Lerp(0.90f, 1.05f, eased);
+                scaleY = Mathf.Lerp(1.13f, 0.94f, eased);
+            }
+            else
+            {
+                float p = (t - 0.72f) / 0.28f;
+                localY = Mathf.Lerp(recoilDepth, 0f, p);
+                scaleX = Mathf.Lerp(1.05f, 1f, p);
+                scaleY = Mathf.Lerp(0.94f, 1f, p);
+            }
+
+            _attackVisualRoot.localPosition = new Vector3(0f, localY, 0f);
+            _attackVisualRoot.localScale = new Vector3(scaleX, scaleY, 1f);
+        }
+
+        private void ResetAttackLungeImmediate()
+        {
+            _attackAnimTimer = 0f;
+            if (_attackVisualRoot != null)
+            {
+                _attackVisualRoot.localPosition = Vector3.zero;
+                _attackVisualRoot.localScale = Vector3.one;
+            }
         }
 
         public void StopMovement()
@@ -479,6 +637,21 @@ namespace SurvivalGame.Gameplay.Enemies
             _rb.bodyType = RigidbodyType2D.Dynamic;
             _rb.gravityScale = 0f;
             _rb.freezeRotation = true;
+
+            if (_sharedZeroFrictionMat == null)
+            {
+                _sharedZeroFrictionMat = new PhysicsMaterial2D("Zombie_ZeroFriction")
+                {
+                    friction = 0f,
+                    bounciness = 0f
+                };
+            }
+
+            if (_rb.sharedMaterial == null)
+                _rb.sharedMaterial = _sharedZeroFrictionMat;
+
+            if (TryGetComponent(out Collider2D col) && col.sharedMaterial == null)
+                col.sharedMaterial = _sharedZeroFrictionMat;
         }
 
         private void UpdateVisualFlash(float deltaTime)

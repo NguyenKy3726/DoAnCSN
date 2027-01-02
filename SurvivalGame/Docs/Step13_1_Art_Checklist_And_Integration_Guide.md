@@ -42,8 +42,8 @@ Do code xoay & di chuyển đã khóa chặt, ảnh PNG cần tuân thủ đúng
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Thân Player, Mũ Top-Down** | **Hướng LÊN TRÊN (`+Y` / 12 giờ)** | `128x128` hoặc `256x256` | Cùng cỡ ảnh (`128` / `256`) | Giữa `(0.5, 0.5)` | `PlayerController` xoay `VisualRoot` 360° theo chuột với góc `-90°` (`+Y` là mặt trước, 2 tay ở `y = +0.45`). |
 | **Vũ khí cầm trên tay (`HandTool`)** | **Mũi hướng LÊN TRÊN (`+Y` / 12 giờ)** | `128x128` | `128` | Chuôi cầm `(0.5, 0.18)` | Gắn vào `RightHand`, khi xoay chuôi nằm đúng giữa nắm tay và vung chém về phía trước. |
-| **Avatar Sảnh chờ (`Preview_Char_*`)** | **Chính diện hoặc Chibi 3/4 đứng** | `256x256` | `128` (UI) | Giữa `(0.5, 0.5)` | Hiển thị trên băng chuyền ngang `01_MainMenu`; cần nền trong suốt 100% để tự tạo bóng đen khi khóa. |
-| **4 Thú cưng (`Pet`) & 6 Thú hoang (`Animal`)** | **Chibi 3/4 quay mặt sang PHẢI (`+X` / 3 giờ)** | `128x128` (`256x256` cho Preview) | `128` (Gấu `100` để to hơn) | Giữa `(0.5, 0.5)` | `BasePet.cs` và `BaseAnimal.cs` không xoay 360° mà tự **lật ngang `scale.x = +1 / -1`** khi chạy phải/trái + nhún nhảy. |
+| **Avatar Sảnh chờ (`Preview_Char_*`, `Preview_pet_*`)** | **Chính diện hoặc Chibi 3/4 đứng** | `256x256` | `128` (UI) | Giữa `(0.5, 0.5)` | Hiển thị trưng bày trên băng chuyền ngang `01_MainMenu`; cần nền trong suốt 100% để tự tạo bóng đen khi khóa. |
+| **6 Thú hoang (`Spr_Animal_*`), 4 Pet trong trận (`Spr_Pet_*`) & `Zombie_Normal`** | **Top-Down từ đỉnh đầu hướng LÊN TRÊN (`+Y` / 12 giờ)** | `512x512` (Thú) / `256x256` (Pet, Zombie) | Tự động theo chiều dài loài | Giữa `(0.5, 0.5)` | `BaseAnimal.cs`, `BasePet.cs` và `BaseZombie.cs` xoay mượt **360°** theo hướng chạy / hướng tấn công (chuẩn `starve.io`), thanh máu vẫn giữ nằm ngang. |
 | **Nòng Tháp Pháo (`TurretHead`)** | **Miệng nòng chĩa sang PHẢI (`+X` / 3 giờ)** | `128x128` | `128` | Tâm xoay `(0.35, 0.5)` | `BaseTower.cs` xoay theo `Atan2(y, x)` và điểm bắn `FirePoint` đặt tại `(+0.45, 0)`. |
 | **Cửa (`Door_T1..T6`)** | **Thanh cửa nằm NGANG theo trục X** | `128x128` (vẽ dải ngang ở giữa cao ~42% khung) | `128` | Giữa `(0.5, 0.5)` | Khớp `BoxCollider2D (0.96 x 0.42)`; khi mở `DoorBuilding` tự bẻ góc `90°` quanh bản lề trái. |
 | **Tường, Đế Tháp, Trạm, Mỏ tài nguyên** | **Top-Down nhìn từ trên xuống** | `128x128` | `128` | Giữa `(0.5, 0.5)` | Chiếm gọn 1 ô lưới `1x1m` tại tâm `(x.5, y.5)`. |
@@ -84,25 +84,25 @@ Gồm **6 Nhân vật** (mỗi nhân vật có **1 Avatar đứng ở Sảnh ch�
 ---
 
 ### 2. Bộ 4 Thú Cưng Đồng Hành (`Assets/_Project/Art/Pets/`)
-*(Vẽ Chibi 3/4 dễ thương **quay đầu sang PHẢI `+X`**, nền trong suốt 100% — dùng được cho cả Sảnh chờ Gacha lẫn chạy theo chủ trong trận)*
+*(Tách 2 góc nhìn: `Preview_pet_*.png` giữ Chibi 3/4 đứng để trưng bày Sảnh chờ & Gacha; `Spr_Pet_*.png` vẽ Top-Down từ đỉnh đầu **mũi hướng lên `+Y` / 12 giờ** xoay 360° trong trận)*
 
-1. **`Pet_Miner` — Thú Khai Thác:** `Preview_pet_miner.png` & `Spr_Pet_Miner.png` (`256x256`) — Chuột chũi Chibi đội mũ thợ mỏ vàng tí hon.
-2. **`Pet_Lucky` — Thú May Mắn:** `Preview_pet_lucky.png` & `Spr_Pet_Lucky.png` (`256x256`) — Mèo thần tài hoặc Heo đốm Chibi thắt nơ đỏ đeo túi quà may mắn (phong cách *Mine Survival*).
-3. **`Pet_Mechanic` — Thú Thợ Máy:** `Preview_pet_mechanic.png` & `Spr_Pet_Mechanic.png` (`256x256`) — Rái cá / Cáo máy Chibi đeo kính bảo hộ và khăn cờ lê.
-4. **`Pet_Combat` — Thú Vệ Sĩ:** `Preview_pet_combat.png` & `Spr_Pet_Combat.png` (`256x256`) — Cún Sói Husky Chibi đeo vòng cổ giáp sắt dũng mãnh.
+1. **`Pet_Miner` — Thú Khai Thác:** `Preview_pet_miner.png` (Sảnh chờ) & `Spr_Pet_Miner.png` (`256x256`, Top-Down `+Y`) — Chuột chũi Chibi đội mũ thợ mỏ vàng gắn đèn pha trước trán.
+2. **`Pet_Lucky` — Thú May Mắn:** `Preview_pet_lucky.png` (Sảnh chờ) & `Spr_Pet_Lucky.png` (`256x256`, Top-Down `+Y`) — Mèo tam thể thần tài đeo chuông vàng và túi lộc đỏ trên lưng.
+3. **`Pet_Mechanic` — Thú Thợ Máy:** `Preview_pet_mechanic.png` (Sảnh chờ) & `Spr_Pet_Mechanic.png` (`256x256`, Top-Down `+Y`) — Cáo thợ máy đeo kính bảo hộ xanh ngọc, khăn lam và cờ lê sau lưng.
+4. **`Pet_Combat` — Thú Vệ Sĩ:** `Preview_pet_combat.png` (Sảnh chờ) & `Spr_Pet_Combat.png` (`256x256`, Top-Down `+Y`) — Cún Sói Husky đeo vòng cổ giáp gai sắt.
 
 ---
 
 ### 3. Quái Zombie & 6 Động Vật Hoang Dã (`Assets/_Project/Art/Entities/` & `Animals/`)
 1. **Kẻ địch ban đêm (1):**
-   - `Spr_Zombie_Normal.png` (`128x128`): Zombie Chibi tròn `starve.io` da xanh rêu, mắt đỏ rực trong đêm, vết khâu nhỏ vui mắt (không máu me phản cảm).
-2. **6 Động vật hoang dã (`128x128`, quay mặt sang PHẢI `+X`):**
-   - `Spr_Animal_Chicken.png` — Gà trắng mào đỏ tròn trịa *(Hiền lành)*.
-   - `Spr_Animal_Rabbit.png` — Thỏ trắng/hồng tai dài *(Hiền lành)*.
-   - `Spr_Animal_Deer.png` — Hươu nâu đốm trắng có gạc nhỏ *(Hiền lành)*.
-   - `Spr_Animal_Boar.png` — Heo rừng lông nâu sẫm có cặp nanh trắng *(Trung lập)*.
-   - `Spr_Animal_Wolf.png` — Sói hoang lông xám bạc mắt sắc *(Hung dữ)*.
-   - `Spr_Animal_Bear.png` (`160x160`) — Gấu nâu thân hình to tròn vạm vỡ *(Hung dữ, húc gây Choáng)*.
+   - `Spr_Zombie_Normal.png` (`256x256`, Top-Down `+Y`, cỡ `1.0 x 1.0m`): Zombie Chibi tròn `starve.io` nhìn từ đỉnh đầu, da xanh rêu, mắt đỏ phát sáng, hai tay vươn về phía trước (`+Y`).
+2. **6 Động vật hoang dã (`512x512`, Top-Down từ đỉnh đầu mũi hướng lên `+Y` / 12 giờ, phân cấp kích thước tự nhiên & `CapsuleCollider2D` dọc thân):**
+   - `Spr_Animal_Chicken.png` (`1.0 x 1.0m`) — Gà trắng mào đỏ tròn trịa *(Hiền lành)*.
+   - `Spr_Animal_Rabbit.png` (`1.0 x 1.1m`) — Thỏ trắng mũi hồng, hai tai dài áp dọc lưng *(Hiền lành)*.
+   - `Spr_Animal_Wolf.png` (`1.1 x 1.8m`) — Sói hoang lông xám bạc, bờm lưng nhọn và răng nanh *(Hung dữ)*.
+   - `Spr_Animal_Boar.png` (`1.2 x 2.0m`, ~`2x1`) — Heo rừng lông nâu sẫm, mõm hồng và cặp nanh trắng *(Trung lập)*.
+   - `Spr_Animal_Deer.png` (`1.1 x 2.0m`, ~`2x1`) — Hươu nâu đốm trắng có cặp gạc hướng về trước *(Trung lập)*.
+   - `Spr_Animal_Bear.png` (`1.5 x 2.4m`) — Gấu nâu thân hình đồ sộ nhất, bờm lưng dày và móng vuốt trước *(Hung dữ)*.
 
 ---
 

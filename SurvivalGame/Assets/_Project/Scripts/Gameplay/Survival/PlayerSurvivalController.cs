@@ -84,6 +84,7 @@ namespace SurvivalGame.Gameplay.Survival
             float tempNightDrainPerSec = ((_worldConfig != null ? _worldConfig.tempNightDrainPerMin : 12.5f) * nightTempMult) / 60f;
             float tempHeatRegenPerSec = (_worldConfig != null ? _worldConfig.tempHeatRegenPerMin : 18.75f) / 60f;
 
+            float prevHp = Model.CurrentHP;
             Model.Tick(
                 Time.deltaTime,
                 hungerPerSec,
@@ -94,6 +95,15 @@ namespace SurvivalGame.Gameplay.Survival
                 tempDayDrainPerSec,
                 tempNightDrainPerSec,
                 tempHeatRegenPerSec);
+
+            float dotLoss = prevHp - Model.CurrentHP;
+            if (dotLoss > 0.05f)
+            {
+                _playerController?.PlayHurtFeedback(Vector2.zero, 0.55f);
+                if (Model.CurrentHP > 0f)
+                    AudioEvents.RaiseSfx(SfxType.PlayerHurt, 0.75f);
+                GameEvents.RaisePlayerDamaged(dotLoss, transform.position, isCombatHit: false);
+            }
 
             NotifyColdExposureIfChanged(forceBroadcast: false);
             SyncDebugFields();
@@ -130,11 +140,18 @@ namespace SurvivalGame.Gameplay.Survival
                 float stunDuration = _worldConfig != null ? _worldConfig.rawFoodStunSeconds : 5f;
                 float penaltyDmg = Model.MaxHP * penaltyRatio;
 
+                float prevHp = Model.CurrentHP;
                 Model.TakeDamage(penaltyDmg);
+                float actualPenaltyLoss = prevHp - Model.CurrentHP;
                 AudioEvents.RaiseSfx(SfxType.PlayerHurt);
 
                 PlayerController ctrl = playerController != null ? playerController : _playerController;
                 ctrl?.ApplyStun(stunDuration);
+                if (actualPenaltyLoss > 0.05f)
+                {
+                    ctrl?.PlayHurtFeedback(Vector2.zero, 0.65f);
+                    GameEvents.RaisePlayerDamaged(actualPenaltyLoss, transform.position, isCombatHit: false);
+                }
 
                 int slowPct = Mathf.RoundToInt((_worldConfig != null ? _worldConfig.stunSlowPercent : 0.40f) * 100f);
                 GameEvents.RaiseHudToast(
@@ -172,12 +189,26 @@ namespace SurvivalGame.Gameplay.Survival
 
         public void TakeDamage(DamageInfo info)
         {
-            Model?.TakeDamage(info.Amount);
-            if (info.Amount > 0f)
+            if (Model == null || Model.IsDead || info.Amount <= 0f) return;
+
+            float prevHp = Model.CurrentHP;
+            Model.TakeDamage(info.Amount);
+            float actualLost = prevHp - Model.CurrentHP;
+
+            if (actualLost > 0.01f)
             {
                 _playerInventory?.Model?.DamageEquippedArmor(1);
                 if (CurrentHP > 0f)
                     AudioEvents.RaiseSfx(SfxType.PlayerHurt);
+
+                bool hasAttacker = info.Attacker != null;
+                Vector3 sourcePos = hasAttacker ? info.Attacker.transform.position : transform.position;
+                Vector2 recoilDir = hasAttacker ? ((Vector2)transform.position - (Vector2)sourcePos) : Vector2.zero;
+                float severity = MaxHP > 0f ? Mathf.Clamp(actualLost / (MaxHP * 0.22f), 0.55f, 1.25f) : 0.75f;
+
+                _playerController?.PlayHurtFeedback(recoilDir, severity);
+                VfxEvents.Raise(VfxType.ZombieHit, transform.position, 0.75f);
+                GameEvents.RaisePlayerDamaged(actualLost, sourcePos, isCombatHit: hasAttacker);
             }
             SyncDebugFields();
         }

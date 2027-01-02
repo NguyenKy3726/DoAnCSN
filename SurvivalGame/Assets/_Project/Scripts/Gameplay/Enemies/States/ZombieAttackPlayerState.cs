@@ -39,16 +39,20 @@ namespace SurvivalGame.Gameplay.Enemies
                 return;
             }
 
+            _zombie.FaceWorldPoint(_zombie.PlayerTarget.position, deltaTime);
+
             _attackTimer -= deltaTime;
             if (_attackTimer <= 0f)
             {
                 _attackTimer = _zombie.EffectiveAttackCooldown;
+                _zombie.TriggerAttackLunge();
 
-                _zombie.PlayerDamageable.TakeDamage(new DamageInfo
-                {
-                    Amount = _zombie.EffectiveAttackDamage,
-                    IsPlayerAttack = false
-                });
+                _zombie.PlayerDamageable.TakeDamage(new DamageInfo(
+                    _zombie.EffectiveAttackDamage,
+                    ToolType.Unarmed,
+                    _zombie.gameObject,
+                    false,
+                    _zombie.PlayerTarget.position));
             }
         }
 

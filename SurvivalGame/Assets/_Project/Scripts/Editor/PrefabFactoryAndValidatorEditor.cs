@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 using SurvivalGame.Data;
 using SurvivalGame.Gameplay;
@@ -41,6 +42,22 @@ namespace SurvivalGame.Editor
         private const string MainMenuScenePath = "Assets/_Project/Scenes/01_MainMenu.unity";
         private const string GameplayScenePath = "Assets/_Project/Scenes/02_Gameplay.unity";
         private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Entities/Player.prefab";
+
+        private const string FontsFolderPath = "Assets/_Project/Art/Fonts";
+        private const string ChibiSourceFontPath = "Assets/_Project/Art/Fonts/Nunito-Bold.ttf";
+        private const string ChibiFontAssetPath = "Assets/_Project/Art/Fonts/Nunito-Bold SDF.asset";
+        private const string ChibiSymbolsFallbackPath = "Assets/_Project/Art/Fonts/ChibiVN_Symbols SDF.asset";
+        private const string TmpSettingsAssetPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
+        private const string DefaultLiberationSdfPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+
+        private const string PrewarmVietnameseCharset =
+            " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
+            "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư" +
+            "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệ" +
+            "ỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰự" +
+            "ỲỳỴỵỶỷỸỹ—–…•°×±÷%‰“”‘’«»‹›";
+
+        private const string PrewarmUiSymbolsCharset = "⚡◀▶⚙⏻✓✔✕✖★☆▲▼◄►•—–…°×";
 
         private static readonly string[] CoreScenes =
         {
@@ -81,6 +98,7 @@ namespace SurvivalGame.Editor
             int cleanedPrefabs = CleanAndAuditAllPrefabs(out int prefabTotal);
             int cleanedScenes = CleanLegacyNodesAndMissingScriptsInScenes();
             RepairLobbyAndGameplayCharacterWiring(lobbyReport);
+            UpgradeAndBindCrispVietnameseFont(lobbyReport);
             SyncSaveCatalog(out string catalogSummary);
 
             AssetDatabase.SaveAssets();
@@ -384,6 +402,8 @@ namespace SurvivalGame.Editor
             if (File.Exists(GameplayScenePath))
             {
                 Scene gpScene = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+                bool gpDirty = false;
+
                 List<CharacterDataSO> gpChars = LoadSortedCharacters();
                 PlayerCharacterController gpPcc = EditorAssetHelper.FindInScene<PlayerCharacterController>(gpScene);
                 if (gpPcc != null)
@@ -394,10 +414,73 @@ namespace SurvivalGame.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
                     PrefabUtility.RecordPrefabInstancePropertyModifications(gpPcc);
                     EditorUtility.SetDirty(gpPcc);
-                    EditorSceneManager.SaveScene(gpScene, GameplayScenePath);
+                    gpDirty = true;
                     report?.Add($"• 02_Gameplay.unity: Đã đồng bộ {gpChars.Count} CharacterDataSO vào Player.");
                 }
+
+                int clearedAnimalScaleOverrides = StripAnimalScaleOverridesInScene(gpScene);
+                if (clearedAnimalScaleOverrides > 0)
+                {
+                    gpDirty = true;
+                    report?.Add($"• 02_Gameplay.unity: Đã gỡ {clearedAnimalScaleOverrides} override tỷ lệ cũ trên Thú hoang để nhận đúng kích thước mới (1x1..1.5x2.4).");
+                }
+
+                if (gpDirty)
+                    EditorSceneManager.SaveScene(gpScene, GameplayScenePath);
             }
+        }
+
+        private static int StripAnimalScaleOverridesInScene(Scene scene)
+        {
+            int stripped = 0;
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (roots[r] == null) continue;
+                BaseAnimal[] animals = roots[r].GetComponentsInChildren<BaseAnimal>(true);
+                for (int i = 0; i < animals.Length; i++)
+                {
+                    BaseAnimal ani = animals[i];
+                    if (ani == null) continue;
+
+                    GameObject instanceRoot = PrefabUtility.GetNearestPrefabInstanceRoot(ani.gameObject);
+                    if (instanceRoot != null)
+                    {
+                        PropertyModification[] mods = PrefabUtility.GetPropertyModifications(instanceRoot);
+                        if (mods != null && mods.Length > 0)
+                        {
+                            List<PropertyModification> kept = new List<PropertyModification>(mods.Length);
+                            bool removedScale = false;
+                            for (int m = 0; m < mods.Length; m++)
+                            {
+                                PropertyModification mod = mods[m];
+                                if (mod != null &&
+                                    mod.target == ani.transform &&
+                                    mod.propertyPath != null &&
+                                    mod.propertyPath.StartsWith("m_LocalScale", StringComparison.Ordinal))
+                                {
+                                    removedScale = true;
+                                    continue;
+                                }
+                                kept.Add(mod);
+                            }
+
+                            if (removedScale)
+                            {
+                                PrefabUtility.SetPropertyModifications(instanceRoot, kept.ToArray());
+                                stripped++;
+                            }
+                        }
+                    }
+                    else if (Vector3.Distance(ani.transform.localScale, Vector3.one) > 0.001f)
+                    {
+                        ani.transform.localScale = Vector3.one;
+                        EditorUtility.SetDirty(ani.transform);
+                        stripped++;
+                    }
+                }
+            }
+            return stripped;
         }
 
         private static List<CharacterDataSO> LoadSortedCharacters()
@@ -441,6 +524,389 @@ namespace SurvivalGame.Editor
                     valid++;
             }
             return valid;
+        }
+
+        // ==================== NÂNG CẤP FONT TIẾNG VIỆT CHIBI SẮC NÉT (2048x2048 SDF) ====================
+
+        /// <summary>
+        /// Tự động tạo/kiểm tra bộ Font bo tròn tiếng Việt Nunito-Bold SDF (Atlas 2048x2048, Sampling 80pt, Padding 8)
+        /// kèm gói ký hiệu UI (⚡◀▶⚙⏻) và đồng bộ 100% TMP_Text trên TMP Settings, Prefab & 3 Scene cốt lõi.
+        /// </summary>
+        public static void UpgradeAndBindCrispVietnameseFont(List<string> report = null)
+        {
+            EditorAssetHelper.EnsureFolder(FontsFolderPath);
+
+            if (!File.Exists(ChibiSourceFontPath))
+            {
+                report?.Add($"  [CẢNH BÁO] Chưa tìm thấy file font gốc tại {ChibiSourceFontPath}.");
+                return;
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<Font>(ChibiSourceFontPath) == null)
+            {
+                AssetDatabase.ImportAsset(ChibiSourceFontPath, ImportAssetOptions.ForceSynchronousImport);
+            }
+
+            if (AssetImporter.GetAtPath(ChibiSourceFontPath) is TrueTypeFontImporter ttfImporter && !ttfImporter.includeFontData)
+            {
+                ttfImporter.includeFontData = true;
+                ttfImporter.SaveAndReimport();
+            }
+
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>(ChibiSourceFontPath);
+            if (sourceFont == null)
+            {
+                report?.Add($"  [LỖI] Không thể nạp Unity Font từ {ChibiSourceFontPath}.");
+                return;
+            }
+
+            TMP_FontAsset symbolsFallback = EnsureUiSymbolsFallbackFontAsset();
+            TMP_FontAsset primaryFont = EnsurePrimaryChibiVietnameseFontAsset(sourceFont, symbolsFallback);
+            if (primaryFont == null)
+            {
+                report?.Add("  [LỖI] Khởi tạo Nunito-Bold SDF (2048x2048) thất bại.");
+                return;
+            }
+
+            UpdateTmpGlobalSettings(primaryFont, symbolsFallback);
+
+            int updatedPrefabTexts = ApplyFontAcrossAllPrefabs(primaryFont);
+            int updatedSceneTexts = ApplyFontAcrossCoreScenes();
+
+            report?.Add($"• Font Chibi Tiếng Việt (Nunito-Bold SDF 2048x2048, 80pt): Đã cập nhật {updatedPrefabTexts} Text trên Prefab & {updatedSceneTexts} Text trên 3 Scene.");
+        }
+
+        private static TMP_FontAsset EnsurePrimaryChibiVietnameseFontAsset(Font sourceFont, TMP_FontAsset symbolsFallback)
+        {
+            TMP_FontAsset fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ChibiFontAssetPath);
+            bool isHealthy = fontAsset != null &&
+                             fontAsset.material != null &&
+                             fontAsset.atlasTextures != null &&
+                             fontAsset.atlasTextures.Length > 0 &&
+                             fontAsset.atlasTextures[0] != null &&
+                             fontAsset.atlasWidth >= 2048 &&
+                             fontAsset.atlasHeight >= 2048;
+
+            if (!isHealthy)
+            {
+                if (File.Exists(ChibiFontAssetPath))
+                    AssetDatabase.DeleteAsset(ChibiFontAssetPath);
+
+                const int samplingSize = 80;
+                const int padding = 8;
+                const int atlasSize = 2048;
+
+                fontAsset = TMP_FontAsset.CreateFontAsset(
+                    sourceFont,
+                    samplingSize,
+                    padding,
+                    GlyphRenderMode.SDFAA,
+                    atlasSize,
+                    atlasSize,
+                    AtlasPopulationMode.Dynamic,
+                    enableMultiAtlasSupport: true);
+
+                if (fontAsset == null)
+                    return null;
+
+                fontAsset.name = "Nunito-Bold SDF";
+                fontAsset.normalStyle = 0f;
+                fontAsset.boldStyle = 0.2f;
+                fontAsset.boldSpacing = 1.5f;
+
+                Texture2D atlasTex = fontAsset.atlasTextures[0];
+                atlasTex.name = "Nunito-Bold SDF Atlas";
+
+                Material sdfMat = fontAsset.material;
+                Shader desktopSdf = Shader.Find("TextMeshPro/Distance Field");
+                if (desktopSdf != null)
+                    sdfMat.shader = desktopSdf;
+
+                sdfMat.name = "Nunito-Bold SDF Material";
+                sdfMat.SetTexture(ShaderUtilities.ID_MainTex, atlasTex);
+                sdfMat.SetFloat(ShaderUtilities.ID_TextureWidth, atlasSize);
+                sdfMat.SetFloat(ShaderUtilities.ID_TextureHeight, atlasSize);
+                sdfMat.SetFloat(ShaderUtilities.ID_GradientScale, padding + 1);
+                sdfMat.SetFloat(ShaderUtilities.ID_WeightNormal, fontAsset.normalStyle);
+                sdfMat.SetFloat(ShaderUtilities.ID_WeightBold, fontAsset.boldStyle);
+
+                AssetDatabase.CreateAsset(fontAsset, ChibiFontAssetPath);
+                AssetDatabase.AddObjectToAsset(atlasTex, fontAsset);
+                AssetDatabase.AddObjectToAsset(sdfMat, fontAsset);
+            }
+
+            SetClearDynamicDataOnBuild(fontAsset, false);
+
+            if (!fontAsset.HasCharacter('ự') || !fontAsset.HasCharacter('Ắ') || !fontAsset.HasCharacter('Đ'))
+            {
+                fontAsset.TryAddCharacters(PrewarmVietnameseCharset, out _);
+            }
+
+            EnsureAllAtlasSubAssetsSaved(fontAsset, "Nunito-Bold SDF Atlas");
+
+            List<TMP_FontAsset> fallbacks = new List<TMP_FontAsset>(2);
+            if (symbolsFallback != null)
+                fallbacks.Add(symbolsFallback);
+
+            TMP_FontAsset liberationSdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(DefaultLiberationSdfPath);
+            if (liberationSdf != null && !fallbacks.Contains(liberationSdf))
+                fallbacks.Add(liberationSdf);
+
+            fontAsset.fallbackFontAssetTable = fallbacks;
+
+            if (fontAsset.material != null)
+                EditorUtility.SetDirty(fontAsset.material);
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+
+            return fontAsset;
+        }
+
+        private static TMP_FontAsset EnsureUiSymbolsFallbackFontAsset()
+        {
+            TMP_FontAsset symAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ChibiSymbolsFallbackPath);
+            bool isHealthy = symAsset != null &&
+                             symAsset.material != null &&
+                             symAsset.atlasTextures != null &&
+                             symAsset.atlasTextures.Length > 0 &&
+                             symAsset.atlasTextures[0] != null &&
+                             symAsset.HasCharacter('⚡');
+
+            if (isHealthy)
+                return symAsset;
+
+            if (File.Exists(ChibiSymbolsFallbackPath))
+                AssetDatabase.DeleteAsset(ChibiSymbolsFallbackPath);
+
+            symAsset = TMP_FontAsset.CreateFontAsset("Segoe UI Symbol", "Regular", 64);
+            if (symAsset == null)
+                return null;
+
+            symAsset.name = "ChibiVN_Symbols SDF";
+            Texture2D atlasTex = symAsset.atlasTextures[0];
+            atlasTex.name = "ChibiVN_Symbols SDF Atlas";
+
+            Material sdfMat = symAsset.material;
+            Shader desktopSdf = Shader.Find("TextMeshPro/Distance Field");
+            if (desktopSdf != null)
+                sdfMat.shader = desktopSdf;
+
+            sdfMat.name = "ChibiVN_Symbols SDF Material";
+            sdfMat.SetTexture(ShaderUtilities.ID_MainTex, atlasTex);
+            sdfMat.SetFloat(ShaderUtilities.ID_TextureWidth, symAsset.atlasWidth);
+            sdfMat.SetFloat(ShaderUtilities.ID_TextureHeight, symAsset.atlasHeight);
+            sdfMat.SetFloat(ShaderUtilities.ID_GradientScale, symAsset.atlasPadding + 1);
+
+            AssetDatabase.CreateAsset(symAsset, ChibiSymbolsFallbackPath);
+            AssetDatabase.AddObjectToAsset(atlasTex, symAsset);
+            AssetDatabase.AddObjectToAsset(sdfMat, symAsset);
+
+            SetClearDynamicDataOnBuild(symAsset, false);
+            symAsset.TryAddCharacters(PrewarmUiSymbolsCharset, out _);
+
+            // Chốt sang Static sau khi đã bake đủ glyph icon để file hoàn toàn độc lập, không phụ thuộc font hệ điều hành khi Build
+            symAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+            SerializedObject symSO = new SerializedObject(symAsset);
+            SerializedProperty osPathProp = symSO.FindProperty("m_SourceFontFilePath");
+            if (osPathProp != null) osPathProp.stringValue = string.Empty;
+            symSO.ApplyModifiedPropertiesWithoutUndo();
+
+            EnsureAllAtlasSubAssetsSaved(symAsset, "ChibiVN_Symbols SDF Atlas");
+            EditorUtility.SetDirty(sdfMat);
+            EditorUtility.SetDirty(symAsset);
+            AssetDatabase.SaveAssets();
+
+            return symAsset;
+        }
+
+        private static void SetClearDynamicDataOnBuild(TMP_FontAsset fontAsset, bool clearOnBuild)
+        {
+            if (fontAsset == null) return;
+            SerializedObject so = new SerializedObject(fontAsset);
+            SerializedProperty prop = so.FindProperty("m_ClearDynamicDataOnBuild");
+            if (prop != null && prop.boolValue != clearOnBuild)
+            {
+                prop.boolValue = clearOnBuild;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static void EnsureAllAtlasSubAssetsSaved(TMP_FontAsset fontAsset, string baseAtlasName)
+        {
+            if (fontAsset == null || fontAsset.atlasTextures == null) return;
+            for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+            {
+                Texture2D tex = fontAsset.atlasTextures[i];
+                if (tex == null) continue;
+                if (string.IsNullOrEmpty(tex.name))
+                    tex.name = i == 0 ? baseAtlasName : $"{baseAtlasName} {i}";
+                if (!AssetDatabase.Contains(tex))
+                    AssetDatabase.AddObjectToAsset(tex, fontAsset);
+                EditorUtility.SetDirty(tex);
+            }
+        }
+
+        private static void UpdateTmpGlobalSettings(TMP_FontAsset primaryFont, TMP_FontAsset symbolsFallback)
+        {
+            UnityEngine.Object settingsObj = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(TmpSettingsAssetPath);
+            if (settingsObj == null || primaryFont == null) return;
+
+            SerializedObject so = new SerializedObject(settingsObj);
+            SerializedProperty defaultFontProp = so.FindProperty("m_defaultFontAsset");
+            if (defaultFontProp != null)
+                defaultFontProp.objectReferenceValue = primaryFont;
+
+            SerializedProperty extraPadProp = so.FindProperty("m_enableExtraPadding");
+            if (extraPadProp != null)
+                extraPadProp.boolValue = true;
+
+            SerializedProperty clearDynProp = so.FindProperty("m_ClearDynamicDataOnBuild");
+            if (clearDynProp != null)
+                clearDynProp.boolValue = false;
+
+            List<TMP_FontAsset> globalFallbacks = new List<TMP_FontAsset>(2);
+            if (symbolsFallback != null)
+                globalFallbacks.Add(symbolsFallback);
+            TMP_FontAsset liberationSdf = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(DefaultLiberationSdfPath);
+            if (liberationSdf != null)
+                globalFallbacks.Add(liberationSdf);
+
+            EditorAssetHelper.WriteObjectList(so.FindProperty("m_fallbackFontAssets"), globalFallbacks);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(settingsObj);
+        }
+
+        private static int ApplyFontAcrossAllPrefabs(TMP_FontAsset targetFont)
+        {
+            if (targetFont == null) return 0;
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs" });
+            int totalUpdated = 0;
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    int changed = ApplyFontToHierarchy(root, targetFont, isLiveScene: false);
+                    if (changed > 0)
+                    {
+                        totalUpdated += changed;
+                        PrefabUtility.SaveAsPrefabAsset(root, path);
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            return totalUpdated;
+        }
+
+        private static int ApplyFontAcrossCoreScenes()
+        {
+            int totalUpdated = 0;
+
+            for (int s = 0; s < CoreScenes.Length; s++)
+            {
+                string scenePath = CoreScenes[s];
+                if (!File.Exists(scenePath)) continue;
+
+                Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                // Nạp lại TMP_FontAsset sau mỗi lệnh OpenScene(Single) để tránh lỗi native pointer bị UnloadUnusedAssets hủy
+                TMP_FontAsset freshFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ChibiFontAssetPath);
+                if (freshFont == null) continue;
+
+                int sceneChanged = 0;
+                GameObject[] roots = scene.GetRootGameObjects();
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    sceneChanged += ApplyFontToHierarchy(roots[r], freshFont, isLiveScene: true);
+                }
+
+                if (sceneChanged > 0)
+                {
+                    totalUpdated += sceneChanged;
+                    EditorSceneManager.SaveScene(scene, scenePath);
+                }
+            }
+
+            return totalUpdated;
+        }
+
+        private static int ApplyFontToHierarchy(GameObject root, TMP_FontAsset targetFont, bool isLiveScene)
+        {
+            if (root == null || targetFont == null) return 0;
+
+            int updated = 0;
+            Material targetMat = targetFont.material;
+            TMP_Text[] texts = root.GetComponentsInChildren<TMP_Text>(true);
+
+            for (int i = 0; i < texts.Length; i++)
+            {
+                TMP_Text txt = texts[i];
+                if (txt == null) continue;
+
+                bool changed = false;
+
+                if (isLiveScene && txt.isActiveAndEnabled)
+                {
+                    if (txt.font != targetFont)
+                    {
+                        txt.font = targetFont;
+                        changed = true;
+                    }
+                    if (targetMat != null && txt.fontSharedMaterial != targetMat)
+                    {
+                        txt.fontSharedMaterial = targetMat;
+                        changed = true;
+                    }
+                    if (!txt.extraPadding)
+                    {
+                        txt.extraPadding = true;
+                        changed = true;
+                    }
+                }
+
+                SerializedObject so = new SerializedObject(txt);
+                SerializedProperty fontProp = so.FindProperty("m_fontAsset");
+                SerializedProperty matProp = so.FindProperty("m_sharedMaterial");
+                SerializedProperty padProp = so.FindProperty("m_enableExtraPadding");
+
+                bool soChanged = false;
+                if (fontProp != null && fontProp.objectReferenceValue != targetFont)
+                {
+                    fontProp.objectReferenceValue = targetFont;
+                    soChanged = true;
+                }
+                if (matProp != null && targetMat != null && matProp.objectReferenceValue != targetMat)
+                {
+                    matProp.objectReferenceValue = targetMat;
+                    soChanged = true;
+                }
+                if (padProp != null && !padProp.boolValue)
+                {
+                    padProp.boolValue = true;
+                    soChanged = true;
+                }
+
+                if (soChanged)
+                {
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    if (isLiveScene)
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(txt);
+                    EditorUtility.SetDirty(txt);
+                    updated++;
+                }
+            }
+
+            return updated;
         }
 
         // ==================== GIAO DIỆN TẠO PREFAB CHUẨN HÓA (FLYWEIGHT) ====================

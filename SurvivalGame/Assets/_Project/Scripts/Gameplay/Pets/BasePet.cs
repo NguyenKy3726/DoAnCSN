@@ -22,7 +22,8 @@ namespace SurvivalGame.Gameplay.Pets
         [SerializeField] private WorldConfigSO _worldConfig;
         [SerializeField] private LayerMask _enemyLayerMask;
 
-        [Header("Theo dõi Runtime (Chỉ đọc)")]
+        [Header("Theo dõi Runtime & Xoay Top-Down 360° (+Y)")]
+        [SerializeField] private float _turnSpeedDegPerSec = 600f;
         [SerializeField] private string _debugState;
 
         private PlayerSurvivalController _ownerSurvival;
@@ -46,7 +47,13 @@ namespace SurvivalGame.Gameplay.Pets
 
         private void Awake()
         {
-            _baseScale = transform.localScale;
+            Vector3 rawScale = transform.localScale;
+            if (Mathf.Abs(rawScale.x) < 0.001f || Mathf.Abs(rawScale.y) < 0.001f)
+                _baseScale = new Vector3(0.72f, 0.72f, 1f);
+            else
+                _baseScale = new Vector3(Mathf.Abs(rawScale.x), Mathf.Abs(rawScale.y), 1f);
+            transform.localScale = _baseScale;
+
             FSM = new StateMachine();
             FollowState = new PetFollowState(this);
             ActionState = new PetActionState(this);
@@ -145,21 +152,30 @@ namespace SurvivalGame.Gameplay.Pets
             next.z = 0f;
             transform.position = next;
 
-            float dx = destination.x - current.x;
-            if (Mathf.Abs(dx) > 0.03f)
+            Vector2 moveDelta = (Vector2)(destination - current);
+            if (moveDelta.sqrMagnitude > 0.0004f)
             {
-                Vector3 s = _baseScale;
-                s.x = Mathf.Abs(_baseScale.x) * (dx >= 0f ? 1f : -1f);
-                transform.localScale = s;
+                RotateTowardsDirection(moveDelta, deltaTime);
             }
+        }
+
+        public void FaceWorldPoint(Vector3 worldPos, float deltaTime)
+        {
+            RotateTowardsDirection((Vector2)worldPos - (Vector2)transform.position, deltaTime);
+        }
+
+        private void RotateTowardsDirection(Vector2 dir, float deltaTime)
+        {
+            if (dir.sqrMagnitude < 0.0004f) return;
+            float targetAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+            float nextAngle = Mathf.MoveTowardsAngle(transform.eulerAngles.z, targetAngle, _turnSpeedDegPerSec * deltaTime);
+            transform.rotation = Quaternion.Euler(0f, 0f, nextAngle);
         }
 
         private void AnimateBobbing()
         {
-            float bob = 1f + Mathf.Sin(Time.time * 7f) * 0.05f;
-            Vector3 s = transform.localScale;
-            s.y = Mathf.Abs(_baseScale.y) * bob;
-            transform.localScale = s;
+            float bob = 1f + Mathf.Sin(Time.time * 7f) * 0.04f;
+            transform.localScale = new Vector3(Mathf.Abs(_baseScale.x), Mathf.Abs(_baseScale.y) * bob, 1f);
         }
 
         // ==================== NHẬN LỆNH KHAI THÁC TỪ CHỦ (PET MINER) ====================
@@ -270,6 +286,7 @@ namespace SurvivalGame.Gameplay.Pets
 
         public void TickSkillExecution(float deltaTime)
         {
+            FaceWorldPoint(GetCurrentTargetPosition(), deltaTime);
             if (_skillCooldownTimer > 0f) return;
 
             switch (_data.petType)

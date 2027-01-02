@@ -38,6 +38,7 @@ namespace SurvivalGame.Core
         public static event Action<string, bool> OnHudToastRequested;    // message, isWarning
         public static event Action<float> OnPlayerStunned;               // durationSeconds
         public static event Action OnHomeFootArrowRequested;             // Nhấn nút La bàn -> bật mũi tên dưới chân 5s
+        public static event Action<float, Vector3, bool> OnPlayerDamaged; // damageAmount, sourceWorldPos, isCombatHit
 
         // --- Hàm phát sự kiện (Raise) ---
         public static void RaiseTimeChanged(int day, int hour, int minute) => OnTimeChanged?.Invoke(day, hour, minute);
@@ -68,6 +69,8 @@ namespace SurvivalGame.Core
         public static void RaiseHudToast(string message, bool isWarning = true) => OnHudToastRequested?.Invoke(message, isWarning);
         public static void RaisePlayerStunned(float durationSeconds) => OnPlayerStunned?.Invoke(durationSeconds);
         public static void RaiseHomeFootArrowRequested() => OnHomeFootArrowRequested?.Invoke();
+        public static void RaisePlayerDamaged(float damageAmount, Vector3 sourceWorldPos, bool isCombatHit)
+            => OnPlayerDamaged?.Invoke(damageAmount, sourceWorldPos, isCombatHit);
 
         // Gọi khi chuyển Scene để tránh rò rỉ bộ nhớ từ các listener cũ
         public static void ClearAll()
@@ -96,6 +99,7 @@ namespace SurvivalGame.Core
             OnHudToastRequested = null;
             OnPlayerStunned = null;
             OnHomeFootArrowRequested = null;
+            OnPlayerDamaged = null;
         }
     }
 }

@@ -62,11 +62,19 @@ namespace SurvivalGame.UI
         [SerializeField] private Color _compassIdleBgColor = new Color(0.10f, 0.12f, 0.15f, 0.90f);
         [SerializeField] private Color _compassActiveBgColor = new Color(0.14f, 0.38f, 0.24f, 0.95f);
 
+        [Header("7. Viền đỏ chớp cảnh báo khi bị tấn công / mất HP (Tự dựng 0 GC)")]
+        [SerializeField] private Image _damageVignetteImage;
+        [SerializeField] private Color _damageVignetteColor = new Color(0.92f, 0.10f, 0.10f, 1f);
+        [SerializeField] private float _damageFlashFadeSpeed = 1.85f;
+
+        private static Sprite _sharedDamageVignetteSprite;
+
         public event Action OnCompassClicked;
 
         private Canvas _parentCanvas;
         private FloatingTextSlot[] _floatStates;
         private int _nextFloatCursor;
+        private float _damageFlashAlpha;
 
         private float _dayBannerElapsed;
         private float _dayBannerDuration;
@@ -110,6 +118,8 @@ namespace SurvivalGame.UI
             if (_compassButton != null)
                 _compassButton.onClick.AddListener(() => OnCompassClicked?.Invoke());
             if (_compassRoot != null) _compassRoot.SetActive(false);
+
+            EnsureDamageVignetteBuilt();
         }
 
         private void Update()
@@ -118,6 +128,7 @@ namespace SurvivalGame.UI
             TickFloatingTexts(dt);
             TickDayBanner(dt);
             TickToast(dt);
+            TickDamageVignette(dt);
         }
 
         public bool TryWorldToOverlayPoint(Camera worldCamera, Vector3 worldPos, out Vector2 anchoredPoint)
@@ -372,6 +383,121 @@ namespace SurvivalGame.UI
                 _lastCompassMeters = distanceMeters;
                 _compassDistanceText.text = $"{distanceMeters}m";
             }
+        }
+
+        // ==================== 7. VIỀN ĐỎ MÀN HÌNH KHI MẤT HP ====================
+
+        public void TriggerDamageFlash(float intensity01 = 0.58f)
+        {
+            EnsureDamageVignetteBuilt();
+            if (_damageVignetteImage == null) return;
+
+            _damageFlashAlpha = Mathf.Clamp(Mathf.Max(_damageFlashAlpha, intensity01), 0.18f, 0.85f);
+            Color c = _damageVignetteColor;
+            c.a = _damageFlashAlpha;
+            _damageVignetteImage.color = c;
+            if (!_damageVignetteImage.enabled)
+                _damageVignetteImage.enabled = true;
+        }
+
+        private void TickDamageVignette(float dt)
+        {
+            if (_damageVignetteImage == null || _damageFlashAlpha <= 0f)
+                return;
+
+            _damageFlashAlpha = Mathf.MoveTowards(_damageFlashAlpha, 0f, dt * _damageFlashFadeSpeed);
+            if (_damageFlashAlpha <= 0.005f)
+            {
+                _damageFlashAlpha = 0f;
+                _damageVignetteImage.enabled = false;
+                return;
+            }
+
+            Color c = _damageVignetteColor;
+            c.a = _damageFlashAlpha;
+            _damageVignetteImage.color = c;
+        }
+
+        private void EnsureDamageVignetteBuilt()
+        {
+            if (_damageVignetteImage == null && _overlayRect != null)
+            {
+                Transform existing = _overlayRect.Find("DamageVignetteOverlay");
+                GameObject vigObj;
+                if (existing != null)
+                {
+                    vigObj = existing.gameObject;
+                }
+                else
+                {
+                    vigObj = new GameObject("DamageVignetteOverlay", typeof(RectTransform), typeof(Image));
+                    RectTransform rt = vigObj.GetComponent<RectTransform>();
+                    rt.SetParent(_overlayRect, false);
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+                    rt.SetAsFirstSibling();
+                }
+
+                _damageVignetteImage = vigObj.GetComponent<Image>();
+            }
+
+            if (_damageVignetteImage != null)
+            {
+                _damageVignetteImage.raycastTarget = false;
+                if (_damageVignetteImage.sprite == null)
+                    _damageVignetteImage.sprite = GetOrCreateDamageVignetteSprite();
+                _damageVignetteImage.type = Image.Type.Simple;
+                _damageVignetteImage.preserveAspect = false;
+                if (_damageFlashAlpha <= 0.005f)
+                    _damageVignetteImage.enabled = false;
+            }
+        }
+
+        private static Sprite GetOrCreateDamageVignetteSprite()
+        {
+            if (_sharedDamageVignetteSprite != null)
+                return _sharedDamageVignetteSprite;
+
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Tex_DamageVignette_Procedural",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y / (float)(size - 1)) * 2f - 1f; // -1..+1
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x / (float)(size - 1)) * 2f - 1f; // -1..+1
+                    // Khoảng cách Chebyshev kết hợp Euclidean để ôm đều 4 cạnh và đậm hơn ở 4 góc màn hình
+                    float edgeDist = Mathf.Max(Mathf.Abs(nx), Mathf.Abs(ny));
+                    float radialDist = Mathf.Sqrt(nx * nx + ny * ny) * 0.75f;
+                    float d = Mathf.Max(edgeDist, radialDist);
+
+                    // Trong suốt hoàn toàn ở vùng giữa màn hình (d <= 0.56), mượt dần ra mép ngoài
+                    float t = Mathf.Clamp01((d - 0.56f) / 0.44f);
+                    float alpha = t * t;
+                    byte aByte = (byte)Mathf.RoundToInt(alpha * 255f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, aByte);
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+
+            _sharedDamageVignetteSprite = Sprite.Create(
+                tex,
+                new Rect(0f, 0f, size, size),
+                new Vector2(0.5f, 0.5f),
+                64f);
+
+            return _sharedDamageVignetteSprite;
         }
     }
 }

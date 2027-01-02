@@ -21,6 +21,11 @@ namespace SurvivalGame.Gameplay.Player
         [Header("Phản hồi thị giác khi Choáng (Đi chậm & đánh chậm 40%)")]
         [SerializeField] private Color _stunBodyTint = new Color(0.62f, 0.95f, 0.55f, 1f);
 
+        [Header("Phản hồi thị giác khi Bị đánh / Mất HP")]
+        [SerializeField] private Color _hurtFlashColor = new Color(1f, 0.24f, 0.24f, 1f);
+        [SerializeField] private float _hurtFlashDuration = 0.22f;
+        [SerializeField] private float _hurtJoltDistance = 0.11f;
+
         [Header("Trạng thái Runtime (Chỉ đọc)")]
         [SerializeField] private float _stunTimer;
         [SerializeField] private float _bonusMoveSpeed;
@@ -37,8 +42,16 @@ namespace SurvivalGame.Gameplay.Player
         private float _constructWavePhase;
         private Vector3 _constructTargetWorldPos;
         private Color _originalBodyColor = Color.white;
+        private Color _originalLeftHandColor = Color.white;
+        private Color _originalRightHandColor = Color.white;
+        private SpriteRenderer _leftHandRenderer;
+        private SpriteRenderer _rightHandRenderer;
         private bool _hasBodyRenderer;
         private bool _wasStunnedVisual;
+
+        private float _hurtFlashTimer;
+        private Vector2 _hurtRecoilWorldDir;
+        private float _hurtRecoilStrength = 1f;
 
         public Vector2 FacingDirection { get; private set; } = Vector2.up;
         public bool IsStunned => _stunTimer > 0f;
@@ -78,17 +91,19 @@ namespace SurvivalGame.Gameplay.Player
         {
             NightLightRegistry.UnregisterPlayer(transform);
             ResetConstructWaveImmediate();
+            ResetHurtVisualImmediate();
             RestoreBodyColorIfNeeded();
         }
 
         private void Update()
         {
+            float dt = Time.deltaTime;
             if (_stunTimer > 0f)
             {
-                _stunTimer = Mathf.Max(0f, _stunTimer - Time.deltaTime);
+                _stunTimer = Mathf.Max(0f, _stunTimer - dt);
             }
 
-            UpdateStunVisualTint();
+            UpdateStunAndHurtVisuals(dt);
 
             // Chỉ khóa cứng khi đang ở trạng thái đặc biệt (VD: ẩn vào Nhà vệ sinh 1s).
             // Khi bị Choáng (IsStunned), nhân vật VẪN di chuyển, đánh & tương tác được nhưng giảm 40% tốc độ.
@@ -148,10 +163,18 @@ namespace SurvivalGame.Gameplay.Player
             }
 
             if (_leftHand != null && _leftHand.TryGetComponent(out SpriteRenderer leftSr))
-                leftSr.color = character.handTint;
+            {
+                _leftHandRenderer = leftSr;
+                _originalLeftHandColor = character.handTint;
+                if (_hurtFlashTimer <= 0f) leftSr.color = character.handTint;
+            }
 
             if (_rightHand != null && _rightHand.TryGetComponent(out SpriteRenderer rightSr))
-                rightSr.color = character.handTint;
+            {
+                _rightHandRenderer = rightSr;
+                _originalRightHandColor = character.handTint;
+                if (_hurtFlashTimer <= 0f) rightSr.color = character.handTint;
+            }
 
             EnsureHatRenderer();
             if (_hatRenderer != null)
@@ -181,8 +204,20 @@ namespace SurvivalGame.Gameplay.Player
             if (durationSeconds <= 0f) return;
 
             _stunTimer = Mathf.Max(_stunTimer, durationSeconds);
-            UpdateStunVisualTint();
+            UpdateStunAndHurtVisuals(0f);
             GameEvents.RaisePlayerStunned(_stunTimer);
+        }
+
+        /// <summary>
+        /// Kích hoạt nháy đỏ toàn thân + hai bàn tay và giật nảy nhẹ khi người chơi bị mất HP.
+        /// </summary>
+        public void PlayHurtFeedback(Vector2 hitRecoilWorldDir, float severity01 = 1f)
+        {
+            CacheHandAndBodyReferences();
+            _hurtFlashTimer = Mathf.Max(0.08f, _hurtFlashDuration);
+            _hurtRecoilWorldDir = hitRecoilWorldDir.sqrMagnitude > 0.001f ? hitRecoilWorldDir.normalized : Vector2.zero;
+            _hurtRecoilStrength = Mathf.Clamp(severity01, 0.45f, 1.35f);
+            UpdateStunAndHurtVisuals(0f);
         }
 
         /// <summary>
@@ -224,8 +259,18 @@ namespace SurvivalGame.Gameplay.Player
             _hasRightHand = _rightHand != null;
             _hasBodyRenderer = _bodyRenderer != null;
 
-            if (_hasLeftHand) _leftHandRestPos = _leftHand.localPosition;
-            if (_hasRightHand) _rightHandRestPos = _rightHand.localPosition;
+            if (_hasLeftHand)
+            {
+                _leftHandRestPos = _leftHand.localPosition;
+                if (_leftHandRenderer == null && _leftHand.TryGetComponent(out _leftHandRenderer))
+                    _originalLeftHandColor = _leftHandRenderer.color;
+            }
+            if (_hasRightHand)
+            {
+                _rightHandRestPos = _rightHand.localPosition;
+                if (_rightHandRenderer == null && _rightHand.TryGetComponent(out _rightHandRenderer))
+                    _originalRightHandColor = _rightHandRenderer.color;
+            }
             if (_hasBodyRenderer) _originalBodyColor = _bodyRenderer.color;
             EnsureHatRenderer();
         }
@@ -257,19 +302,71 @@ namespace SurvivalGame.Gameplay.Player
             }
         }
 
-        private void UpdateStunVisualTint()
+        private void UpdateStunAndHurtVisuals(float dt)
         {
-            if (!_hasBodyRenderer || _bodyRenderer == null) return;
-
+            Color targetBaseBody = _originalBodyColor;
             if (IsStunned)
             {
                 _wasStunnedVisual = true;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
-                _bodyRenderer.color = Color.Lerp(_originalBodyColor, _stunBodyTint, 0.45f + 0.35f * pulse);
+                targetBaseBody = Color.Lerp(_originalBodyColor, _stunBodyTint, 0.45f + 0.35f * pulse);
             }
             else if (_wasStunnedVisual)
             {
-                RestoreBodyColorIfNeeded();
+                _wasStunnedVisual = false;
+            }
+
+            if (_hurtFlashTimer > 0f)
+            {
+                _hurtFlashTimer = Mathf.Max(0f, _hurtFlashTimer - dt);
+                float norm = Mathf.Clamp01(_hurtFlashTimer / Mathf.Max(0.01f, _hurtFlashDuration));
+                float flashWeight = Mathf.Sin(norm * Mathf.PI * 0.5f);
+
+                if (_hasBodyRenderer && _bodyRenderer != null)
+                    _bodyRenderer.color = Color.Lerp(targetBaseBody, _hurtFlashColor, flashWeight);
+
+                if (_leftHandRenderer != null)
+                    _leftHandRenderer.color = Color.Lerp(_originalLeftHandColor, _hurtFlashColor, flashWeight * 0.9f);
+
+                if (_rightHandRenderer != null)
+                    _rightHandRenderer.color = Color.Lerp(_originalRightHandColor, _hurtFlashColor, flashWeight * 0.9f);
+
+                if (_visualRoot != null)
+                {
+                    float joltCurve = Mathf.Sin(norm * Mathf.PI);
+                    Vector3 worldOffset = (Vector3)(_hurtRecoilWorldDir * (_hurtJoltDistance * _hurtRecoilStrength * joltCurve));
+                    _visualRoot.localPosition = worldOffset;
+
+                    float squash = 1f + 0.10f * _hurtRecoilStrength * joltCurve;
+                    float invSquash = 1f - 0.08f * _hurtRecoilStrength * joltCurve;
+                    _visualRoot.localScale = new Vector3(squash, invSquash, 1f);
+                }
+
+                if (_hurtFlashTimer <= 0f)
+                {
+                    ResetHurtVisualImmediate();
+                    if (_hasBodyRenderer && _bodyRenderer != null)
+                        _bodyRenderer.color = targetBaseBody;
+                }
+            }
+            else
+            {
+                if (_hasBodyRenderer && _bodyRenderer != null && _bodyRenderer.color != targetBaseBody)
+                    _bodyRenderer.color = targetBaseBody;
+            }
+        }
+
+        private void ResetHurtVisualImmediate()
+        {
+            _hurtFlashTimer = 0f;
+            if (_leftHandRenderer != null)
+                _leftHandRenderer.color = _originalLeftHandColor;
+            if (_rightHandRenderer != null)
+                _rightHandRenderer.color = _originalRightHandColor;
+            if (_visualRoot != null)
+            {
+                _visualRoot.localPosition = Vector3.zero;
+                _visualRoot.localScale = Vector3.one;
             }
         }
 
